@@ -33,10 +33,7 @@ namespace Survivor
 
         // Spawning
         public int MaxEnemies = 6000; // settable so benchmarks / debug tools can raise it
-        // Spawn rate and horde interval: EnemySettings.asset; HP growth: EnemyStats.asset (code defaults when not linked).
-        public float BaseSpawnPerSecond => enemySettings != null ? enemySettings.BaseSpawnPerSecond : 2f;
-        public float SpawnPerSecondGrowth => enemySettings != null ? enemySettings.SpawnPerSecondGrowth : 0.08f; // per second survived
-        public float MaxSpawnPerSecond => enemySettings != null ? enemySettings.MaxSpawnPerSecond : 80f;
+        // Spawn rate / types: SpawnTimeline phases; horde interval: EnemySettings.asset; HP growth: EnemyStats.asset (code defaults when not linked).
         public float HordeInterval => enemySettings != null ? enemySettings.HordeInterval : 60f;
         public float EnemyHpGrowthPerMinute => enemyStats != null ? enemyStats.HpGrowthPerMinute : 0.35f;
         public readonly float DespawnDistance = 26f;          // enemies further than this are moved back near the player
@@ -46,7 +43,6 @@ namespace Survivor
 
         // Drops from normal enemies (chance per kill). Bosses always drop a chest.
         public readonly float HealAmount = 30f;
-        public readonly int MaxGems = 1500;
 
         public readonly float PlayerRadius = 0.45f;
         public readonly float PlayerHurtCooldown = 0.25f;
@@ -55,28 +51,47 @@ namespace Survivor
         public readonly EnemyDefinition[] Enemies =
         {
             new EnemyDefinition("CuaCon", "Cua Con", hp: 8, speed: 1.7f, damage: 5, radius: 0.32f, xp: 1,
-                new Color(1f, 0.42f, 0.29f), unlockTime: 0f, weight: 10f),
+                new Color(1f, 0.42f, 0.29f)),
             new EnemyDefinition("CaBay", "Cá Bay", hp: 5, speed: 3.0f, damage: 4, radius: 0.27f, xp: 1,
-                new Color(0.23f, 0.65f, 0.95f), unlockTime: 45f, weight: 6f),
+                new Color(0.23f, 0.65f, 0.95f)),
             new EnemyDefinition("SuaDoc", "Sứa Độc", hp: 18, speed: 1.5f, damage: 7, radius: 0.33f, xp: 2,
-                new Color(0.71f, 0.4f, 0.94f), unlockTime: 90f, weight: 6f),
+                new Color(0.71f, 0.4f, 0.94f)),
             new EnemyDefinition("SaoBienGai", "Sao Biển Gai", hp: 30, speed: 2.2f, damage: 9, radius: 0.36f, xp: 2,
-                new Color(1f, 0.64f, 0.23f), unlockTime: 150f, weight: 5f),
+                new Color(1f, 0.64f, 0.23f)),
             new EnemyDefinition("BachTuoc", "Bạch Tuộc", hp: 60, speed: 1.6f, damage: 12, radius: 0.45f, xp: 4,
-                new Color(1f, 0.5f, 0.71f), unlockTime: 210f, weight: 4f),
+                new Color(1f, 0.5f, 0.71f)),
             new EnemyDefinition("OcMuonHon", "Ốc Mượn Hồn", hp: 150, speed: 1.2f, damage: 16, radius: 0.62f, xp: 8,
-                new Color(0.95f, 0.82f, 0.64f), unlockTime: 270f, weight: 2f),
+                new Color(0.95f, 0.82f, 0.64f)),
             new EnemyDefinition("VuaCua", "Vua Cua Khổng Lồ", hp: 2500, speed: 2.1f, damage: 25, radius: 1.45f, xp: 60,
-                new Color(0.91f, 0.2f, 0.23f), unlockTime: float.MaxValue, weight: 0f, isBoss: true),
+                new Color(0.91f, 0.2f, 0.23f), isBoss: true),
             // Added after the boss so the older types keep their numbers (drop settings, art file names).
             new EnemyDefinition("MucPhunMuc", "Mực Phun Mực", hp: 24, speed: 1.9f, damage: 6, radius: 0.36f, xp: 3,
-                new Color(0.13f, 0.72f, 0.66f), unlockTime: 120f, weight: 3f, ranged: true),
+                new Color(0.13f, 0.72f, 0.66f), ranged: true),
             // Boss 2 (art enemy8_hammerhead). Bosses: stats / skills in Resources/Bosses/<Id>/, order in BossSchedule.asset.
             new EnemyDefinition("CaMapBua", "Cá Mập Búa", hp: 4000, speed: 2.4f, damage: 30, radius: 1.5f, xp: 90,
-                new Color(0.36f, 0.49f, 0.6f), unlockTime: float.MaxValue, weight: 0f, isBoss: true),
+                new Color(0.36f, 0.49f, 0.6f), isBoss: true),
             // Boss 3 (art enemy9_mantisshrimp).
             new EnemyDefinition("TomTit", "Tôm Tít Khổng Lồ", hp: 6000, speed: 2.6f, damage: 35, radius: 1.55f, xp: 120,
-                new Color(0.18f, 0.66f, 0.43f), unlockTime: float.MaxValue, weight: 0f, isBoss: true),
+                new Color(0.18f, 0.66f, 0.43f), isBoss: true),
+            // Seagull (art enemy10_seagull): only for the flying swarms that cross the screen (Swarm events in SpawnTimeline).
+            new EnemyDefinition("HaiAu", "Hải Âu", hp: 5, speed: 3.0f, damage: 4, radius: 0.3f, xp: 1,
+                new Color(0.95f, 0.96f, 0.98f)),
+            // Poison spider (art enemy11_spider): leaves a poison pool when it dies (its Settings: Leaves Poison).
+            new EnemyDefinition("NhenDoc", "Nhện Độc", hp: 10, speed: 1.8f, damage: 5, radius: 0.34f, xp: 1,
+                new Color(0.96f, 0.95f, 1f)),
+            // Praying mantis (art enemy12_mantis): numbers and behaviour like the jellyfish; replaces the hermit crab in chapter 2.
+            new EnemyDefinition("BoNgua", "Bọ Ngựa", hp: 18, speed: 1.5f, damage: 7, radius: 0.33f, xp: 2,
+                new Color(0.45f, 0.82f, 0.3f)),
+            // Chapter 2 bosses (Resources/Bosses/<Id>/): skills Đạn tỏa, Vòng đạn xoay, Gọi quái con, Rễ mọc.
+            new EnemyDefinition("CayAnThitChua", "Cây Ăn Thịt Chúa", hp: 5000, speed: 1.2f, damage: 30, radius: 1.5f, xp: 100,
+                new Color(0.4f, 0.75f, 0.3f), isBoss: true),
+            new EnemyDefinition("NamChuaDoc", "Nấm Chúa Độc", hp: 5500, speed: 1.0f, damage: 30, radius: 1.5f, xp: 110,
+                new Color(0.62f, 0.35f, 0.85f), isBoss: true),
+            // Their minions (summoned): keep their distance and shoot.
+            new EnemyDefinition("CayAnThitCon", "Cây Ăn Thịt Con", hp: 30, speed: 1.6f, damage: 6, radius: 0.36f, xp: 2,
+                new Color(0.45f, 0.8f, 0.35f), ranged: true),
+            new EnemyDefinition("NamCon", "Nấm Con", hp: 30, speed: 1.6f, damage: 6, radius: 0.34f, xp: 2,
+                new Color(0.7f, 0.45f, 0.9f), ranged: true),
         };
 
         // Index of the enemy type with this Id (-1 = none).

@@ -16,6 +16,16 @@ MonoBehaviour:
   PlayCost: 5
   RegenSeconds: 720
   StartEnergy: 60
+  GameScene:
+    m_AssetGUID: f1c939033b0c4217978984d84595a5aa
+    m_SubObjectName: 
+    m_SubObjectType: 
+    m_SubObjectGUID: 
+    m_EditorAssetChanged: 0
+  HomeScene: Home
+  TransitionCover: 0.35
+  TransitionReveal: 0.45
+  TransitionColor: {r: 0.02, g: 0.04, b: 0.08, a: 1}
   Chapters:
   - {fileID: 11400000, guid: 093bcc1867e636f48b43f1a49ab198a2, type: 2}
   - {fileID: 11400000, guid: 56a0c83d8b68d604f81786a2dd65309c, type: 2}

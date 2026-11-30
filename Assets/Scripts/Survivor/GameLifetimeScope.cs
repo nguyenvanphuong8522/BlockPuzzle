@@ -24,13 +24,15 @@ namespace Survivor
             builder.RegisterInstance(EnemyDropSettings.LoadOrDefault());
             builder.RegisterInstance(PlayerTuning.LoadOrDefault());
             builder.RegisterInstance(GunSettings.LoadOrDefault());
-            builder.RegisterInstance(SpawnTimeline.LoadOrDefault());
             builder.Register<BossRoster>(Lifetime.Singleton); // every boss + its Stats / Settings assets, schedule
             builder.RegisterInstance(EnemyStats.LoadOrDefault());
             builder.RegisterInstance(EnemySettings.LoadOrDefault());
             builder.RegisterInstance(BloodSettings.LoadOrDefault());
-            builder.RegisterInstance(HomeSettings.LoadOrDefault());
-            builder.Register<ChapterService>(Lifetime.Singleton); // Home screen chapters (picked one = played one)
+            var home = HomeSettings.LoadOrDefault();
+            builder.RegisterInstance(home);
+            var chapterService = new ChapterService(home);       // Home screen chapters (picked one = played one)
+            builder.RegisterInstance(chapterService);
+            builder.RegisterInstance(SpawnTimeline.For(chapterService.Current)); // the played chapter's enemy timeline
             builder.Register<EnergyService>(Lifetime.Singleton);  // energy for runs
             builder.Register<AudioService>(Lifetime.Singleton);
             builder.Register<InputService>(Lifetime.Singleton);
@@ -47,8 +49,8 @@ namespace Survivor
             builder.Register<EnemySpawner>(Lifetime.Singleton);
             builder.Register<BossArenaSystem>(Lifetime.Singleton);
             builder.Register<BossSkillSystem>(Lifetime.Singleton);
-            builder.Register<SwarmSystem>(Lifetime.Singleton);
             builder.Register<EnemyBulletSystem>(Lifetime.Singleton);
+            builder.Register<PoisonPoolSystem>(Lifetime.Singleton);
             builder.Register<EliteSystem>(Lifetime.Singleton);
             builder.Register<TimelineSystem>(Lifetime.Singleton);
             builder.Register<ProjectileSystem>(Lifetime.Singleton);

@@ -87,14 +87,18 @@ public static class ArtSetup
         }
     }
 
+    // Every ground tile in Assets/Art/Ground (beach sand, chapter grounds such as ground_jungle) repeats seamlessly.
     static void ConfigureGround()
     {
-        if (!(AssetImporter.GetAtPath(GroundPath) is TextureImporter importer)) return;
-        importer.textureType = TextureImporterType.Default;
-        importer.wrapMode = TextureWrapMode.Repeat;
-        importer.mipmapEnabled = true;
-        importer.filterMode = FilterMode.Bilinear;
-        importer.SaveAndReimport();
+        foreach (var path in Files("Assets/Art/Ground", "*.png"))
+        {
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter importer)) continue;
+            importer.textureType = TextureImporterType.Default;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.mipmapEnabled = true;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.SaveAndReimport();
+        }
     }
 
     static void ConfigureAudio()
@@ -165,6 +169,18 @@ public static class ArtSetup
         catalog.Monk = new SpriteAnim { Frames = Frames("companion_monk_"), Fps = 3f };
         catalog.Drunk = new SpriteAnim { Frames = Frames("companion_drunk_"), Fps = 4f };
         catalog.FireBottle = Single("projectile_firebottle");
+        catalog.Archer = new SpriteAnim { Frames = Frames("companion_archer_"), Fps = 6f };
+        catalog.LightningOrb = new SpriteAnim { Frames = Frames("companion_lightningorb_"), Fps = 8f };
+        catalog.LaserSoldier = new SpriteAnim { Frames = Frames("companion_lasersoldier_"), Fps = 6f };
+        catalog.LaserRifle = Single("weapon_laserrifle");
+        catalog.RedMech = new SpriteAnim { Frames = Frames("companion_redmech_"), Fps = 8f };
+        catalog.Arrow = Single("projectile_arrow");
+        catalog.FrogArcher = new SpriteAnim { Frames = Frames("companion_robinhood_"), Fps = 6f };
+        catalog.Rocketeer = new SpriteAnim { Frames = Frames("companion_rocketeer_"), Fps = 5f };
+        catalog.Rocket = Single("projectile_rocket");
+        catalog.Boom = new SpriteAnim { Frames = Frames("fx_boom_"), Fps = 10f };
+        catalog.Buddha = new SpriteAnim { Frames = Frames("companion_buddha_"), Fps = 3f };
+        catalog.BuddhaPalm = Single("fx_buddha_palm");
         catalog.InkBlob = Single("projectile_ink");
         catalog.Fire = new SpriteAnim { Frames = Frames("fx_fire_"), Fps = 12f };
         catalog.Slash = new SpriteAnim { Frames = Frames("fx_slash_"), Fps = 20f };

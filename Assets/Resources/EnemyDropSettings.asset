@@ -114,10 +114,84 @@ MonoBehaviour:
     - Type: 0
       ChancePercent: 100
       Amount: 120
+  - Name: "H\u1EA3i \xC2u"
+    Rewards:
+    - Type: 0
+      ChancePercent: 100
+      Amount: 1
+    - Type: 2
+      ChancePercent: 0.15
+      Amount: 1
+    - Type: 1
+      ChancePercent: 0.4
+      Amount: 1
+  - Name: "Nh\u1EC7n \u0110\u1ED9c"
+    Rewards:
+    - Type: 0
+      ChancePercent: 100
+      Amount: 1
+    - Type: 2
+      ChancePercent: 0.15
+      Amount: 1
+    - Type: 1
+      ChancePercent: 0.4
+      Amount: 1
+  - Name: "B\u1ECD Ng\u1EF1a"
+    Rewards:
+    - Type: 0
+      ChancePercent: 100
+      Amount: 2
+    - Type: 2
+      ChancePercent: 0.15
+      Amount: 1
+    - Type: 1
+      ChancePercent: 0.4
+      Amount: 1
+  - Name: "C\xE2y \u0102n Th\u1ECBt Ch\xFAa"
+    Rewards:
+    - Type: 3
+      ChancePercent: 100
+      Amount: 1
+    - Type: 0
+      ChancePercent: 100
+      Amount: 100
+  - Name: "N\u1EA5m Ch\xFAa \u0110\u1ED9c"
+    Rewards:
+    - Type: 3
+      ChancePercent: 100
+      Amount: 1
+    - Type: 0
+      ChancePercent: 100
+      Amount: 110
+  - Name: "C\xE2y \u0102n Th\u1ECBt Con"
+    Rewards:
+    - Type: 0
+      ChancePercent: 100
+      Amount: 2
+    - Type: 2
+      ChancePercent: 0.15
+      Amount: 1
+    - Type: 1
+      ChancePercent: 0.4
+      Amount: 1
+  - Name: "N\u1EA5m Con"
+    Rewards:
+    - Type: 0
+      ChancePercent: 100
+      Amount: 2
+    - Type: 2
+      ChancePercent: 0.15
+      Amount: 1
+    - Type: 1
+      ChancePercent: 0.4
+      Amount: 1
   HealSize: 0.95
   MagnetSize: 0.9
   ChestSize: 0.9
   PickupRadius: 0.45
+  MagnetMaxLevels: 3
+  MagnetLimitByScreen: 0
+  MagnetRangeScreens: 1.5
   HighlightDrops: 1
   HealGlowColor: {r: 1, g: 0.35, b: 0.3, a: 0.4}
   MagnetGlowColor: {r: 0.35, g: 0.65, b: 1, a: 0.4}
@@ -126,7 +200,7 @@ MonoBehaviour:
   RingMaxSize: 1.8
   RingThickness: 0.08
   BossChestSize: 1.6
-  BeamHeight: 10
+  BeamHeight: 20
   BeamWidth: 1.1
   BeamColor: {r: 1, g: 0.85, b: 0.35, a: 0.4}
   BeamCoreColor: {r: 1, g: 0.97, b: 0.8, a: 0.55}

@@ -146,7 +146,7 @@ namespace Survivor
             lockOverlay.SetActive(!open);
             var best = chapters.BestSeconds(index);
             chapterInfo.text = !open ? Loc.Get("home.locked")
-                : chapters.IsCleared(index) ? Loc.Get("home.cleared") + "\n" + Loc.Format("home.best", Clock(best))
+                : chapters.IsCleared(index) ? Loc.Get("home.cleared") + (best > 0f ? "\n" + Loc.Format("home.best", Clock(best)) : "")
                 : best > 0f ? Loc.Format("home.best", Clock(best)) : Loc.Get("home.best_none");
             pageText.text = $"{index + 1} / {Mathf.Max(1, chapters.Count)}";
             previousButton.gameObject.SetActive(index > 0);

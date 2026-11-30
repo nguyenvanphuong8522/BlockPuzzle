@@ -66,6 +66,29 @@ namespace Survivor
         [Tooltip("Drunkard: 0-3 drunken wobble, 4 throw, 5 hiccup")]
         public SpriteAnim Drunk = new SpriteAnim();
         public Sprite FireBottle;
+        [Tooltip("Archer in a conical straw hat: 0-3 idle, 4 shooting (string drawn), 5 blink")]
+        public SpriteAnim Archer = new SpriteAnim();
+        [Tooltip("Lightning orb: 0-3 crackling idle, 4 bright flash when it strikes")]
+        public SpriteAnim LightningOrb = new SpriteAnim();
+        [Tooltip("Laser soldier: 0-3 idle, 4 blink. Its rifle is Laser Rifle (points right).")]
+        public SpriteAnim LaserSoldier = new SpriteAnim();
+        public Sprite LaserRifle;
+        [Tooltip("Red mech (fusion): 0-3 hovering, 4 firing (chest core blazing)")]
+        public SpriteAnim RedMech = new SpriteAnim();
+        [Tooltip("Robin Hood (fusion of frog + archer): 0-3 idle, 4 shooting, 5 blink, 6 ultimate (bow raised, glowing)")]
+        public SpriteAnim FrogArcher = new SpriteAnim();
+        [Tooltip("Rocketeer (fusion of turtle + Chi Pheo): 0-3 idle, 4 firing, 5 blink")]
+        public SpriteAnim Rocketeer = new SpriteAnim();
+        [Tooltip("Rocket (points right)")]
+        public Sprite Rocket;
+        [Tooltip("Fiery explosion: flash, fireball, smoke, fading")]
+        public SpriteAnim Boom = new SpriteAnim();
+        [Tooltip("Buddha (fusion of pig + monk): 0-1 chanting, 2 tap, 3 raising the palm")]
+        public SpriteAnim Buddha = new SpriteAnim();
+        [Tooltip("Giant golden palm of the Ngu Chi Son ultimate (fingers up, wrist at the bottom)")]
+        public Sprite BuddhaPalm;
+        [Tooltip("Arrow (points right)")]
+        public Sprite Arrow;
         [Tooltip("Flame (base at the bottom), frames cycled to flicker")]
         public SpriteAnim Fire = new SpriteAnim();
         [Tooltip("Ink blob spat by the squid (ranged enemy)")]

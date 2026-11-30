@@ -3,19 +3,13 @@ using UnityEngine;
 namespace Survivor
 {
     // Rules shared by every normal enemy type: Assets/Resources/EnemySettings.asset (live-tunable in Play mode) -
-    // spawn rate, elite schedule / look / rewards, ranged movement, swarm, hit squash and knockback.
-    // Each type has its own Assets/Resources/Enemies/<Id>/<Id>_Settings.asset (when / how often it appears, its
+    // horde interval, elite schedule / look / rewards, ranged movement, swarm, hit squash and knockback.
+    // Each type has its own Assets/Resources/Enemies/<Id>/<Id>_Settings.asset (its
     // knockback, its shots) and <Id>_Stats.asset. The boss has BossStats / BossSettings.
     [CreateAssetMenu(menuName = "Survivor/Enemy Settings (shared)", fileName = "EnemySettings")]
     public sealed class EnemySettings : ScriptableObject
     {
         [Header("Xuất hiện")]
-        [Tooltip("Enemies per second at the start of the run...")]
-        [Min(0f)] public float BaseSpawnPerSecond = 2f;
-        [Tooltip("...plus this many more per second for every second survived...")]
-        [Min(0f)] public float SpawnPerSecondGrowth = 0.08f;
-        [Tooltip("...up to this many per second.")]
-        [Min(0f)] public float MaxSpawnPerSecond = 80f;
         [Tooltip("Seconds between two automatic hordes (a circle of enemies closing in). Off while the spawn timeline replaces them.")]
         [Min(5f)] public float HordeInterval = 60f;
 
@@ -64,25 +58,7 @@ namespace Survivor
         [Tooltip("Only shoot when it is on the screen (fair: you can see who is shooting).")]
         public bool RangedOnlyOnScreen = true;
 
-        [Header("Đàn quái bay ngang")]
-        [Tooltip("A flock of enemies flies in a straight line from one side, right across the hero, to the other side. " +
-                 "A warning arrow shows on that edge of the screen first.")]
-        public bool SwarmEnabled = true;
-        [Tooltip("Seconds into the run before the first swarm.")]
-        [Min(0f)] public float SwarmFirstTime = 40f;
-        [Tooltip("Average seconds between two swarms (± Swarm Interval Jitter).")]
-        [Min(3f)] public float SwarmInterval = 35f;
-        [Min(0f)] public float SwarmIntervalJitter = 8f;
-        [Tooltip("How long the warning shows before the swarm comes in.")]
-        [Min(0f)] public float SwarmWarningTime = 2f;
-        [Tooltip("Show the warning arrow on the screen edge before the swarm comes. Off = it just arrives (still after Swarm Warning Time).")]
-        public bool SwarmShowWarning = true;
-        [Tooltip("Enemy type of the swarm (GameConfig order): 0 crab, 1 flying fish, 2 jellyfish, 3 starfish, 4 octopus, 5 hermit.")]
-        [Min(0)] public int SwarmEnemyType = 1;
-        [Tooltip("Enemies in one swarm at the start of the run...")]
-        [Min(1)] public int SwarmCount = 22;
-        [Tooltip("...plus this many more for every minute survived.")]
-        [Min(0f)] public float SwarmCountPerMinute = 4f;
+        [Header("Đàn quái bay ngang (sự kiện Swarm trong SpawnTimeline)")]
         [Tooltip("Flight speed (world units per second).")]
         [Min(0.5f)] public float SwarmSpeed = 7f;
         [Tooltip("Width of the swarm across its path (world units).")]
@@ -91,6 +67,25 @@ namespace Survivor
         [Min(0f)] public float SwarmDepth = 4f;
         [Tooltip("The swarm's path passes this far from the hero at most (random). 0 = straight through the hero.")]
         [Min(0f)] public float SwarmAimOffset = 1f;
+
+        [Header("Giãn cách quái")]
+        [Tooltip("How far apart enemies keep, times the sum of their two radii (1 = bodies just touching, 1.3 = a gap " +
+                 "of 30%). Up to 2 (larger can't be seen by the neighbour search).")]
+        [Range(0.5f, 2f)] public float SeparationScale = 1f;
+        [Tooltip("How hard they push apart each frame (0.5 = the old value). Higher = they spread out faster but jitter " +
+                 "more in a dense crowd.")]
+        [Range(0.05f, 1f)] public float SeparationStrength = 0.5f;
+        [Tooltip("Fastest they can be pushed apart (world units / second). Lower = calmer crowds (less shaking) but they " +
+                 "overlap a bit more when pressed together. 0 = no limit (the old behaviour).")]
+        [Min(0f)] public float SeparationMaxSpeed = 3f;
+        [Tooltip("Enemies about straight above / below the hero (closer than this sideways, world units) keep facing one " +
+                 "side instead of flipping left / right every frame.")]
+        [Min(0f)] public float FacingDeadZone = 0.35f;
+        [Tooltip("Walking into a neighbour that is touching: how much of that push-in is removed (1 = all: it goes " +
+                 "around or waits behind; 0 = the old shoving). Calms dense crowds.")]
+        [Range(0f, 1f)] public float CrowdSlide = 1f;
+        [Tooltip("Enemies touching the hero stop walking into him (they still hurt him). Off = they keep pushing in.")]
+        public bool StopAtHero = true;
 
         [Header("Co rúm khi trúng đòn")]
         [Tooltip("How long an enemy (or boss) squashes when hit and survives (seconds). The killing hit never squashes.")]

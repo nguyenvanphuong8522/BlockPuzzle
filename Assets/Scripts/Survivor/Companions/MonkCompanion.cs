@@ -8,9 +8,9 @@ namespace Survivor
     // (Pulse Interval, 1 s) sends a golden ring out from the hero; it grows to Max Radius and fades. Enemies the
     // ring's edge sweeps over take damage and are pushed outward, once per ring.
     // Every number and the card text: Assets/Resources/Upgrades/Companions/Monk.asset.
-    public sealed class MonkCompanion : Companion
+    public class MonkCompanion : Companion
     {
-        const float Radius = 0.4f;
+        protected const float Radius = 0.4f;
         const float HitPoseTime = 0.14f;
         const float ChantFps = 3f;
         // Rings are drawn under the hero, companions and enemies (World layer), above the ground and the gems.
@@ -23,7 +23,7 @@ namespace Survivor
             public readonly HashSet<int> Hit = new HashSet<int>();
         }
 
-        readonly MonkData data;
+        protected readonly MonkData data;
         readonly List<Wave> waves = new List<Wave>();
         readonly Stack<Wave> pool = new Stack<Wave>();
         readonly List<int> hits = new List<int>(128);
@@ -107,7 +107,7 @@ namespace Survivor
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.06f), new Vector2(r * 2.3f, r * 0.6f),
                 new Color(0f, 0f, 0f, 0.22f));
 
-            var anim = ctx.Sprites.Monk;
+            var anim = Look(ctx);
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f), r * 2.7f,
                     Color.white, flipX: Position.x > ctx.Player.Position.x, sortY: feet);
@@ -136,7 +136,10 @@ namespace Survivor
         }
 
         // Faces the hero. Striking pose right after a tap, otherwise chanting (mouth opening and closing).
-        Sprite PickFrame(SpriteAnim anim)
+        // Its frames (a fusion that taps the same way has its own look).
+        protected virtual SpriteAnim Look(CompanionContext ctx) => ctx.Sprites.Monk;
+
+        protected virtual Sprite PickFrame(SpriteAnim anim)
         {
             var frames = anim.Frames;
             if (hitPose > 0f && frames.Length > 2) return frames[2];

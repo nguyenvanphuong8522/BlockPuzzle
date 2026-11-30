@@ -60,8 +60,8 @@ namespace Survivor
         public Color ArenaFenceTint = Color.white;
 
         [Header("Kỹ năng: chung")]
-        [Tooltip("Seconds the boss walks between two skills. Then it uses the next skill whose distance fits " +
-                 "(order: dash, claw swipe, bullets). If none fits it keeps walking and checks every frame.")]
+        [Tooltip("Seconds the boss walks between two skills. Then it uses the next skill that is on and whose distance fits " +
+                 "(order: dash, claw swipe, bullets, orbit, summon, roots). If none fits it keeps walking and checks every frame.")]
         [Min(0.5f)] public float SkillInterval = 3.5f;
         [Tooltip("Seconds before the first skill after the boss appears.")]
         [Min(0f)] public float FirstSkillDelay = 2.5f;
@@ -153,6 +153,80 @@ namespace Survivor
         [Tooltip("How long a bullet flies before disappearing (seconds).")]
         [Min(0.2f)] public float BulletLifetime = 4f;
         public Color BulletColor = new Color(1f, 0.35f, 0.15f);
+        [Tooltip("Picture of the bullets (Đạn tỏa and Vòng đạn xoay), e.g. a seed or a spore. Empty = glowing circles in Bullet Color.")]
+        public Sprite BulletSprite;
+        [Tooltip("Drawn size of the bullet picture, times Bullet Radius.")]
+        [Min(0.5f)] public float BulletSpriteScale = 2.6f;
+        [Tooltip("On = the bullet picture spins. Off = it points where it flies.")]
+        public bool BulletSpin;
+
+        [Header("Kỹ năng: Vòng đạn xoay (orbit)")]
+        [Tooltip("Bullets appear one by one and circle the boss (harmless), then fly at the hero one after another.")]
+        public bool OrbitEnabled;
+        [Min(0f)] public float OrbitMinDistance = 0f;
+        [Min(0f)] public float OrbitMaxDistance = 99f;
+        [Tooltip("Number of bullets in the circle.")]
+        [Range(1, 32)] public int OrbitBullets = 8;
+        [Tooltip("Radius of the circle around the boss center (world units).")]
+        [Min(0.3f)] public float OrbitRadius = 2.4f;
+        [Tooltip("How fast the circle turns (degrees per second).")]
+        public float OrbitSpinSpeed = 160f;
+        [Tooltip("Time for all the bullets to appear (seconds); they pop in one by one.")]
+        [Min(0f)] public float OrbitFormTime = 0.8f;
+        [Tooltip("Time the full circle keeps turning before the first shot (seconds).")]
+        [Min(0f)] public float OrbitHoldTime = 0.6f;
+        [Tooltip("Seconds between two bullets leaving the circle.")]
+        [Min(0.02f)] public float OrbitFireInterval = 0.2f;
+        [Tooltip("Speed of a fired bullet (world units / second). Each one aims at where the hero is when it leaves.")]
+        [Min(0.5f)] public float OrbitBulletSpeed = 7f;
+        [Tooltip("Tint of the circling (still harmless) bullets.")]
+        public Color OrbitIdleTint = new Color(1f, 1f, 1f, 0.65f);
+
+        [Header("Kỹ năng: Gọi quái con (summon)")]
+        [Tooltip("Calls in minions around the boss. Use a ranged type so they keep their distance and shoot.")]
+        public bool SummonEnabled;
+        [Min(0f)] public float SummonMinDistance = 0f;
+        [Min(0f)] public float SummonMaxDistance = 99f;
+        public TimelineEnemy SummonEnemy = TimelineEnemy.MucPhunMuc;
+        [Tooltip("Minions per cast.")]
+        [Range(1, 12)] public int SummonCount = 3;
+        [Tooltip("No new minions while this many of this boss's minions are alive.")]
+        [Range(1, 30)] public int SummonMaxAlive = 6;
+        [Tooltip("They appear on a circle this far from the boss (world units).")]
+        [Min(0.5f)] public float SummonRadius = 2.5f;
+        [Tooltip("Wind-up before they appear (seconds).")]
+        [Min(0f)] public float SummonCastTime = 0.8f;
+        [Tooltip("Minion HP, times its normal HP (which also grows with time).")]
+        [Min(0.1f)] public float SummonHpMultiplier = 1.5f;
+        [Tooltip("On = its minions die with the boss.")]
+        public bool SummonDieWithBoss = true;
+        [Tooltip("Color of the wind-up ring and the summon puffs.")]
+        public Color SummonColor = new Color(0.55f, 0.9f, 0.35f, 0.9f);
+
+        [Header("Kỹ năng: Rễ mọc (roots)")]
+        [Tooltip("Roots burst out of the ground under the hero, wave after wave: each wave marks where the hero is, " +
+                 "then bursts there after Root Warn Time and hurts the hero inside Root Radius.")]
+        public bool RootsEnabled;
+        [Min(0f)] public float RootsMinDistance = 0f;
+        [Min(0f)] public float RootsMaxDistance = 99f;
+        [Range(1, 12)] public int RootWaves = 5;
+        [Tooltip("Seconds between two waves.")]
+        [Min(0.1f)] public float RootWaveDelay = 0.7f;
+        [Tooltip("Warning time before a root bursts (seconds): a circle on the ground fills up.")]
+        [Min(0.1f)] public float RootWarnTime = 0.8f;
+        [Tooltip("Radius of the burst (world units): the hero inside is hurt.")]
+        [Min(0.2f)] public float RootRadius = 1.3f;
+        [Tooltip("How long the root stays out before sinking back (seconds).")]
+        [Min(0f)] public float RootLingerTime = 0.5f;
+        [Tooltip("Picture of the root bursting out (grows from the ground). Empty = drawn spikes in Root Color.")]
+        public Sprite RootSprite;
+        [Tooltip("Drawn height of the root picture (world units).")]
+        [Min(0.2f)] public float RootSize = 2.4f;
+        public Color RootColor = new Color(0.45f, 0.3f, 0.15f, 1f);
+        [Tooltip("Light layer of the warning (the whole circle).")]
+        public Color RootWarnColor = new Color(1f, 0.25f, 0.2f, 0.22f);
+        [Tooltip("Dark layer that grows from the center during the warning.")]
+        public Color RootFillColor = new Color(0.9f, 0.05f, 0.05f, 0.45f);
 
         public static BossSettings LoadOrDefault()
         {

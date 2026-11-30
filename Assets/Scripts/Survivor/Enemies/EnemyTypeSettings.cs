@@ -3,18 +3,36 @@ using UnityEngine;
 namespace Survivor
 {
     // How ONE enemy type behaves: Assets/Resources/Enemies/<Id>/<Id>_Settings.asset (its numbers for balancing are in
-    // <Id>_Stats.asset next to it). Live-tunable in Play mode. Rules shared by every type (spawn rate, elite schedule,
-    // swarm, knockback...) are in EnemySettings.asset.
+    // <Id>_Stats.asset next to it). Live-tunable in Play mode. When / how often it spawns is set in SpawnTimeline (Phases).
+    // Rules shared by every type (elite schedule, swarm, knockback...) are in EnemySettings.asset.
     [CreateAssetMenu(menuName = "Survivor/Enemy Type Settings", fileName = "Enemy_Settings")]
     public sealed class EnemyTypeSettings : ScriptableObject
     {
-        [Header("Xuất hiện")]
-        [Tooltip("Seconds into the run before this type starts appearing.")]
-        [Min(0f)] public float UnlockTime;
-        [Tooltip("Relative spawn chance among the unlocked types (0 = never spawned randomly; scripted events still can).")]
-        [Min(0f)] public float Weight = 1f;
+        [Header("Tinh anh")]
         [Tooltip("Can come as an elite (big tough copy).")]
         public bool CanBeElite = true;
+
+        [Header("Vùng độc khi chết")]
+        [Tooltip("When it dies it leaves a poison pool on the ground that hurts the hero standing in it (PoisonPoolSystem).")]
+        public bool LeavesPoison;
+        [Tooltip("Radius of the pool (world units). Elites leave one Elite Poison Scale times bigger.")]
+        [Min(0.1f)] public float PoisonRadius = 1.1f;
+        [Min(1f)] public float PoisonEliteScale = 1.6f;
+        [Tooltip("How long the pool stays (seconds), fading out at the end.")]
+        [Min(0.2f)] public float PoisonDuration = 4f;
+        [Tooltip("Damage to the hero each tick while standing in the pool.")]
+        [Min(0f)] public float PoisonDamage = 4f;
+        [Tooltip("Seconds between two damage ticks.")]
+        [Min(0.05f)] public float PoisonTickInterval = 0.5f;
+        [Tooltip("Height / width of the pool (the ground is seen at an angle).")]
+        [Range(0.3f, 1f)] public float PoisonSquash = 0.65f;
+        public Color PoisonColor = new Color(0.55f, 0.15f, 0.8f, 0.45f);
+        [Tooltip("Pulsing rim of the pool.")]
+        public Color PoisonEdgeColor = new Color(0.8f, 0.4f, 1f, 0.85f);
+        [Tooltip("Bubbles that swell and pop in the pool.")]
+        public Color PoisonBubbleColor = new Color(0.88f, 0.62f, 1f, 0.9f);
+        [Tooltip("Number of bubbles in a pool.")]
+        [Range(0, 12)] public int PoisonBubbles = 6;
 
         [Header("Phản ứng khi trúng đòn")]
         [Tooltip("How much it gets pushed back by hits, compared to other enemies (0 = not at all, 1 = normal).")]
@@ -67,8 +85,6 @@ namespace Survivor
         {
             var s = CreateInstance<EnemyTypeSettings>();
             s.name = def.Id + "_Settings";
-            s.UnlockTime = def.DefaultUnlockTime;
-            s.Weight = def.DefaultWeight;
             return s;
         }
     }

@@ -5,7 +5,7 @@ namespace Survivor
     // One enemy type (GameConfig.Enemies). The numbers below are the defaults written in code; in the game every
     // normal type reads them live from its own two assets (GameConfig links them):
     //   Assets/Resources/Enemies/<Id>/<Id>_Stats.asset    - Hp, Speed, Damage, Radius, elite multipliers, shot damage
-    //   Assets/Resources/Enemies/<Id>/<Id>_Settings.asset - when / how often it appears, knockback, ranged behaviour
+    //   Assets/Resources/Enemies/<Id>/<Id>_Settings.asset - elite, knockback, ranged behaviour (when it spawns: SpawnTimeline)
     // The boss has BossStats / BossSettings instead.
     public sealed class EnemyDefinition
     {
@@ -16,7 +16,7 @@ namespace Survivor
         public readonly bool IsBoss;
         public readonly bool IsRanged;   // keeps its distance and shoots (its Settings "Bắn xa")
 
-        readonly float hp, speed, damage, radius, unlockTime, weight;
+        readonly float hp, speed, damage, radius;
         EnemyTypeStats stats;
         EnemyTypeSettings settings;
 
@@ -28,19 +28,15 @@ namespace Survivor
         public float Speed => stats != null ? stats.Speed : speed;
         public float Damage => stats != null ? stats.Damage : damage;
         public float Radius => stats != null ? stats.Radius : radius;
-        public float UnlockTime => settings != null ? settings.UnlockTime : unlockTime; // seconds before it appears
-        public float Weight => settings != null ? settings.Weight : weight;             // relative spawn chance
 
         // Code defaults, used to create the assets.
         public float DefaultHp => hp;
         public float DefaultSpeed => speed;
         public float DefaultDamage => damage;
         public float DefaultRadius => radius;
-        public float DefaultUnlockTime => unlockTime;
-        public float DefaultWeight => weight;
 
         public EnemyDefinition(string id, string name, float hp, float speed, float damage, float radius, int xp,
-            Color color, float unlockTime, float weight, bool isBoss = false, bool ranged = false)
+            Color color, bool isBoss = false, bool ranged = false)
         {
             Id = id;
             Name = name;
@@ -50,8 +46,6 @@ namespace Survivor
             this.radius = radius;
             Xp = xp;
             Color = color;
-            this.unlockTime = unlockTime;
-            this.weight = weight;
             IsBoss = isBoss;
             IsRanged = ranged;
         }

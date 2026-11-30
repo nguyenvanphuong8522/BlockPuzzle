@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07a40b842d5decc4fbd5833c8a6757dc, type: 3}
+  m_Name: LaserSoldier
+  m_EditorClassIdentifier: Survivor::Survivor.LaserSoldierData
+  Enabled: 1
+  DisplayName: "L\xEDnh Laser"
+  Description: "Kho\xE1 tia laser v\xE0o m\u1ED9t k\u1EBB \u0111\u1ECBch cho \u0111\u1EBFn
+    khi n\xF3 ch\u1EBFt; tia gi\u1EEF c\xE0ng l\xE2u s\xE1t th\u01B0\u01A1ng c\xE0ng
+    cao."
+  LevelDescriptions:
+  - "S\xE1t th\u01B0\u01A1ng cao h\u01A1n, b\u1EAFn xa h\u01A1n."
+  - "N\xF3ng l\xEAn nhanh h\u01A1n v\xE0 m\u1EA1nh h\u01A1n khi \u0111\u1EA1t t\u1ED1i
+    \u0111a."
+  - "S\xE1t th\u01B0\u01A1ng cao h\u01A1n, b\u1EAFn xa h\u01A1n."
+  - "S\xE1t th\u01B0\u01A1ng cao nh\u1EA5t, t\u1ED1i \u0111a g\u1EA5p 4,5 l\u1EA7n
+    khi n\xF3ng h\u1EBFt c\u1EE1."
+  Tint: {r: 0.35, g: 0.65, b: 1, a: 1}
+  Icon: {fileID: 0}
+  SortOrder: 13
+  MaxLevel: 5
+  BodyScale: 1
+  FusionOf: []
+  ConsumeIngredients: 1
+  Dps:
+  - 22
+  - 28
+  - 36
+  - 46
+  - 60
+  MaxRamp:
+  - 3
+  - 3.3
+  - 3.6
+  - 4
+  - 4.5
+  RampTime:
+  - 3
+  - 2.8
+  - 2.6
+  - 2.4
+  - 2.2
+  Range:
+  - 6
+  - 6.5
+  - 7
+  - 7.5
+  - 8
+  TickInterval: 0.1
+  KeepRampOnSwitch: 0
+  RetargetDelay: 0.12
+  AimTurnSpeed: 14
+  CoreWidth: 0.07
+  GlowWidth: 0.36
+  MaxWidthScale: 1.8
+  CoreColor: {r: 1, g: 1, b: 1, a: 1}
+  GlowColor: {r: 0.2, g: 0.55, b: 1, a: 0.6}
+  HotGlowColor: {r: 0.55, g: 0.9, b: 1, a: 0.8}
+  PulseSpeed: 9
+  PulseSpacing: 1.2
+  ThrobSpeed: 9
+  ImpactSize: 0.32
+  GunSize: 0.3
+  GripOffset: 0.12
+  MuzzleOffset: 0.31

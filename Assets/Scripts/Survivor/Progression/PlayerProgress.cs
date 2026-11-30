@@ -42,6 +42,25 @@ namespace Survivor
 
         int Required(int level) => tuning.XpRequired(level);
 
+        // Experience needed from now to gain `levels` more levels (fractions allowed: 2.5 = two levels and half of
+        // the third). Used to cap the magnet.
+        public int XpForLevels(float levels)
+        {
+            if (levels <= 0f) return 0;
+            var need = (float)Math.Max(0, XpToNext.Value - Xp.Value); // finish the current level
+            var left = levels - 1f;
+            var level = Level.Value + 1;
+            while (left > 0f)
+            {
+                var step = Math.Min(1f, left);
+                need += Required(level) * step;
+                left -= step;
+                level++;
+            }
+            if (levels < 1f) need *= levels;
+            return (int)Math.Ceiling(need);
+        }
+
         public void Dispose()
         {
             Level.Dispose();

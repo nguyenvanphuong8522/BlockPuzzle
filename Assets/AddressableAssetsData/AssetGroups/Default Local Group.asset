@@ -51,6 +51,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: f1c939033b0c4217978984d84595a5aa
+    m_Address: Scenes/Main
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: e74a7881d093b7341a8ec07c1e52af5d, type: 2}
   m_SchemaSet:

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Survivor
 {
-    // Spawns enemies on a ring just outside the screen. Rate and enemy HP grow with time.
+    // Spawns normal enemies on a ring just outside the screen, as the SpawnTimeline phases say (types, rate, HP).
     // Also brings in hordes every minute and bosses at fixed times.
     public sealed class EnemySpawner
     {
@@ -14,6 +14,7 @@ namespace Survivor
         readonly PlayerTuning tuning;
         readonly BossRoster bosses;
         readonly ChapterService chapters; // chapter difficulty: spawn rate x Spawn Rate Scale
+        readonly SpawnTimeline timeline;  // Phases: which normal enemies and how many per second, by time
         float accumulator;
         float nextHorde;
         int bossesSpawned;
@@ -24,21 +25,28 @@ namespace Survivor
         // Off while the scripted timeline (SpawnTimeline "Replace Auto Hordes") takes over.
         public bool AutoHordes { get; set; } = true;
 
+        // The SpawnTimeline phase in force (null = the timeline has no phase). For the debug line.
+        public SpawnPhase CurrentPhase { get; private set; }
+
         // Elapsed time at which the next boss appears, -1 = no boss left.
         public float NextBossTime => bosses.NextTime;
 
         public EnemySpawner(GameConfig config, EnemySystem enemies, Player player, GameStats stats, AudioService audio,
-            PlayerTuning tuning, BossRoster bosses, ChapterService chapters)
+            PlayerTuning tuning, BossRoster bosses, ChapterService chapters, SpawnTimeline timeline)
         {
             this.tuning = tuning;
             this.bosses = bosses;
             this.chapters = chapters;
+            this.timeline = timeline;
             this.config = config;
             this.enemies = enemies;
             this.player = player;
             this.stats = stats;
             this.audio = audio;
             nextHorde = config.HordeInterval;
+            var problems = timeline.Problems(chapters.Current != null ? chapters.Current.SurviveSeconds : 0f);
+            if (problems.Count > 0)
+                Debug.LogWarning($"SpawnTimeline '{timeline.name}': " + string.Join(" | ", problems), timeline);
         }
 
         public void Tick(float dt)
@@ -50,13 +58,25 @@ namespace Survivor
                 if (t >= nextHorde) nextHorde = t + config.HordeInterval; // no horde right after the fight
                 return;
             }
-            var rate = Mathf.Min(config.MaxSpawnPerSecond, config.BaseSpawnPerSecond + t * config.SpawnPerSecondGrowth)
-                       * chapters.Current.SpawnRateScale;
-            accumulator += rate * dt;
+            // Normal enemies come only from the timeline's phases (no phase at all = none).
+            var phase = timeline.PhaseAt(t);
+            CurrentPhase = phase;
+            accumulator += (phase != null ? phase.RateAt(t) : 0f) * chapters.Current.SpawnRateScale * dt;
             while (accumulator >= 1f)
             {
                 accumulator -= 1f;
-                SpawnOne(PickType(t), RandomRingPoint());
+                if (phase.MaxAlive > 0 && enemies.Count >= phase.MaxAlive)
+                {
+                    accumulator = 0f; // full: wait, no burst once some die
+                    break;
+                }
+                var type = timeline.PickType(t, config);
+                if (type < 0)
+                {
+                    accumulator = 0f; // this phase has no enemy type
+                    break;
+                }
+                SpawnOne(type, RandomRingPoint(), phase.HpMultiplier);
             }
 
             if (t >= nextHorde)
@@ -81,14 +101,18 @@ namespace Survivor
             bossesSpawned++;
             var before = enemies.Count;
             enemies.Spawn(b.Type, RandomRingPoint(), hpMultiplier);
-            if (enemies.Count > before) enemies.SetSpeedAndDamage(enemies.Count - 1, s.MoveSpeed, s.ContactDamage);
+            if (enemies.Count > before)
+            {
+                enemies.SetSpeedAndDamage(enemies.Count - 1, s.MoveSpeed, s.ContactDamage);
+                enemies.SetRadius(enemies.Count - 1, s.Radius);
+            }
             audio.Play(Sfx.BossSpawn);
         }
 
         // Debug / stress test helper.
         public void SpawnBurst(int count)
         {
-            for (var i = 0; i < count; i++) SpawnOne(PickType(stats.Elapsed), RandomRingPoint());
+            for (var i = 0; i < count; i++) SpawnOne(Mathf.Max(0, timeline.PickType(stats.Elapsed, config)), RandomRingPoint());
         }
 
         // A full circle of enemies closing in from every direction.
@@ -96,7 +120,7 @@ namespace Survivor
         {
             var count = 30 + Mathf.RoundToInt(t / 6f);
             var radius = enemies.SpawnRingRadius();
-            var typeIndex = NewestUnlocked(t);
+            var typeIndex = timeline.NewestMelee(t, config); // hordes: melee only
             for (var i = 0; i < count; i++)
             {
                 var angle = i * Mathf.PI * 2f / count;
@@ -104,9 +128,9 @@ namespace Survivor
             }
         }
 
-        void SpawnOne(int typeIndex, Vector2 position)
+        void SpawnOne(int typeIndex, Vector2 position, float extraHp = 1f)
         {
-            var hpMultiplier = 1f + stats.Elapsed / 60f * config.EnemyHpGrowthPerMinute;
+            var hpMultiplier = (1f + stats.Elapsed / 60f * config.EnemyHpGrowthPerMinute) * extraHp;
             enemies.Spawn(typeIndex, position, hpMultiplier);
         }
 
@@ -114,31 +138,6 @@ namespace Survivor
         {
             var angle = Random.Range(0f, Mathf.PI * 2f);
             return player.Position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * enemies.SpawnRingRadius();
-        }
-
-        int PickType(float t)
-        {
-            var total = 0f;
-            for (var i = 0; i < config.Enemies.Length; i++)
-                if (config.Enemies[i].UnlockTime <= t) total += config.Enemies[i].Weight;
-
-            var roll = Random.Range(0f, total);
-            for (var i = 0; i < config.Enemies.Length; i++)
-            {
-                var def = config.Enemies[i];
-                if (def.UnlockTime > t || def.Weight <= 0f) continue;
-                roll -= def.Weight;
-                if (roll <= 0f) return i;
-            }
-            return 0;
-        }
-
-        int NewestUnlocked(float t)
-        {
-            var result = 0;
-            for (var i = 0; i < config.Enemies.Length; i++)
-                if (config.Enemies[i].UnlockTime <= t && !config.Enemies[i].IsBoss && !config.Enemies[i].IsRanged) result = i; // hordes: melee only
-            return result;
         }
     }
 }

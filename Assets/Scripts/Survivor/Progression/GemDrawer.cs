@@ -25,7 +25,9 @@ namespace Survivor
         }
 
         // pos / value are GemSystem's managed arrays; only the first `count` entries are used.
-        public void Draw(InstancedRenderer renderer, Sprite sprite, Vector2[] pos, int[] value, int count)
+        // growPerDouble / maxGrow: merged gems (value past 5) look bigger, see GemPickupSettings.
+        public void Draw(InstancedRenderer renderer, Sprite sprite, Vector2[] pos, int[] value, int count,
+            float growPerDouble = 0f, float maxGrow = 1f)
         {
             if (count == 0) return;
             if (positions.Length < count) Allocate(Mathf.NextPowerOfTwo(count));
@@ -50,6 +52,7 @@ namespace Survivor
             {
                 Pos = positions, Value = values, Count = count, View = renderer.ViewRect,
                 Sprite = hasSprite, Aspect = aspect, Uv = uv, Trim = trim,
+                GrowPerDouble = growPerDouble, MaxGrow = Mathf.Max(1f, maxGrow),
                 Matrices = matrices.Reinterpret<float4x4>(), Colors = colors.Reinterpret<float4>(),
                 Shapes = shapes.Reinterpret<float4>(), Uvs = uvs.Reinterpret<float4>(), Written = written,
             }.Run();
@@ -68,6 +71,7 @@ namespace Survivor
             public float Aspect;
             public float4 Uv;
             public float4 Trim; // visible part inside the full image (atlas trims borders)
+            public float GrowPerDouble, MaxGrow; // merged (high value) gems look bigger
 
             public NativeArray<float4x4> Matrices;
             public NativeArray<float4> Colors, Shapes, Uvs;
@@ -89,6 +93,8 @@ namespace Survivor
 
                     var v = Value[i];
                     var radius = v >= 5 ? 0.2f : 0.14f;
+                    // Merged gems: + Grow Per Double of size every time the value doubles past 5, up to Max Grow.
+                    if (v > 5 && GrowPerDouble > 0f) radius *= math.min(MaxGrow, 1f + GrowPerDouble * math.log2(v / 5f));
                     float2 size;
                     if (Sprite)
                     {

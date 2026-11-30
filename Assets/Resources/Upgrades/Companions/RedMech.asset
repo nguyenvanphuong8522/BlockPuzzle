@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a33f80788ef3b74c87f375a7d537bfa, type: 3}
+  m_Name: RedMech
+  m_EditorClassIdentifier: Survivor::Survivor.RedMechData
+  Enabled: 1
+  DisplayName: "Chi\u1EBFn Gi\xE1p \u0110\u1ECF"
+  Description: "H\u1EE2P TH\u1EC2 Qu\u1EA3 C\u1EA7u S\xE9t + L\xEDnh Laser: robot
+    gi\xE1p \u0111\u1ECF b\u1EAFn laser t\u1EEB l\xF5i ng\u1EF1c v\xE0o t\u1ED1i
+    \u0111a 15 k\u1EBB \u0111\u1ECBch c\xF9ng l\xFAc; m\u1ED7i tia gi\u1EEF c\xE0ng
+    l\xE2u c\xE0ng m\u1EA1nh."
+  LevelDescriptions: []
+  Tint: {r: 0.95, g: 0.25, b: 0.2, a: 1}
+  Icon: {fileID: 0}
+  SortOrder: 15
+  MaxLevel: 1
+  BodyScale: 1.25
+  FusionOf:
+  - {fileID: 11400000, guid: 2c39393d33cd7e74e96779f0b041488c, type: 2}
+  - {fileID: 11400000, guid: 4890f0ae25f258a46959edeed5f0c501, type: 2}
+  ConsumeIngredients: 1
+  MaxTargets: 15
+  Dps: 40
+  MaxRamp: 4
+  RampTime: 2.5
+  Range: 8
+  TickInterval: 0.1
+  Knockback: 0.12
+  RetargetDelay: 0.1
+  ChestOffset: {x: 0, y: 0.04}
+  CoreWidth: 0.06
+  GlowWidth: 0.3
+  MaxWidthScale: 1.7
+  CoreColor: {r: 1, g: 1, b: 1, a: 1}
+  GlowColor: {r: 0.2, g: 0.55, b: 1, a: 0.6}
+  HotGlowColor: {r: 0.55, g: 0.9, b: 1, a: 0.8}
+  PulseSpeed: 9
+  PulseSpacing: 1.2
+  ThrobSpeed: 9
+  ImpactSize: 0.28
+  HoverHeight: 0.15
+  BobAmount: 0.06

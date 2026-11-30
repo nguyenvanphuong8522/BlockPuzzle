@@ -6,7 +6,7 @@ namespace Survivor
 {
     public enum PickupKind { Heal, Magnet, Chest, BossChest } // BossChest = Chest, bigger, with a light pillar and an edge pointer
 
-    // Pickups on the floor: heal (restores HP), magnet (pulls every gem), chest (free upgrade).
+    // Pickups on the floor: heal (restores HP), magnet (pulls the gems around the hero), chest (free upgrade).
     // RewardDropSystem decides what enemies drop (EnemyDropSettings).
     // Unlike gems they are not pulled by the magnet: the player has to come close (Pickup Radius). Then they play
     // the same animation as the gems (GemPickupSettings): jump back a little, then fly into the hero, and only
@@ -147,7 +147,7 @@ namespace Survivor
                     effects.Ring(player.Position, 1.2f, new Color(0.4f, 1f, 0.4f));
                     break;
                 case PickupKind.Magnet:
-                    gems.AttractAll();
+                    gems.AttractMagnet(drops.MagnetMaxLevels, drops.MagnetScreens);
                     audio.Play(Sfx.Magnet);
                     effects.Ring(player.Position, 3f, new Color(0.4f, 0.7f, 1f), 0.5f);
                     break;

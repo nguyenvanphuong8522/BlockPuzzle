@@ -63,10 +63,4 @@ namespace Survivor
 
         string Key(int index, string what) => $"chapter.{Get(index).name}.{what}";
     }
-
-    // Survives a scene reload: "Restart" reloads the scene and goes straight into a run instead of the Home screen.
-    public static class GameSession
-    {
-        public static bool AutoStart;
-    }
 }

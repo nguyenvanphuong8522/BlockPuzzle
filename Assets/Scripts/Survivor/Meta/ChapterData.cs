@@ -21,6 +21,8 @@ namespace Survivor
         [Min(10f)] public float SurviveSeconds = 600f;
         [Tooltip("Boss order of this chapter. Empty = Resources/Bosses/BossSchedule.asset.")]
         public BossSchedule Bosses;
+        [Tooltip("Enemy phases and events of this chapter. Empty = Resources/SpawnTimeline.asset.")]
+        public SpawnTimeline Timeline;
         [Tooltip("Energy a run costs. 0 = Play Cost in HomeSettings.")]
         [Min(0)] public int EnergyCost;
 
@@ -32,6 +34,34 @@ namespace Survivor
         [Tooltip("How many enemies spawn per second, times this.")]
         [Min(0.1f)] public float SpawnRateScale = 1f;
 
+        [Header("Bối cảnh")]
+        [Tooltip("Ground tile of this chapter (repeats endlessly). Empty = SpriteCatalog's ground (the beach sand).")]
+        public Texture2D GroundTile;
+        [Tooltip("World size of one ground tile.")]
+        [Min(0.5f)] public float GroundTileSize = 6f;
+        [Tooltip("On = use the Ground Tint / Saturation below instead of PlayerTuning's.")]
+        public bool OwnGroundLook;
+        [Tooltip("Multiplies the ground tile (white = as drawn).")]
+        public Color GroundTint = Color.white;
+        [Range(0f, 1.5f)] public float GroundSaturation = 1f;
+        [Tooltip("Props scattered on the ground. Empty = SpriteCatalog's (rocks and palms).")]
+        public ChapterDecoration[] Decorations = new ChapterDecoration[0];
+        [Tooltip("Chance that a 5x5 world cell gets a prop (0.3 = about one cell in three).")]
+        [Range(0f, 1f)] public float DecorationDensity = 0.3f;
+
         public string DisplayName => Loc.Get(NameKey, name);
+    }
+
+    // One kind of prop of a chapter's scenery.
+    [System.Serializable]
+    public sealed class ChapterDecoration
+    {
+        public Sprite Sprite;
+        [Tooltip("Drawn height (world units).")]
+        [Min(0.1f)] public float Height = 1f;
+        [Tooltip("How often it is picked compared to the other props.")]
+        [Min(0f)] public float Weight = 1f;
+        [Tooltip("On = lies flat on the ground (under everyone). Off = stands up and is depth-sorted with the characters.")]
+        public bool Flat;
     }
 }

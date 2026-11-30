@@ -15,7 +15,8 @@ MonoBehaviour:
   Hp: 18
   Speed: 1.5
   Damage: 7
-  Radius: 0.33
+  Radius: 0.33333334
+  SpriteHeight: 0.99
   EliteHpMultiplier: 15
   EliteDamageMultiplier: 1.5
   EliteSpeedMultiplier: 1.5

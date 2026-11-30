@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ca9f66f3e05b714aab6c0aa8d05e003, type: 3}
+  m_Name: Buddha
+  m_EditorClassIdentifier: Survivor::Survivor.BuddhaData
+  Enabled: 1
+  DisplayName: "Ph\u1EADt T\u1ED5 Nh\u01B0 Lai"
+  Description: "H\u1EE2P TH\u1EC2 L\u1EE3n C\u1EA7m Tr\xF9y + S\u01B0 Th\u1EA7y G\xF5
+    M\xF5: s\xF3ng v\xE0ng g\xF5 m\xF5 m\u1EA1nh h\u01A1n, \u0111\u1EA9y v\u0103ng
+    qu\xE1i. Tuy\u1EC7t chi\xEAu Ng\u0169 Ch\u1EC9 S\u01A1n: b\xE0n tay v\xE0ng kh\u1ED5ng
+    l\u1ED3 t\u1EEB tr\u1EDDi gi\xE1ng xu\u1ED1ng ch\u1ED7 qu\xE1i \u0111\xF4ng nh\u1EA5t."
+  LevelDescriptions: []
+  Tint: {r: 1, g: 0.8, b: 0.3, a: 1}
+  Icon: {fileID: 0}
+  SortOrder: 14
+  MaxLevel: 1
+  BodyScale: 1.45
+  FusionOf:
+  - {fileID: 11400000, guid: 3e666bf1bd79f1f4ea72125e900b3ed1, type: 2}
+  - {fileID: 11400000, guid: c3241b93666add9449eb1bc57cfc5652, type: 2}
+  ConsumeIngredients: 1
+  Damage:
+  - 38
+  MaxRadius:
+  - 6.5
+  PulseInterval: 1
+  ExpandSpeed: 5
+  StartRadius: 0.4
+  HitWidth: 0.35
+  Knockback: 3.5
+  FollowHero: 1
+  OnlyWhenEnemies: 1
+  RingColor: {r: 1, g: 0.88, b: 0.4, a: 1}
+  RingThickness: 0.14
+  GlowColor: {r: 1, g: 0.75, b: 0.25, a: 0.25}
+  GlowThickness: 0.45
+  FadePart: 0.45
+  TapPitch: 1.6
+  TapVolume: 0.6
+  UltCooldown: 18
+  UltFirstDelay: 5
+  UltRange: 9
+  PalmRadius: 5.2
+  WarnTime: 1
+  DropTime: 0.22
+  HoldTime: 0.6
+  SlamDamage: 220
+  SlamKnockback: 6
+  ScreenShake: 0.8
+  ShakeDuration: 0.6
+  GroundCrack: 1
+  CrackBranches: 9
+  CrackLength: 1.25
+  CrackWidth: 0.11
+  CrackForkChance: 0.45
+  CrackSpreadTime: 0.18
+  CrackDuration: 3
+  CrackSquash: 0.65
+  CrackColor: {r: 0.16, g: 0.1, b: 0.06, a: 0.9}
+  CrackGlowColor: {r: 1, g: 0.85, b: 0.35, a: 0.9}
+  CrackGlowTime: 0.8
+  CraterSize: 0.5
+  CraterColor: {r: 0.2, g: 0.13, b: 0.07, a: 0.45}
+  PalmFitsRadius: 1
+  PalmSize: 10
+  DropHeight: 7
+  ShadowColor: {r: 0, g: 0, b: 0, a: 0.45}
+  WarnRingColor: {r: 1, g: 0.82, b: 0.3, a: 0.9}
+  SlamColor: {r: 1, g: 0.85, b: 0.35, a: 1}
+  BarWidth: 0.8
+  BarHeight: 0.09
+  BarOffsetY: -0.12
+  BarOutline: 0.02
+  BarColor: {r: 1, g: 0.8, b: 0.25, a: 1}
+  BarBackground: {r: 0.15, g: 0.15, b: 0.15, a: 0.85}
+  BarReadyColor: {r: 1, g: 0.97, b: 0.7, a: 1}

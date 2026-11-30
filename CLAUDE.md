@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 "Pal Rush Survivors": an original portrait (1080x1920) survivors-like made in Unity 6000.3.18f1. The folder and
 solution are still named BlockPuzzle; ignore that name. All game code is in `Assets/Scripts/Survivor`, in the
-`Survivor` namespace and assembly (`Survivor.asmdef`). The main scene is `Assets/Scenes/Main.unity`.
+`Survivor` namespace and assembly (`Survivor.asmdef`). Scenes: `Assets/Scenes/Home.unity` (start) and
+`Assets/Scenes/Main.unity` (the run, loaded through Addressables).
 
 The user writes in Vietnamese: reply in Vietnamese. Code, comments and tooltips stay in English. Text the
 player sees goes through localization (see below).
@@ -47,8 +48,9 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
 `GameController` is not a MonoBehaviour, so resolve it as well.
 
 **Play-mode testing:**
-- Play starts on the Home screen. To get into a run, call the private `HomePopup.Play` by reflection (costs energy;
-  `EnergyService.Refill()` afterwards) or set `GameSession.AutoStart = true` before entering Play.
+- Play starts on Home.unity. To get into a run, call the private `HomePopup.Play` by reflection (costs energy;
+  `EnergyService.Refill()` afterwards), then wait for Main.unity; resolve the run systems from `GameLifetimeScope`
+  and the Home ones from `HomeLifetimeScope`.
 - A level-up pauses the game. Call `GameController.ChooseUpgrade(0)` to continue.
 - When the Editor is not focused, the game can stay stuck on frame 1. Check the numbers (for example
   `GameStats.Elapsed`) instead of trusting a screenshot.
@@ -90,6 +92,8 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
 - Removal is swap-remove. Any new per-enemy array must be added to `Spawn`, `RemoveAt`, `Grow` and `Dispose`.
 - Special enemies are flags on that same data, not separate objects: ranged keep-distance (`keep`),
   flyers (`fly`), elites (`elite`). The boss is one entry, found by `BossIndex`.
+- On-death hazards are per type: `Leaves Poison` in `<Id>_Settings` makes `PoisonPoolSystem` drop a poison pool (listens
+  to `EnemyKilledEvent`) that hurts the hero standing in it (used by the poison spider, NhenDoc).
 
 **Rendering (`Rendering/InstancedRenderer.cs`)**
 - Everything in the world is drawn with GPU instancing: no SpriteRenderers.
@@ -104,26 +108,39 @@ to code defaults.
   - Bosses: each boss (an `IsBoss` entry in `GameConfig.Enemies`) has `Resources/Bosses/<Id>/<Id>_Stats.asset`
     (`BossStats`: HP, speed, damage) and `<Id>_Settings.asset` (`BossSettings`: skill rules by distance, timing,
     arena, visuals).
-  - `Resources/Bosses/BossSchedule.asset` sets which boss comes at which second.
+  - `Resources/Bosses/BossSchedule.asset` sets which boss comes at which second (a chapter can have its own).
+  - `BossSkillSystem` runs six skills in turn: dash, claw swipe, bullet burst, orbit (circling bullets fired one by
+    one), summon (minions of `Summon Enemy`) and roots (waves bursting under the hero); each is switched on and tuned
+    per boss in its `_Settings`.
   - `BossRoster` serves the current boss's assets: the living boss, or else the next one. Boss systems read
     `roster.Stats` / `roster.Settings`, never a single global asset.
   - Each normal enemy type: `Resources/Enemies/<Id>/<Id>_Stats.asset` and `<Id>_Settings.asset`.
     `EnemyDefinition` reads them live after `GameConfig` calls `LoadAssets()`.
-  - Rules shared by all types: `EnemyStats` / `EnemySettings` (spawn rate, elite schedule, swarm, knockback).
+  - Rules shared by all types: `EnemyStats` / `EnemySettings` (horde interval, elite schedule, swarm shape / speed, knockback). Flying swarms only come from `Swarm` events in `SpawnTimeline` (no automatic swarm).
   - `GameConfig.Enemies` keeps only identity: Id, name, color, xp, IsBoss, IsRanged.
 - **Other config assets:**
   - `PlayerTuning`: the hero, camera, companions, level-up, numbers.
-  - `SpawnTimeline`: scripted events at set seconds.
+  - `SpawnTimeline`: `Phases` = the only source of normal enemies (types + weights, rate start -> end, max alive, HP; a gap
+    keeps the phase before it, after the last phase the last one goes on; elites and `Auto` events/hordes use the current
+    phase's types) and `Events` (scripted moments
+    at set seconds). A chapter can use its own (`ChapterData.Timeline`).
   - `EnemyDropSettings`, `GemPickupSettings`, `GunSettings`, `SpriteCatalog`, `AudioCatalog`.
 
 **Home screen, chapters, energy (`Meta/`)**
-- The game opens on `HomePopup` (`GameController` state `Home`; nothing ticks, the HUD is hidden). Play pays energy,
-  picks the chapter and calls `BeginRun`. Quit (pause menu, after `ConfirmPopup`) and the result button reload the
-  scene back to Home; pause Restart pays energy again and reloads with `GameSession.AutoStart` (straight into a run).
-  Tests set `GameSession.AutoStart = true` before loading the scene.
+- Two scenes (`SceneFlow`, menu "Survivor/Setup Scenes"):
+  - `Home.unity`: the start scene, the only one in Build Settings. `HomeLifetimeScope` + `HomeController`: sound,
+    energy, chapters, Home / Settings popups.
+  - `Main.unity`: the run. An Addressable ("Scenes/Main") referenced by `HomeSettings.GameScene` (AssetReference),
+    loaded with `Addressables.LoadSceneAsync` on Play. `GameController` starts the run at once.
+  - Back to Home: Home is loaded additively, then the run scene is unloaded through Addressables (frees its assets).
+    Pause Restart pays energy and loads the run scene again.
+  - `ScreenFader` (DontDestroyOnLoad) covers the screen during every scene change.
+  - "Survivor/Play From Home" (on by default) makes Editor Play always start from Home.unity.
+  - Tests load the run with `SceneFlow.LoadGame(HomeSettings.LoadOrDefault())`.
 - `HomeSettings.asset`: max energy (60), cost per run (5), refill time, chapter list. `EnergyService` and
   `ChapterService` save to PlayerPrefs; chapter N opens when N-1 has been survived.
-- `ChapterData` (`Resources/Chapters/`): name key, preview, survive seconds, its own `BossSchedule`, and difficulty
+- `ChapterData` (`Resources/Chapters/`): name key, preview, survive seconds, its own `BossSchedule`, scenery (ground
+  tile + look, `Decorations` drawn by `DecorationSystem`; empty = the beach), and difficulty
   scales applied in `EnemySystem.Spawn` (HP), `Player.TryHurt` (damage taken) and `EnemySpawner` (spawn rate).
   `BossRoster` reads the played chapter's schedule.
 - The language is only changed in `SettingsPopup` (Home); the pause menu has Quit instead.

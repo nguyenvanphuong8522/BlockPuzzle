@@ -14,7 +14,8 @@ namespace Survivor
         {
             [Tooltip("Play time (seconds) the boss appears.")]
             [Min(0f)] public float Time = 180f;
-            [Tooltip("Boss Id (GameConfig): VuaCua = Giant King Crab, CaMapBua = Hammerhead Shark, TomTit = Giant Mantis Shrimp.")]
+            [Tooltip("Boss Id (GameConfig): VuaCua = Giant King Crab, CaMapBua = Hammerhead Shark, TomTit = Giant Mantis Shrimp, " +
+                     "CayAnThitChua = Flytrap Queen, NamChuaDoc = Poison Mushroom King.")]
             public string BossId = "VuaCua";
         }
 

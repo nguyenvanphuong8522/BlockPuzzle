@@ -1,0 +1,26 @@
+using MessagePipe;
+using VContainer;
+using VContainer.Unity;
+
+namespace Survivor
+{
+    // Composition root of Home.unity (the start scene): only what the Home screen needs - sound, energy, chapters,
+    // the Home / Settings popups. The run's systems live in Main.unity (GameLifetimeScope), loaded on Play.
+    public class HomeLifetimeScope : LifetimeScope
+    {
+        protected override void Configure(IContainerBuilder builder)
+        {
+            var options = builder.RegisterMessagePipe();
+            builder.RegisterMessageBroker<EnemyKilledEvent>(options); // AudioService listens for it (never sent here)
+
+            builder.RegisterInstance(AudioCatalog.LoadOrEmpty());
+            builder.Register<AudioService>(Lifetime.Singleton);
+            builder.RegisterInstance(HomeSettings.LoadOrDefault());
+            builder.Register<ChapterService>(Lifetime.Singleton);
+            builder.Register<EnergyService>(Lifetime.Singleton);
+            builder.RegisterInstance(PopupCatalog.LoadOrEmpty());
+            builder.Register<PopupController>(Lifetime.Singleton);
+            builder.RegisterEntryPoint<HomeController>();
+        }
+    }
+}

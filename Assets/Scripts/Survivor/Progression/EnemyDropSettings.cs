@@ -9,7 +9,7 @@ namespace Survivor
     {
         Gem,     // experience gem; Amount = experience inside it
         Heal,    // heals the hero when walked over
-        Magnet,  // pulls every gem on the map to the hero
+        Magnet,  // pulls the gems around the hero (Magnet Range Screens)
         Chest,   // opens the reward screen (free level-up choice)
     }
 
@@ -49,6 +49,19 @@ namespace Survivor
         [Min(0.1f)] public float ChestSize = 0.9f;
         [Tooltip("How far a drop is picked up from (added to the hero's radius).")]
         [Min(0f)] public float PickupRadius = 0.45f;
+
+        [Header("Nam châm")]
+        [Tooltip("The magnet pulls gems from the whole map, nearest first, but only as much experience as this many " +
+                 "level-ups (from where the bar is now; 2.5 = two levels and a half). 0 = every gem on the map. The rest stay on the ground.")]
+        [Min(0f)] public float MagnetMaxLevels = 3f;
+        [Tooltip("On = only gems inside an area the shape of the screen around the hero can be pulled (the old way), " +
+                 "Magnet Range Screens times the view. Works together with Magnet Max Levels (set it to 0 to pull every gem in the area).")]
+        public bool MagnetLimitByScreen;
+        [Tooltip("Size of that area in screens: 1 = what you see, 1.5 = a bit more. Only used when Magnet Limit By Screen is on.")]
+        [Min(0.1f)] public float MagnetRangeScreens = 1.5f;
+
+        // Area passed to GemSystem.AttractMagnet: 0 = the whole map.
+        public float MagnetScreens => MagnetLimitByScreen ? MagnetRangeScreens : 0f;
 
         [Header("Hiệu ứng đồ rơi (đùi gà, nam châm)")]
         [Tooltip("Glow, shadow and spreading rings under the drumstick and the magnet so they stand out from the ground.")]

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Survivor::Survivor.BossSchedule
   Bosses:
   - Time: 180
-    BossId: CaMapBua
+    BossId: CayAnThitChua
   - Time: 360
-    BossId: VuaCua
+    BossId: NamChuaDoc
   - Time: 600
     BossId: TomTit

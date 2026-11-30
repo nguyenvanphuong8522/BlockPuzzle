@@ -68,7 +68,7 @@ MonoBehaviour:
   ClawTint: {r: 1, g: 1, b: 1, a: 1}
   BurstEnabled: 1
   BurstMinDistance: 0
-  BurstMaxDistance: 10
+  BurstMaxDistance: 8
   BurstCastTime: 0.6
   BurstWaves: 3
   BurstWaveDelay: 0.8

@@ -52,6 +52,12 @@ MonoBehaviour:
   SwarmWidth: 10
   SwarmDepth: 4
   SwarmAimOffset: 1
+  SeparationScale: 1.022
+  SeparationStrength: 0.5
+  SeparationMaxSpeed: 3
+  FacingDeadZone: 0.5
+  CrowdSlide: 0.581
+  StopAtHero: 1
   HitSquashTime: 0.14
   HitSquashAmount: 0.12
   KnockbackStrength: 2.5

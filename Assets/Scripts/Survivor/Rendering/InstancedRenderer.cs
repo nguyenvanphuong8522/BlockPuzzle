@@ -42,6 +42,7 @@ namespace Survivor
             public List<Batch> Batches = new List<Batch>();
             public List<Batch> Scratch = new List<Batch>(); // reordered copy while sorting
             public int Used;
+            public int LayerBit;   // 1 << its RenderLayer (for AlphaScaleLayers)
         }
 
         sealed class Layer
@@ -51,6 +52,7 @@ namespace Survivor
             public readonly List<Group> TexturedOrder = new List<Group>();
             public int RenderQueue;
             public bool Sorted;
+            public int Bit;        // 1 << its index
         }
 
         readonly Layer[] layers;
@@ -78,14 +80,28 @@ namespace Survivor
             layers = new Layer[count];
             for (var i = 0; i < count; i++)
             {
-                var layer = new Layer { RenderQueue = 3000 + i, Sorted = i == (int)RenderLayer.World };
-                layer.Shapes = new Group { Material = CreateMaterial(baseMaterial, null, layer.RenderQueue) };
+                var layer = new Layer { RenderQueue = 3000 + i, Sorted = i == (int)RenderLayer.World, Bit = 1 << i };
+                layer.Shapes = new Group { Material = CreateMaterial(baseMaterial, null, layer.RenderQueue), LayerBit = layer.Bit };
                 layers[i] = layer;
             }
             quad = CreateQuad();
         }
 
         // Stretched circle, e.g. a soft shadow under a unit.
+        // Multiplies the alpha of everything drawn while it is set (e.g. the companions' see-through setting).
+        // Set it, draw, then put it back to 1. Not applied to AddBulk (enemies).
+        public float AlphaScale = 1f;
+        // Layers AlphaScale applies to (bit per RenderLayer; all by default). Companions: World + Shadows only, so
+        // their bodies fade but their shots and effects (other layers) stay solid.
+        public int AlphaScaleLayers = ~0;
+
+        public static int LayerBits(params RenderLayer[] list)
+        {
+            var bits = 0;
+            foreach (var l in list) bits |= 1 << (int)l;
+            return bits;
+        }
+
         public void Ellipse(RenderLayer layer, Vector2 center, Vector2 size, Color color) =>
             Add(layers[(int)layer].Shapes, center, size, color, new Vector4(ShapeCircle, 0f, 0f, 0f), FullUv, center.y);
 
@@ -305,7 +321,7 @@ namespace Survivor
         Group GetTexturedGroup(Layer layer, Texture texture)
         {
             if (layer.Textured.TryGetValue(texture, out var group)) return group;
-            group = new Group { Material = CreateMaterial(baseMaterial, texture, layer.RenderQueue) };
+            group = new Group { Material = CreateMaterial(baseMaterial, texture, layer.RenderQueue), LayerBit = layer.Bit };
             layer.Textured[texture] = group;
             layer.TexturedOrder.Add(group);
             return group;
@@ -329,6 +345,7 @@ namespace Survivor
             m.m03 = center.x;
             m.m13 = center.y;
 
+            if ((group.LayerBit & AlphaScaleLayers) != 0) color.a *= AlphaScale;
             batch.Colors[i] = color;
             batch.Shapes[i] = shape;
             batch.Uvs[i] = uv;
@@ -376,6 +393,7 @@ namespace Survivor
             m.m03 = center.x;
             m.m13 = center.y;
 
+            if ((group.LayerBit & AlphaScaleLayers) != 0) color.a *= AlphaScale;
             batch.Colors[i] = color;
             batch.Shapes[i] = shape;
             batch.Uvs[i] = uv;

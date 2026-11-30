@@ -16,6 +16,13 @@ namespace Survivor
         [InspectorName("Cao Bồi Súng Máy (hợp thể)")] Cowboy,
         [InspectorName("Sư Thầy Gõ Mõ")] Monk,
         [InspectorName("Chí Phèo")] ChiPheo,
+        [InspectorName("Cung Thủ Nón Lá")] Archer,
+        [InspectorName("Robin Hood (hợp thể Ếch + Cung Thủ)")] FrogArcher,
+        [InspectorName("Pháo Thủ Tên Lửa (hợp thể Rùa + Chí Phèo)")] Rocketeer,
+        [InspectorName("Phật Tổ Như Lai (hợp thể Lợn + Sư Thầy)")] Buddha,
+        [InspectorName("Quả Cầu Sét")] LightningOrb,
+        [InspectorName("Lính Laser")] LaserSoldier,
+        [InspectorName("Chiến Giáp Đỏ (hợp thể Cầu Sét + Lính Laser)")] RedMech,
     }
 
     [System.Serializable]
@@ -110,6 +117,25 @@ namespace Survivor
                  "4,5 companions, 6 items... 0 = always companions. Chests always offer companions. " +
                  "The companions and items themselves: Assets/Resources/Upgrades (one asset each).")]
         [Min(0)] public int ItemChoiceEvery = 3;
+
+        [Header("Thẻ đệ tử: ưu tiên bạn cặp hợp thể")]
+        [Tooltip("When this many companion slots (or fewer) are still free, a new companion that completes a fusion pair " +
+                 "with one you own (e.g. you have the Monkey: the Otter) comes up more often. 0 = off.")]
+        [Min(0)] public int PartnerBoostFreeSlots = 2;
+        [Tooltip("How much more often such a partner card comes up (4 = four times as often as any other card).")]
+        [Min(1f)] public float PartnerWeight = 4f;
+        [Tooltip("With only ONE free slot left, only offer new companions that complete a fusion pair with one you own, " +
+                 "so the last slot never goes to a companion that can never fuse.")]
+        public bool LastSlotPartnersOnly = true;
+
+        [Header("Thẻ dự phòng (không còn gì để nhận / nâng)")]
+        [Tooltip("When there are fewer real cards than places on the screen, these fill the rest. HP healed by the " +
+                 "Recover card.")]
+        [Min(0f)] public float FallbackHeal = 30f;
+        [Tooltip("Team damage card: +this % damage for the hero and every companion, for the rest of the run. 0 = no card.")]
+        [Min(0f)] public float FallbackMightPercent = 5f;
+        [Tooltip("Magnet card: pulls every gem on the map at once.")]
+        public bool FallbackMagnet = true;
 
         // Default table for the first 30 levels (the original formula, scaled by XpScale).
         // 0.7 = 30% less than the original curve: since every 3rd level-up is an item, companions still come often.

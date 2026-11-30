@@ -31,6 +31,7 @@ namespace Survivor
         float lastPickupTime = -1f;
 
         public int Count => count;
+        public int Max => pickup.MaxGems; // GemPickupSettings > Max Gems
 
         public GemSystem(GameConfig config, Player player, PlayerProgress progress, SpriteCatalog sprites,
             AudioService audio, GemPickupSettings pickup)
@@ -43,19 +44,76 @@ namespace Survivor
             this.pickup = pickup;
         }
 
-        public void Spawn(Vector2 at, int xp)
+        // A gem with `xp` experience where an enemy died.
+        //   - Merge Radius: a resting gem already (almost) on that spot takes the experience instead (a crowd dying in
+        //     one place makes one bigger gem, not a pile). merge = false for patterns laid out on purpose (boss trail).
+        //   - Max Gems reached: room is made far away instead: the resting gem farthest from the hero (an old pile left
+        //     behind) is folded into its nearest neighbour, so the new gem still appears right here.
+        public void Spawn(Vector2 at, int xp, bool merge = true)
         {
-            // Too many gems on the floor: merge into an existing one instead of adding more.
-            if (count >= config.MaxGems)
+            if (merge && pickup.MergeRadius > 0f)
             {
-                value[UnityEngine.Random.Range(0, count)] += xp;
-                return;
+                var near = NearestResting(at, pickup.MergeRadius * pickup.MergeRadius, -1);
+                if (near >= 0)
+                {
+                    value[near] += xp;
+                    return;
+                }
+            }
+            if (count >= pickup.MaxGems && !MakeRoomFarAway())
+            {
+                // Nothing left to fold (every gem is flying to the hero): put it into the nearest one, or add it anyway.
+                var near = NearestResting(at, float.MaxValue, -1);
+                if (near >= 0)
+                {
+                    value[near] += xp;
+                    return;
+                }
             }
             if (count == position.Length) Grow();
             var i = count++;
             position[i] = at;
             value[i] = xp;
             state[i] = Resting;
+        }
+
+        // Index of the resting gem nearest to `at` within sqrt(maxSq) (skipping `except`), or -1.
+        int NearestResting(Vector2 at, float maxSq, int except)
+        {
+            var nearest = -1;
+            var best = maxSq;
+            for (var k = 0; k < count; k++)
+            {
+                if (k == except || state[k] != Resting) continue; // gems flying to the hero are about to be collected
+                var d = (position[k] - at).sqrMagnitude;
+                if (d > best) continue;
+                best = d;
+                nearest = k;
+            }
+            return nearest;
+        }
+
+        // Frees one slot: the resting gem farthest from the hero gives its experience to its nearest neighbour (in the
+        // same far-away pile) and disappears. Returns false when there is nothing to fold.
+        bool MakeRoomFarAway()
+        {
+            var hero = player.Position;
+            var far = -1;
+            var farSq = -1f;
+            for (var k = 0; k < count; k++)
+            {
+                if (state[k] != Resting) continue;
+                var d = (position[k] - hero).sqrMagnitude;
+                if (d <= farSq) continue;
+                farSq = d;
+                far = k;
+            }
+            if (far < 0) return false;
+            var neighbour = NearestResting(position[far], float.MaxValue, far);
+            if (neighbour < 0) return false;
+            value[neighbour] += value[far];
+            RemoveAt(far);
+            return true;
         }
 
         // Boss reward: the experience as a wavy line of gems ("a trail") starting where the boss died and running away
@@ -73,7 +131,7 @@ namespace Survivor
             {
                 var wave = Mathf.Sin(k * 0.55f) * 0.9f;    // gentle S-shape
                 var xp = totalXp / pieces + (k < totalXp % pieces ? 1 : 0);
-                if (xp > 0) Spawn(start + dir * (k * spacing) + side * wave, xp);
+                if (xp > 0) Spawn(start + dir * (k * spacing) + side * wave, xp, false);
             }
         }
 
@@ -96,7 +154,7 @@ namespace Survivor
                 else if ((d -= size.y) < size.x) p = new Vector2(half.x - d, -half.y);
                 else p = new Vector2(-half.x, -half.y + (d - size.x));
                 var xp = totalXp / pieces + (k < totalXp % pieces ? 1 : 0);
-                if (xp > 0) Spawn(center + p, xp);
+                if (xp > 0) Spawn(center + p, xp, false);
             }
         }
 
@@ -107,7 +165,7 @@ namespace Survivor
             for (var k = 0; k < amount; k++)
             {
                 var a = k * Mathf.PI * 2f / amount;
-                Spawn(player.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius, 1);
+                Spawn(player.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius, 1, false);
             }
         }
 
@@ -116,6 +174,73 @@ namespace Survivor
         {
             for (var i = 0; i < count; i++)
                 if (state[i] == Resting) Begin(i);
+        }
+
+        int[] magnetOrder = new int[256];
+        float[] magnetDistance = new float[256];
+
+        // Magnet (pickup or level-up card): pulls gems nearest first until they hold enough experience for
+        // `maxLevels` more levels (EnemyDropSettings > Magnet Max Levels; gems already flying in count too; 0 = no cap).
+        // `screens` > 0 = only gems inside an area the shape of the screen, that many times the view (Magnet Limit By
+        // Screen); 0 = the whole map. The rest stay on the ground.
+        public void AttractMagnet(float maxLevels, float screens = 0f)
+        {
+            var limited = screens > 0f;
+            var half = Vector2.zero;
+            if (limited)
+            {
+                var cam = Camera.main;
+                var aspect = cam != null ? cam.aspect : 9f / 16f;
+                half = new Vector2(config.ViewWidth * 0.5f, config.CameraSizeFor(aspect)) * screens;
+            }
+            if (maxLevels <= 0f)
+            {
+                if (limited) AttractInRect(player.Position, half);
+                else AttractAll();
+                return;
+            }
+            var budget = progress.XpForLevels(maxLevels);
+            var resting = 0;
+            for (var i = 0; i < count; i++)
+            {
+                if (state[i] != Resting)
+                {
+                    budget -= value[i]; // already on its way
+                    continue;
+                }
+                if (limited)
+                {
+                    var d = position[i] - player.Position;
+                    if (Mathf.Abs(d.x) > half.x || Mathf.Abs(d.y) > half.y) continue;
+                }
+                if (magnetOrder.Length <= resting)
+                {
+                    Array.Resize(ref magnetOrder, magnetOrder.Length * 2);
+                    Array.Resize(ref magnetDistance, magnetDistance.Length * 2);
+                }
+                magnetOrder[resting] = i;
+                magnetDistance[resting] = (position[i] - player.Position).sqrMagnitude;
+                resting++;
+            }
+            if (budget <= 0 || resting == 0) return;
+            Array.Sort(magnetDistance, magnetOrder, 0, resting);
+            for (var k = 0; k < resting && budget > 0; k++)
+            {
+                var i = magnetOrder[k];
+                budget -= value[i];
+                Begin(i);
+            }
+        }
+
+        // Pulls the gems inside a rectangle (center +- halfSize); the others stay on the ground.
+        public void AttractInRect(Vector2 center, Vector2 halfSize)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                if (state[i] != Resting) continue;
+                var d = position[i] - center;
+                if (Mathf.Abs(d.x) <= halfSize.x && Mathf.Abs(d.y) <= halfSize.y) Begin(i);
+            }
         }
 
         public void Tick(float dt)
@@ -196,7 +321,8 @@ namespace Survivor
         // Drawn by a Burst job (GemDrawer): culling + instance data for every gem in one pass.
         readonly GemDrawer drawer = new GemDrawer(256);
 
-        public void Draw(InstancedRenderer renderer) => drawer.Draw(renderer, sprites.Gem, position, value, count);
+        public void Draw(InstancedRenderer renderer) =>
+            drawer.Draw(renderer, sprites.Gem, position, value, count, pickup.GrowPerDouble, pickup.MaxGrow);
 
         void Grow()
         {

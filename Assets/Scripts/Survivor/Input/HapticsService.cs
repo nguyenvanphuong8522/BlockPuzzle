@@ -7,7 +7,8 @@ namespace Survivor
     // Vibration feedback on every platform:
     //   Gamepad         - Input System motor rumble (strength + duration)
     //   Android         - Vibrator service (duration; strength on Android 8+)
-    //   iOS             - Handheld.Vibrate (the OS decides strength and length)
+    //   iOS             - Taptic Engine (Plugins/iOS/Haptics.mm, UIImpactFeedbackGenerator): a short tap, strength
+    //                     picks light / medium / heavy; at most one tap every IosMinInterval seconds
     //   WebGL on phones - navigator.vibrate (duration; Chrome on Android, not iOS Safari)
     // Settings are saved in PlayerPrefs and tuned from the debug panel.
     // Rumble is always switched off when the game stops (leaving Play mode, changing scene, quitting): a gamepad
@@ -23,7 +24,19 @@ namespace Survivor
         int durationMs = PlayerPrefs.GetInt(DurationKey, 120);
         float gamepadStopAt = -1f;
 
-        public HapticsService() => Application.quitting += StopAll;
+#if UNITY_IOS && !UNITY_EDITOR
+        // A crowd can touch the hero many times a second: iOS taps closer than this are skipped (one tap per burst).
+        const float IosMinInterval = 0.12f;
+        float iosNextTap;
+#endif
+
+        public HapticsService()
+        {
+            Application.quitting += StopAll;
+#if UNITY_IOS && !UNITY_EDITOR
+            Survivor_HapticsPrepare();
+#endif
+        }
 
         // VContainer calls this when the game scope is destroyed (Play mode exit, scene change).
         public void Dispose()
@@ -89,7 +102,11 @@ namespace Survivor
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidVibrate(milliseconds, Mathf.Clamp(Mathf.RoundToInt(intensity * 255f), 1, 255));
 #elif UNITY_IOS && !UNITY_EDITOR
-            Handheld.Vibrate();
+            if (Time.unscaledTime >= iosNextTap)
+            {
+                iosNextTap = Time.unscaledTime + IosMinInterval;
+                Survivor_HapticsImpact(intensity);
+            }
 #elif UNITY_WEBGL && !UNITY_EDITOR
             Survivor_Vibrate(milliseconds);
 #endif
@@ -139,6 +156,14 @@ namespace Survivor
 
         // Referencing Handheld.Vibrate makes Unity add the VIBRATE permission to the Android manifest.
         static void EnsureVibratePermission() => Handheld.Vibrate();
+#endif
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        static extern void Survivor_HapticsPrepare();
+
+        [DllImport("__Internal")]
+        static extern void Survivor_HapticsImpact(float intensity);
 #endif
 
 #if UNITY_WEBGL && !UNITY_EDITOR

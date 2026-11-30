@@ -44,9 +44,9 @@ namespace Survivor
         Vector2 Mouth(int i)
         {
             var p = enemies.Position[i];
-            var r = enemies.Radius[i];
+            var r = enemies.VisualRadius(i); // the mouth is on the art
             var offset = TypeOf(i).Settings.MuzzleOffset;
-            var facing = p.x > player.Position.x ? -1f : 1f;
+            var facing = enemies.FacesLeft(i) ? -1f : 1f;
             return p + new Vector2(offset.x * facing * r, offset.y * r);
         }
 

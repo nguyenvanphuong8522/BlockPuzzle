@@ -5,7 +5,7 @@ namespace Survivor
     // Monk sitting cross-legged, tapping a wooden fish drum: every tap sends a ring wave out from the hero.
     // Enemies the edge of the ring sweeps over take damage (once per ring).
     [CreateAssetMenu(menuName = "Survivor/Companion/Sư Thầy Gõ Mõ", fileName = "Monk")]
-    public sealed class MonkData : CompanionData
+    public class MonkData : CompanionData
     {
         [Header("Chỉ số theo cấp")]
         [Tooltip("Damage of one ring, per level.")]

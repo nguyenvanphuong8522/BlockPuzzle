@@ -2,21 +2,35 @@ using UnityEngine;
 
 namespace Survivor
 {
-    // Endless beach props (palms, rocks, shells). Nothing is stored: each world cell hashes to the same
-    // decoration every frame, so the world looks consistent however far the player walks.
+    // Endless ground props. Nothing is stored: each world cell hashes to the same decoration every frame, so the world
+    // looks consistent however far the player walks. The played chapter's Decorations (ChapterData > Bối cảnh) are used
+    // when it has some; otherwise SpriteCatalog's (beach rocks and palms).
     public sealed class DecorationSystem
     {
         const float CellSize = 5f;
-        const float Density = 0.3f; // chance that a cell has a decoration
+        const float DefaultDensity = 0.3f; // chance that a cell has a decoration
 
         readonly SpriteCatalog sprites;
+        readonly ChapterService chapters;
 
-        public DecorationSystem(SpriteCatalog sprites) => this.sprites = sprites;
+        public DecorationSystem(SpriteCatalog sprites, ChapterService chapters)
+        {
+            this.sprites = sprites;
+            this.chapters = chapters;
+        }
 
         public void Draw(InstancedRenderer renderer, Camera camera)
         {
-            var count = sprites.Decorations?.Length ?? 0;
+            var chapter = chapters != null ? chapters.Current : null;
+            var own = chapter != null && chapter.Decorations != null && chapter.Decorations.Length > 0;
+            var count = own ? chapter.Decorations.Length : sprites.Decorations?.Length ?? 0;
             if (count == 0) return;
+            var density = own ? chapter.DecorationDensity : DefaultDensity;
+            var totalWeight = 0f;
+            if (own)
+                foreach (var d in chapter.Decorations)
+                    if (d != null && d.Sprite != null) totalWeight += d.Weight;
+            if (own && totalWeight <= 0f) return;
 
             var halfH = camera.orthographicSize + 3f;
             var halfW = halfH * camera.aspect + 3f;
@@ -28,19 +42,46 @@ namespace Survivor
             for (var y = y0; y <= y1; y++)
             {
                 var h = Hash(x, y);
-                if (Rand(h, 0) > Density) continue;
+                if (Rand(h, 0) > density) continue;
 
-                var index = (int)(Rand(h, 1) * count) % count;
-                var sprite = sprites.Decorations[index];
+                Sprite sprite;
+                float height;
+                bool flat;
+                if (own)
+                {
+                    var d = Pick(chapter.Decorations, Rand(h, 1) * totalWeight);
+                    if (d == null) continue;
+                    sprite = d.Sprite;
+                    height = d.Height;
+                    flat = d.Flat;
+                }
+                else
+                {
+                    var index = (int)(Rand(h, 1) * count) % count;
+                    sprite = sprites.Decorations[index];
+                    height = index < sprites.DecorationHeights.Length ? sprites.DecorationHeights[index] : 1f;
+                    flat = height < 0.8f;
+                }
                 if (sprite == null) continue;
 
-                var height = index < sprites.DecorationHeights.Length ? sprites.DecorationHeights[index] : 1f;
                 var pos = new Vector2((x + 0.15f + Rand(h, 2) * 0.7f) * CellSize, (y + 0.15f + Rand(h, 3) * 0.7f) * CellSize);
-                // Tall props (rocks, palms) are depth-sorted with characters by their base; flat ones (shells) lie on the ground.
-                var tall = height >= 0.8f;
-                renderer.Sprite(tall ? RenderLayer.World : RenderLayer.Decorations, sprite, pos, height, Color.white,
+                // Standing props (rocks, trees) are depth-sorted with characters by their base; flat ones lie on the ground.
+                renderer.Sprite(flat ? RenderLayer.Decorations : RenderLayer.World, sprite, pos, height, Color.white,
                     flipX: Rand(h, 4) > 0.5f, sortY: pos.y - height * 0.45f);
             }
+        }
+
+        static ChapterDecoration Pick(ChapterDecoration[] list, float roll)
+        {
+            ChapterDecoration last = null;
+            foreach (var d in list)
+            {
+                if (d == null || d.Sprite == null || d.Weight <= 0f) continue;
+                last = d;
+                roll -= d.Weight;
+                if (roll <= 0f) return d;
+            }
+            return last;
         }
 
         static uint Hash(int x, int y)

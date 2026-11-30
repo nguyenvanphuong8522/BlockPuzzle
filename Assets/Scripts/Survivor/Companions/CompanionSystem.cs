@@ -99,7 +99,12 @@ namespace Survivor
 
         public void Draw(InstancedRenderer renderer)
         {
+            // Settings "Độ rõ đệ tử": only their bodies (World layer) and shadows fade; shots and effects stay solid.
+            renderer.AlphaScale = DisplaySettings.CompanionOpacity;
+            renderer.AlphaScaleLayers = InstancedRenderer.LayerBits(RenderLayer.World, RenderLayer.Shadows);
             foreach (var c in companions) c.Draw(renderer, context);
+            renderer.AlphaScale = 1f;
+            renderer.AlphaScaleLayers = ~0;
             if (debug.ShowCompanionRange) DrawSightRanges(renderer);
             if (debug.ShowAttackArea)
                 foreach (var c in companions) c.DrawAttackArea(renderer, context);

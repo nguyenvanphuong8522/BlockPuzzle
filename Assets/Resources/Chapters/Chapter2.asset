@@ -17,7 +17,51 @@ MonoBehaviour:
   CardColor: {r: 0.45, g: 0.22, b: 0.42, a: 1}
   SurviveSeconds: 600
   Bosses: {fileID: 11400000, guid: 91104375f5492a446af3b4316abb3f75, type: 2}
+  Timeline: {fileID: 11400000, guid: 657ab2b421f843445917b5792eba26fe, type: 2}
   EnergyCost: 0
   EnemyHpScale: 1.6
   DamageTakenScale: 1.3
   SpawnRateScale: 1.15
+  GroundTile: {fileID: 2800000, guid: 5fb8cb995d61e3749b205e873171005a, type: 3}
+  GroundTileSize: 6
+  OwnGroundLook: 1
+  GroundTint: {r: 0.6320754, g: 0.6320754, b: 0.6320754, a: 1}
+  GroundSaturation: 0.9
+  Decorations:
+  - Sprite: {fileID: 21300000, guid: 6c13c384543ef0347b5b9eeb7836f0e4, type: 3}
+    Height: 4
+    Weight: 1.2
+    Flat: 0
+  - Sprite: {fileID: 21300000, guid: 792c44b74a24dfb42b7a1ec0301b4baf, type: 3}
+    Height: 1.4
+    Weight: 1.5
+    Flat: 0
+  - Sprite: {fileID: 21300000, guid: e57bbd263ab092341a69624cbb8b4189, type: 3}
+    Height: 1
+    Weight: 1
+    Flat: 0
+  - Sprite: {fileID: 21300000, guid: 1ce29cba84ef8164594e3d6633897a91, type: 3}
+    Height: 1.3
+    Weight: 0.8
+    Flat: 0
+  - Sprite: {fileID: 21300000, guid: 9b79db5de5c5b2247b901442273ef34c, type: 3}
+    Height: 1.2
+    Weight: 1
+    Flat: 0
+  - Sprite: {fileID: 21300000, guid: 2fbda96b9dc8f7b42aa26370f800fff0, type: 3}
+    Height: 1.3
+    Weight: 0.6
+    Flat: 0
+  - Sprite: {fileID: 21300000, guid: 9139ed4e1e69e90438cf28e2855d0a41, type: 3}
+    Height: 1.6
+    Weight: 0.6
+    Flat: 1
+  - Sprite: {fileID: 21300000, guid: 73cca62a547280a4480b00cecaef8f7a, type: 3}
+    Height: 1.2
+    Weight: 1.5
+    Flat: 1
+  - Sprite: {fileID: 21300000, guid: 9b576cef46885fb4aa5f609e9e8ecfbb, type: 3}
+    Height: 1
+    Weight: 1.2
+    Flat: 1
+  DecorationDensity: 0.38

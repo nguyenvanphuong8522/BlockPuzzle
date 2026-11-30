@@ -97,8 +97,7 @@ namespace Survivor
             if (swarmWarning != null) swarmWarning.gameObject.SetActive(false);
             progress = playerProgress;
             gameStats = stats;
-            if (EventSystem.current == null)
-                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            UiEvents.Ensure(); // one EventSystem for the whole game (survives going back to Home)
 
             joystick.Input = input;
             pauseButton.OnPressed = () => PauseClicked?.Invoke();

@@ -12,10 +12,6 @@ namespace Survivor
         [Tooltip("Enemy health grows over the run: +35% per minute survived at 0.35.")]
         [Min(0f)] public float HpGrowthPerMinute = 0.35f;
 
-        [Header("Đàn quái bay ngang")]
-        [Tooltip("Health multiplier of swarm enemies (on top of the normal growth over time).")]
-        [Min(0.01f)] public float SwarmHpMultiplier = 1f;
-
         public static EnemyStats LoadOrDefault()
         {
             var stats = Resources.Load<EnemyStats>("EnemyStats");

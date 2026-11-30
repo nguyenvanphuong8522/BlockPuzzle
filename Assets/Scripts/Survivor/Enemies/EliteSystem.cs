@@ -16,11 +16,12 @@ namespace Survivor
         readonly EnemySettings tuning;
         readonly AudioService audio;
         readonly FloatingTextSystem floatingText;
+        readonly SpawnTimeline timeline;
         readonly List<int> types = new List<int>(8);
         float nextTime;
 
         public EliteSystem(EnemySystem enemies, Player player, GameStats stats, GameConfig config, EnemySettings tuning,
-            AudioService audio, FloatingTextSystem floatingText)
+            AudioService audio, FloatingTextSystem floatingText, SpawnTimeline timeline)
         {
             this.enemies = enemies;
             this.player = player;
@@ -29,6 +30,7 @@ namespace Survivor
             this.tuning = tuning;
             this.audio = audio;
             this.floatingText = floatingText;
+            this.timeline = timeline;
             nextTime = tuning.EliteFirstTime;
         }
 
@@ -60,17 +62,11 @@ namespace Survivor
             audio.PlayAtPitch(Sfx.BossSpawn, 1.25f, 0.6f, 0.1f);
         }
 
-        // One of the types unlocked so far (newer ones more often). Never the boss.
+        // One of the types of the current SpawnTimeline phase (newer ones more often). Never the boss.
         int PickType()
         {
-            types.Clear();
-            var t = stats.Elapsed;
-            for (var i = 0; i < config.Enemies.Length; i++)
-            {
-                var def = config.Enemies[i];
-                if (def.IsBoss || def.UnlockTime > t || !def.Settings.CanBeElite) continue;
-                types.Add(i);
-            }
+            timeline.TypesAt(stats.Elapsed, config, types);
+            types.RemoveAll(i => !config.Enemies[i].Settings.CanBeElite);
             if (types.Count == 0) return 0;
             // Bias toward the newest: pick from the last half of the unlocked list half of the time.
             var from = Random.value < 0.5f ? types.Count / 2 : 0;
@@ -85,7 +81,7 @@ namespace Survivor
             {
                 if (!enemies.IsElite(i) || !enemies.IsAlive(i)) continue;
                 var p = enemies.Position[i];
-                var r = enemies.Radius[i];
+                var r = enemies.VisualRadius(i); // follows the art
                 var glow = tuning.EliteGlow;
                 glow.a *= pulse;
                 var feet = new Vector2(p.x, p.y - r * 0.85f);

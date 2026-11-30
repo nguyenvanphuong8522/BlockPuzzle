@@ -157,7 +157,7 @@ namespace Survivor
 
         public override void Draw(InstancedRenderer renderer, CompanionContext ctx)
         {
-            DrawPatches(renderer, ctx);
+            { var keepAlpha = renderer.AlphaScale; renderer.AlphaScale = 1f; DrawPatches(renderer, ctx); renderer.AlphaScale = keepAlpha; } // effects stay solid when companions are see-through
 
             var r = Radius * data.BodyScale;
             var feet = Position.y - r;
@@ -170,7 +170,7 @@ namespace Survivor
             else
                 renderer.Circle(RenderLayer.World, Position, r, new Color(0.55f, 0.36f, 0.22f), 0f, feet);
 
-            DrawBottles(renderer, ctx);
+            { var keepAlpha = renderer.AlphaScale; renderer.AlphaScale = 1f; DrawBottles(renderer, ctx); renderer.AlphaScale = keepAlpha; } // effects stay solid when companions are see-through
         }
 
         void DrawBottles(InstancedRenderer renderer, CompanionContext ctx)

@@ -14,7 +14,6 @@ namespace Survivor
         readonly EnemySystem enemies;
         readonly EnemySpawner spawner;
         readonly BossRoster bosses;
-        readonly SwarmSystem swarm;
         readonly EliteSystem elites;
         readonly TimelineSystem timeline;
         readonly PlayerProgress progress;
@@ -29,7 +28,7 @@ namespace Survivor
         readonly HapticsService haptics;
         readonly List<Action> refreshers = new List<Action>();
 
-        // Gamepad / keyboard navigation: one list of rows per column, the selected row is highlighted.
+        // Gamepad / keyboard navigation: one list of visible rows per column, the selected row is highlighted.
         sealed class NavItem
         {
             public Image Background;
@@ -41,7 +40,26 @@ namespace Survivor
         readonly List<NavItem>[] columns = { new List<NavItem>(), new List<NavItem>() };
         int navColumn, navRow;
 
+        // Layout: rows stack from the top of their column. Rows inside a closed group are hidden and take no space.
+        sealed class Group
+        {
+            public string Key;
+            public bool Open;
+        }
+
+        sealed class Row
+        {
+            public RectTransform Rect;
+            public int Column;
+            public float X, YOffset, Height;
+            public Group Group;  // null = always shown
+            public NavItem Nav;  // null = not selectable (titles)
+        }
+        readonly List<Row> rows = new List<Row>();
+        Group currentGroup;
+
         GameObject panel;
+        TextMeshProUGUI help; // gamepad hint at the bottom of the panel
         float columnX; // left edge of the column rows are added to
 
         public bool IsOpen => panel != null && panel.activeSelf;
@@ -51,7 +69,7 @@ namespace Survivor
 
         public DebugPanel(DebugSettings settings, Player player, EnemySystem enemies, EnemySpawner spawner,
             PlayerProgress progress, GameStats stats, UpgradeService upgrades, PickupSystem pickups, AudioService audio, GemSystem gems, PlayerTuning tuning, HapticsService haptics,
-            SwarmSystem swarm, EliteSystem elites, TimelineSystem timeline, BossRoster bosses,
+            EliteSystem elites, TimelineSystem timeline, BossRoster bosses,
             EnergyService energy, ChapterService chapters)
         {
             this.settings = settings;
@@ -59,7 +77,6 @@ namespace Survivor
             this.enemies = enemies;
             this.spawner = spawner;
             this.bosses = bosses;
-            this.swarm = swarm;
             this.elites = elites;
             this.timeline = timeline;
             this.progress = progress;
@@ -101,60 +118,80 @@ namespace Survivor
             rt.anchoredPosition = new Vector2(16, 70);
             rt.sizeDelta = new Vector2(840, 1160);
             panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.85f);
-
-            // Left column: settings
-            columnX = 0f;
-            var y = -20f;
-            Label(rt, "DEBUG (F3 / Back)  ·  CÀI ĐẶT", ref y);
-            var help = CreateText(rt, "Tay cầm: lên/xuống chọn · A bấm · trái/phải đổi số hoặc sang cột · B đóng", 22,
+            help = CreateText(rt, "Tay cầm: lên/xuống chọn · A bấm · trái/phải đổi số hoặc sang cột · B đóng", 22,
                 new Vector2(20, -1125), new Vector2(800, 30));
             help.color = new Color(0.75f, 0.75f, 0.8f);
-            ToggleRow(rt, "Bất tử", () => settings.GodMode, v => settings.GodMode = v, ref y);
-            ToggleRow(rt, "Số sát thương", () => settings.ShowDamageNumbers, v => settings.ShowDamageNumbers = v, ref y);
-            ToggleRow(rt, "Hiện FPS / thông số", () => settings.ShowStats, v => settings.ShowStats = v, ref y);
-            ToggleRow(rt, "Tắt tiếng", () => audio.Muted, v => audio.Muted = v, ref y);
-            ToggleRow(rt, "Hiện tầm hút", () => settings.ShowPickupRange, v => settings.ShowPickupRange = v, ref y);
-            ToggleRow(rt, "Hiện tầm nhìn đệ tử", () => settings.ShowCompanionRange, v => settings.ShowCompanionRange = v, ref y);
-            ToggleRow(rt, "Hiện vùng chém (rái cá, lợn)", () => settings.ShowAttackArea, v => settings.ShowAttackArea = v, ref y);
-            StepperRow(rt, () => $"Tầm hút gốc: {tuning.MagnetRadius:0.00}",
-                step => tuning.MagnetRadius = Mathf.Max(0.25f, tuning.MagnetRadius + step * 0.25f), ref y);
-            SpeedRow(rt, ref y);
-            StepperRow(rt, () => $"Ngôn ngữ: {(Loc.CurrentLanguage != null ? Loc.CurrentLanguage.NativeName : "-")}",
-                step => Loc.CycleLanguage(step), ref y);
-            ToggleRow(rt, "Rung (điện thoại / tay cầm)", () => haptics.Enabled, v => haptics.Enabled = v, ref y);
-            StepperRow(rt, () => $"Độ rung: {Mathf.RoundToInt(haptics.Strength * 100)}%",
-                step => { haptics.Strength += step * 0.1f; haptics.Save(); haptics.PlayHit(); }, ref y);
-            StepperRow(rt, () => $"Thời gian rung: {haptics.DurationMs} ms",
-                step => { haptics.DurationMs += step * 20; haptics.Save(); haptics.PlayHit(); }, ref y);
-            ActionRow(rt, "Thử rung", haptics.PlayHit, ref y);
 
-            // Right column: actions
+            // Left column: settings. Rarely used ones sit in groups that open with a tap (open state is remembered).
+            columnX = 0f;
+            Label(rt, "CÀI ĐẶT (F3 / Back)");
+            ToggleRow(rt, "Bất tử", () => settings.GodMode, v => settings.GodMode = v);
+            ToggleRow(rt, "Số sát thương", () => settings.ShowDamageNumbers, v => settings.ShowDamageNumbers = v);
+            ToggleRow(rt, "Hiện FPS / thông số", () => settings.ShowStats, v => settings.ShowStats = v);
+            ToggleRow(rt, "Tắt tiếng", () => audio.Muted, v => audio.Muted = v);
+            SpeedRow(rt);
+            StepperRow(rt, () => $"Ngôn ngữ: {(Loc.CurrentLanguage != null ? Loc.CurrentLanguage.NativeName : "-")}",
+                step => Loc.CycleLanguage(step));
+
+            BeginGroup(rt, "Hiện vùng / bán kính");
+            ToggleRow(rt, "Hiện tầm hút", () => settings.ShowPickupRange, v => settings.ShowPickupRange = v);
+            StepperRow(rt, () => $"Tầm hút gốc: {tuning.MagnetRadius:0.00}",
+                step => tuning.MagnetRadius = Mathf.Max(0.25f, tuning.MagnetRadius + step * 0.25f));
+            ToggleRow(rt, "Hiện tầm nhìn đệ tử", () => settings.ShowCompanionRange, v => settings.ShowCompanionRange = v);
+            ToggleRow(rt, "Hiện bán kính quái", () => settings.ShowEnemyRadius, v => settings.ShowEnemyRadius = v);
+            ToggleRow(rt, "Hiện vùng đánh đệ tử (chém, chuối)", () => settings.ShowAttackArea, v => settings.ShowAttackArea = v);
+            EndGroup();
+
+            BeginGroup(rt, "Rung");
+            ToggleRow(rt, "Rung (điện thoại / tay cầm)", () => haptics.Enabled, v => haptics.Enabled = v);
+            StepperRow(rt, () => $"Độ rung: {Mathf.RoundToInt(haptics.Strength * 100)}%",
+                step => { haptics.Strength += step * 0.1f; haptics.Save(); haptics.PlayHit(); });
+            StepperRow(rt, () => $"Thời gian rung: {haptics.DurationMs} ms",
+                step => { haptics.DurationMs += step * 20; haptics.Save(); haptics.PlayHit(); });
+            ActionRow(rt, "Thử rung", haptics.PlayHit);
+            EndGroup();
+
+            BeginGroup(rt, "Năng lượng / chương");
+            ActionRow(rt, "Năng lượng: hồi đầy (+60)", () => energy.Add(energy.Max));
+            ActionRow(rt, "Mở khóa mọi chương", chapters.UnlockAll);
+            EndGroup();
+
+            // Right column: actions. The everyday ones stay visible, the rest are grouped.
             columnX = 420f;
-            y = -20f;
-            Label(rt, "HÀNH ĐỘNG", ref y);
-            ActionRow(rt, "Hồi đầy máu", () => player.Heal(player.Stats.MaxHp), ref y);
-            ActionRow(rt, "+1 cấp", () => progress.AddXp(progress.XpToNext.Value - progress.Xp.Value), ref y);
-            ActionRow(rt, "Full đệ tử cấp tối đa", upgrades.GiveAllCompanionsMaxed, ref y);
-            CompanionPickerRows(rt, ref y);
-            ActionRow(rt, "Full vũ khí cấp tối đa", upgrades.GiveAllWeaponsMaxed, ref y);
-            ActionRow(rt, "Thả 1000 quái", () => spawner.SpawnBurst(1000), ref y);
+            Label(rt, "HÀNH ĐỘNG");
+            ActionRow(rt, "Hồi đầy máu", () => player.Heal(player.Stats.MaxHp));
+            ActionRow(rt, "+1 cấp", () => progress.AddXp(progress.XpToNext.Value - progress.Xp.Value));
+            ActionRow(rt, "Giết hết quái", enemies.KillAll);
+            ActionRow(rt, "Tua thời gian +60s", () => stats.Elapsed += 60f);
+
+            BeginGroup(rt, $"Gọi boss ({bosses.All.Count})");
             foreach (var b in bosses.All) // one button per boss (only if no boss is alive)
             {
                 var boss = b;
-                ActionRow(rt, "Gọi boss: " + boss.Definition.Name, () => spawner.SpawnBoss(boss), ref y);
+                ActionRow(rt, boss.Definition.Name, () => spawner.SpawnBoss(boss));
             }
-            ActionRow(rt, "Gọi đàn quái bay", swarm.TriggerNow, ref y);
-            ActionRow(rt, "Thả 5 Mực Phun Mực (bắn xa)", SpawnSquids, ref y);
-            ActionRow(rt, "Gọi quái tinh anh", elites.SpawnNow, ref y);
-            ActionRow(rt, "Chạy sự kiện timeline kế tiếp", () => UnityEngine.Debug.Log("[Debug] Timeline: " + timeline.TriggerNext()), ref y);
-            ActionRow(rt, "Thử anim hút ngọc (F4)", () => gems.SpawnTestRing(20), ref y);
-            ActionRow(rt, "Thả rương", () => pickups.Spawn(PickupKind.Chest, player.Position + new Vector2(1.5f, 0f)), ref y);
-            ActionRow(rt, "Thả rương boss (xa 15m)", () => pickups.Spawn(PickupKind.BossChest, player.Position + new Vector2(6f, 14f)), ref y);
-            ActionRow(rt, "Giết hết quái", enemies.KillAll, ref y);
-            ActionRow(rt, "Năng lượng: hồi đầy (+60)", () => energy.Add(energy.Max), ref y);
-            ActionRow(rt, "Mở khóa mọi chương", chapters.UnlockAll, ref y);
-            ActionRow(rt, "Tua thời gian +60s", () => stats.Elapsed += 60f, ref y);
+            EndGroup();
 
+            BeginGroup(rt, "Đệ tử / vũ khí");
+            CompanionPickerRows(rt);
+            ActionRow(rt, "Full đệ tử cấp tối đa", upgrades.GiveAllCompanionsMaxed);
+            ActionRow(rt, "Full vũ khí cấp tối đa", upgrades.GiveAllWeaponsMaxed);
+            EndGroup();
+
+            BeginGroup(rt, "Quái / sự kiện");
+            ActionRow(rt, "Chạy sự kiện timeline kế tiếp", () => UnityEngine.Debug.Log("[Debug] Timeline: " + timeline.TriggerNext()));
+            ActionRow(rt, "Gọi quái tinh anh", elites.SpawnNow);
+            ActionRow(rt, "Thả 5 Mực Phun Mực (bắn xa)", SpawnSquids);
+            ActionRow(rt, "Thả 1000 quái", () => spawner.SpawnBurst(1000));
+            EndGroup();
+
+            BeginGroup(rt, "Đồ rơi");
+            ActionRow(rt, "Thử anim hút ngọc (F4)", () => gems.SpawnTestRing(20));
+            ActionRow(rt, "Thả rương", () => pickups.Spawn(PickupKind.Chest, player.Position + new Vector2(1.5f, 0f)));
+            ActionRow(rt, "Thả rương boss (xa 15m)", () => pickups.Spawn(PickupKind.BossChest, player.Position + new Vector2(6f, 14f)));
+            EndGroup();
+
+            Relayout();
             panel.SetActive(false);
         }
 
@@ -200,25 +237,82 @@ namespace Survivor
             if (items.Count == 0) return;
             navColumn = column;
             navRow = (row % items.Count + items.Count) % items.Count;   // wraps around
-            for (var c = 0; c < columns.Length; c++)
-                for (var r = 0; r < columns[c].Count; r++)
-                {
-                    var item = columns[c][r];
-                    var on = c == navColumn && r == navRow;
-                    item.Frame.enabled = on;
-                    item.Background.color = on ? Color.Lerp(item.Normal, Color.white, 0.25f) : item.Normal;
-                }
+            var selected = items[navRow];
+            foreach (var r in rows)
+            {
+                if (r.Nav == null) continue;
+                var on = r.Nav == selected;
+                r.Nav.Frame.enabled = on;
+                r.Nav.Background.color = on ? Color.Lerp(r.Nav.Normal, Color.white, 0.25f) : r.Nav.Normal;
+            }
         }
 
-        // Registers a row for gamepad navigation in the current column.
-        void AddNav(GameObject row, Action submit, Action<int> step = null)
+        // Places the visible rows top-down in each column and rebuilds the gamepad lists from them.
+        void Relayout()
+        {
+            columns[0].Clear();
+            columns[1].Clear();
+            var y = new[] { -20f, -20f };
+            foreach (var r in rows)
+            {
+                var visible = r.Group == null || r.Group.Open;
+                r.Rect.gameObject.SetActive(visible);
+                if (!visible) continue;
+                r.Rect.anchoredPosition = new Vector2(r.X, y[r.Column] + r.YOffset);
+                y[r.Column] -= r.Height;
+                if (r.Nav != null) columns[r.Column].Add(r.Nav);
+            }
+            // The panel grows / shrinks with the open groups (it sits on the bottom edge, so it grows upward).
+            var content = -Mathf.Min(y[0], y[1]) + 10f;
+            ((RectTransform)panel.transform).sizeDelta = new Vector2(840, content + 50f);
+            help.rectTransform.anchoredPosition = new Vector2(20, -content);
+            if (IsOpen) Select(navColumn, navRow);
+        }
+
+        void AddRow(RectTransform rect, float x, float yOffset, float height, NavItem nav)
+        {
+            rows.Add(new Row
+            {
+                Rect = rect, Column = columnX > 0f ? 1 : 0, X = x, YOffset = yOffset, Height = height,
+                Group = currentGroup, Nav = nav
+            });
+        }
+
+        // Header row that shows / hides the rows added until EndGroup (open / closed is remembered).
+        void BeginGroup(RectTransform parent, string title)
+        {
+            currentGroup = null; // the header itself is always shown
+            var group = new Group { Key = "debug.group." + title };
+            group.Open = PlayerPrefs.GetInt(group.Key, 0) == 1;
+            var button = CreateButton(parent, "", new Vector2(0, 1), Vector2.zero, new Vector2(380, 44),
+                new Color(0.32f, 0.24f, 0.08f));
+            var text = button.GetComponentInChildren<TextMeshProUGUI>();
+            text.alignment = TextAlignmentOptions.Left;
+            text.rectTransform.sizeDelta = new Vector2(360, 44);
+            void UpdateLabel() => text.text = (group.Open ? "<color=#FFD54A>[-]</color>  " : "<color=#FFD54A>[+]</color>  ") + title;
+            button.OnPressed = () =>
+            {
+                group.Open = !group.Open;
+                PlayerPrefs.SetInt(group.Key, group.Open ? 1 : 0);
+                UpdateLabel();
+                Relayout();
+            };
+            UpdateLabel();
+            AddRow((RectTransform)button.transform, columnX + 210, -22, 52, Nav(button.gameObject, button.OnPressed));
+            currentGroup = group;
+        }
+
+        void EndGroup() => currentGroup = null;
+
+        // Makes a row selectable with the gamepad.
+        NavItem Nav(GameObject row, Action submit, Action<int> step = null)
         {
             var image = row.GetComponent<Image>();
             var frame = row.AddComponent<Outline>();
             frame.effectColor = new Color(1f, 0.85f, 0.3f);
             frame.effectDistance = new Vector2(4f, -4f);
             frame.enabled = false;
-            columns[columnX > 0f ? 1 : 0].Add(new NavItem { Background = image, Frame = frame, Normal = image.color, Submit = submit, Step = step });
+            return new NavItem { Background = image, Frame = frame, Normal = image.color, Submit = submit, Step = step };
         }
 
         void Refresh()
@@ -226,17 +320,19 @@ namespace Survivor
             foreach (var r in refreshers) r();
         }
 
-        void Label(RectTransform parent, string text, ref float y)
+        void Label(RectTransform parent, string text)
         {
-            var t = CreateText(parent, text, 30, new Vector2(columnX + 20, y), new Vector2(380, 44));
+            var t = CreateText(parent, text, 30, Vector2.zero, new Vector2(380, 44));
             t.color = new Color(1f, 0.85f, 0.3f);
-            y -= 54f;
+            AddRow(t.rectTransform, columnX + 20, 0f, 54f, null);
         }
 
-        void ToggleRow(RectTransform parent, string label, Func<bool> get, Action<bool> set, ref float y)
+        TapButton RowButton(RectTransform parent, string label, Color color) =>
+            CreateButton(parent, label, new Vector2(0, 1), Vector2.zero, new Vector2(380, 48), color);
+
+        void ToggleRow(RectTransform parent, string label, Func<bool> get, Action<bool> set)
         {
-            var button = CreateButton(parent, "", new Vector2(0, 1), new Vector2(columnX + 210, y - 22), new Vector2(380, 48),
-                new Color(0.2f, 0.2f, 0.25f));
+            var button = RowButton(parent, "", new Color(0.2f, 0.2f, 0.25f));
             var text = button.GetComponentInChildren<TextMeshProUGUI>();
             void UpdateLabel()
             {
@@ -248,16 +344,14 @@ namespace Survivor
                 set(!get());
                 UpdateLabel();
             };
-            AddNav(button.gameObject, button.OnPressed);
+            AddRow((RectTransform)button.transform, columnX + 210, -22, 56, Nav(button.gameObject, button.OnPressed));
             refreshers.Add(UpdateLabel);
             UpdateLabel();
-            y -= 56f;
         }
 
-        void SpeedRow(RectTransform parent, ref float y)
+        void SpeedRow(RectTransform parent)
         {
-            var button = CreateButton(parent, "", new Vector2(0, 1), new Vector2(columnX + 210, y - 22), new Vector2(380, 48),
-                new Color(0.2f, 0.2f, 0.25f));
+            var button = RowButton(parent, "", new Color(0.2f, 0.2f, 0.25f));
             var text = button.GetComponentInChildren<TextMeshProUGUI>();
             void UpdateLabel() => text.text = $"Tốc độ game: x{settings.GameSpeed:0}";
             button.OnPressed = () =>
@@ -266,17 +360,15 @@ namespace Survivor
                 Time.timeScale = settings.GameSpeed;
                 UpdateLabel();
             };
-            AddNav(button.gameObject, button.OnPressed);
+            AddRow((RectTransform)button.transform, columnX + 210, -22, 56, Nav(button.gameObject, button.OnPressed));
             refreshers.Add(UpdateLabel);
             UpdateLabel();
-            y -= 56f;
         }
 
         // A value with − / + buttons. step is -1 or +1.
-        void StepperRow(RectTransform parent, Func<string> label, Action<int> change, ref float y)
+        void StepperRow(RectTransform parent, Func<string> label, Action<int> change)
         {
-            var row = CreateButton(parent, "", new Vector2(0, 1), new Vector2(columnX + 210, y - 22), new Vector2(380, 48),
-                new Color(0.2f, 0.2f, 0.25f));
+            var row = RowButton(parent, "", new Color(0.2f, 0.2f, 0.25f));
             UnityEngine.Object.Destroy(row); // only the background; the two small buttons do the work
             var text = row.GetComponentInChildren<TextMeshProUGUI>();
             text.alignment = TextAlignmentOptions.Left;
@@ -288,17 +380,17 @@ namespace Survivor
             CreateButton(rowRect, "+", new Vector2(1f, 0.5f), new Vector2(-26, 0), new Vector2(52, 40), new Color(0.15f, 0.35f, 0.6f))
                 .OnPressed = () => { change(1); UpdateLabel(); };
             // Gamepad: left / right = − / +, A = +.
-            AddNav(row.gameObject, () => { change(1); UpdateLabel(); }, step => { change(step); UpdateLabel(); });
+            AddRow(rowRect, columnX + 210, -22, 56,
+                Nav(row.gameObject, () => { change(1); UpdateLabel(); }, step => { change(step); UpdateLabel(); }));
             refreshers.Add(UpdateLabel);
             UpdateLabel();
-            y -= 56f;
         }
 
         // Pick one companion type with − / + (gamepad left / right), then "add" recruits it (or +1 level if owned).
         int pickedCompanion;
         string companionResult = "";
 
-        void CompanionPickerRows(RectTransform parent, ref float y)
+        void CompanionPickerRows(RectTransform parent)
         {
             var list = upgrades.AllCompanions;
             if (list.Count == 0) return;
@@ -315,19 +407,19 @@ namespace Survivor
             {
                 pickedCompanion = (pickedCompanion + step + list.Count) % list.Count;
                 companionResult = "";
-            }, ref y);
+            });
 
             ActionRow(parent, "Thêm / +1 cấp đệ tử trên", () =>
             {
                 companionResult = upgrades.DebugGiveCompanion(Picked());
                 UnityEngine.Debug.Log($"[Debug] {Picked().DisplayName}: {companionResult}");
                 Refresh();
-            }, ref y);
+            });
             ActionRow(parent, "Bỏ đệ tử mới nhất", () =>
             {
                 upgrades.DebugRemoveLastCompanion();
                 Refresh();
-            }, ref y);
+            });
         }
 
         // Debug: 5 ranged enemies (ink squid) around the hero, just off his reach.
@@ -343,13 +435,11 @@ namespace Survivor
             }
         }
 
-        void ActionRow(RectTransform parent, string label, Action action, ref float y)
+        void ActionRow(RectTransform parent, string label, Action action)
         {
-            var button = CreateButton(parent, label, new Vector2(0, 1), new Vector2(columnX + 210, y - 22), new Vector2(380, 48),
-                new Color(0.15f, 0.35f, 0.6f));
+            var button = RowButton(parent, label, new Color(0.15f, 0.35f, 0.6f));
             button.OnPressed = action;
-            AddNav(button.gameObject, action);
-            y -= 56f;
+            AddRow((RectTransform)button.transform, columnX + 210, -22, 56, Nav(button.gameObject, action));
         }
 
         static TapButton CreateButton(RectTransform parent, string label, Vector2 anchor, Vector2 position, Vector2 size,

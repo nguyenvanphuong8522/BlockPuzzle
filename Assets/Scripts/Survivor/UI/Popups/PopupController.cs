@@ -47,12 +47,13 @@ namespace Survivor
 
         public bool IsOpen<T>() where T : BasePopup => Get<T>() is { IsShown: true };
 
-        // Loads every popup marked Preload, so their first Show has no delay.
-        public async UniTask PreloadAsync()
+        // Loads every popup marked Preload (and accepted by `include`, by type name), so their first Show has no delay.
+        // Each scene preloads only its own popups (Home: HomePopup / SettingsPopup; the run: the others).
+        public async UniTask PreloadAsync(Func<string, bool> include = null)
         {
             foreach (var entry in catalog.Entries)
             {
-                if (entry == null || !entry.Preload) continue;
+                if (entry == null || !entry.Preload || (include != null && !include(entry.TypeName))) continue;
                 var type = FindType(entry.TypeName);
                 if (type != null) await GetOrLoad(type);
             }

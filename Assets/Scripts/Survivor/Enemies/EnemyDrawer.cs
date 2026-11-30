@@ -27,6 +27,9 @@ namespace Survivor
         NativeArray<int> typeFrameCount;
         NativeArray<float> typeFps;
         NativeArray<float4> typeColor;
+        // Per type, refreshed every frame by EnemySystem (live-tunable): drawn sprite height (0 = from the radius) and
+        // how much bigger an elite of that type is drawn.
+        NativeArray<float> typeHeight, typeEliteScale;
 
         // Per-frame inputs / outputs
         NativeArray<int> typeNative;
@@ -41,12 +44,28 @@ namespace Survivor
             this.config = config;
             this.sprites = sprites;
             counts = new NativeArray<int>(2, Allocator.Persistent);
+            typeHeight = new NativeArray<float>(config.Enemies.Length, Allocator.Persistent);
+            typeEliteScale = new NativeArray<float>(config.Enemies.Length, Allocator.Persistent);
             Allocate(1024);
+        }
+
+        public void SetTypeLook(int type, float spriteHeight, float eliteScale)
+        {
+            typeHeight[type] = spriteHeight;
+            typeEliteScale[type] = eliteScale;
+        }
+
+        // Radius the art is drawn at: from the type's Sprite Height when set, else the body radius (old behaviour).
+        public float VisualRadius(int type, bool elite, float radius)
+        {
+            var h = typeHeight[type];
+            return h > 0f ? h * (elite ? typeEliteScale[type] : 1f) / (2f * sprites.SpriteScale) : radius;
         }
 
         public void Draw(InstancedRenderer renderer, NativeArray<Vector2> position, NativeArray<float> radius,
             NativeArray<float> flash, int bossIndex, float bossFlashGap, float bossFlashStrength, NativeArray<float> squash, float squashTime, float squashAmount,
-            int[] type, int[] id, int count, float playerX, NativeArray<Vector2> fly, NativeArray<byte> elite, Color eliteTint)
+            int[] type, int[] id, int count, float playerX, NativeArray<Vector2> fly, NativeArray<byte> elite, Color eliteTint,
+            float facingDeadZone)
         {
             if (count == 0) return;
             if (matrices.Length < count) Allocate(Mathf.NextPowerOfTwo(count));
@@ -65,9 +84,9 @@ namespace Survivor
                     Type = typeNative, Id = idNative,
                     Squash = squash, InverseSquashTime = squashTime > 0.001f ? 1f / squashTime : 0f, SquashAmount = squashAmount,
                     FrameUv = frameUv, FrameAspect = frameAspect, FrameTrim = frameTrim, FrameTexture = frameTexture,
-                    TypeFrameStart = typeFrameStart, TypeFrameCount = typeFrameCount, TypeFps = typeFps, TypeColor = typeColor,
+                    TypeFrameStart = typeFrameStart, TypeFrameCount = typeFrameCount, TypeFps = typeFps, TypeColor = typeColor, TypeHeight = typeHeight, TypeEliteScale = typeEliteScale,
                     Count = count, View = renderer.ViewRect, Time = Time.time, SpriteScale = sprites.SpriteScale,
-                    PlayerX = playerX, Texture = pass, Fly = fly.Reinterpret<float2>(), Elite = elite,
+                    PlayerX = playerX, FacingDeadZone = facingDeadZone, Texture = pass, Fly = fly.Reinterpret<float2>(), Elite = elite,
                     EliteTint = new float4(eliteTint.r, eliteTint.g, eliteTint.b, eliteTint.a),
                     Matrices = matrices.Reinterpret<float4x4>(), Colors = colors.Reinterpret<float4>(),
                     Shapes = shapes.Reinterpret<float4>(), Uvs = uvs.Reinterpret<float4>(), Keys = keys,
@@ -105,10 +124,12 @@ namespace Survivor
             [ReadOnly] public NativeArray<int> TypeFrameCount;
             [ReadOnly] public NativeArray<float> TypeFps;
             [ReadOnly] public NativeArray<float4> TypeColor;
+            [ReadOnly] public NativeArray<float> TypeHeight;     // drawn sprite height per type, 0 = from the radius
+            [ReadOnly] public NativeArray<float> TypeEliteScale; // elites of that type are drawn this much bigger
 
             public int Count;
             public float4 View; // minX, minY, maxX, maxY
-            public float Time, SpriteScale, PlayerX;
+            public float Time, SpriteScale, PlayerX, FacingDeadZone;
             public int Texture; // -1 = shapes pass (shadows and plain circles), otherwise texture index
 
             public NativeArray<float4x4> Matrices;
@@ -125,11 +146,13 @@ namespace Survivor
                 for (var i = 0; i < Count; i++)
                 {
                     var p = Pos[i];
-                    var r = Radius[i];
+                    var t = Type[i];
+                    // Drawn size: the type's Sprite Height when set (independent of the body radius), else the radius.
+                    var h = TypeHeight[t];
+                    var r = h > 0f ? h * (Elite[i] != 0 ? TypeEliteScale[t] : 1f) / (2f * SpriteScale) : Radius[i];
                     var e = r * 3f;
                     if (p.x + e < View.x || p.x - e > View.z || p.y + e < View.y || p.y - e > View.w) continue;
 
-                    var t = Type[i];
                     var frames = TypeFrameCount[t];
                     var flash = i == BossIndex ? (Flash[i] > BossFlashGap ? BossFlashStrength : 0f) : (Flash[i] > 0f ? 1f : 0f);
                     // Hit squash: wider and shorter for a moment (rises and falls back), feet stay on the ground.
@@ -150,7 +173,7 @@ namespace Survivor
                         Colors[n] = TypeColor[t];
                         Shapes[n] = new float4(0f, 0f, flash, 0f);
                         Uvs[n] = fullUv;
-                        Keys[n] = p.y - r;
+                        Keys[n] = SortKey(p.y - r, Id[i]);
                         n++;
                         continue;
                     }
@@ -165,7 +188,11 @@ namespace Survivor
                     var height = fullHeight * sy;
                     var width = fullHeight * FrameAspect[frame] * sx;
                     var fx = Fly[i].x;
-                    if (fx != 0f ? fx < 0f : p.x > PlayerX) width = -width; // sprites face right: face the player (flyers: their flight)
+                    // Sprites face right: turn to the player (flyers: their flight). Right above / below the hero (within
+                    // FacingDeadZone sideways) each keeps one side by its id, so it does not flip every frame.
+                    var dx = p.x - PlayerX;
+                    var faceLeft = fx != 0f ? fx < 0f : math.abs(dx) < FacingDeadZone ? (Id[i] & 1) == 1 : dx > 0f;
+                    if (faceLeft) width = -width;
                     var trim = FrameTrim[frame];
                     var centerY = p.y + r * 0.3f - (fullHeight - height) * 0.5f; // keep the bottom edge where it was
                     Matrices[n] = Quad(new float2(p.x + trim.x * width, centerY + trim.y * height),
@@ -173,12 +200,16 @@ namespace Survivor
                     Colors[n] = Elite[i] != 0 ? EliteTint : new float4(1f, 1f, 1f, 1f);
                     Shapes[n] = new float4(3f, 0f, flash, 0f);
                     Uvs[n] = FrameUv[frame];
-                    Keys[n] = p.y - r; // feet: lower on screen = drawn later = in front
+                    Keys[n] = SortKey(p.y - r, Id[i]); // feet: lower on screen = drawn later = in front
                     n++;
                 }
                 Counts[0] = n;
                 Counts[1] = s;
             }
+
+            // Draw order from the feet height, rounded to 1 cm, ties broken by id: two overlapping enemies at almost
+            // the same height keep the same order instead of swapping every frame (flicker).
+            static float SortKey(float feetY, int id) => math.round(feetY * 100f) * 0.01f - (id % 89) * 0.0001f;
 
             static float4x4 Quad(float2 center, float2 size) => new float4x4(
                 new float4(size.x, 0f, 0f, 0f),
@@ -298,6 +329,8 @@ namespace Survivor
             DisposeBuffers();
             DisposeTables();
             counts.Dispose();
+            typeHeight.Dispose();
+            typeEliteScale.Dispose();
         }
     }
 }

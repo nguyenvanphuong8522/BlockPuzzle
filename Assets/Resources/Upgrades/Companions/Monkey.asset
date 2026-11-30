@@ -34,19 +34,27 @@ MonoBehaviour:
   - 20
   - 26
   - 34
-  Bananas: 0100000001000000020000000200000003000000
+  Bananas: 0100000001000000010000000100000001000000
   Cooldown:
   - 2
-  - 1.8
-  - 1.6
-  - 1.4
-  - 1.2
+  - 2
+  - 2
+  - 2
+  - 2
   Range:
   - 5
   - 5.5
   - 6
   - 6.5
   - 7
+  BananaSize: 1
+  BananaHitRadius: 0.42
+  BananaScale:
+  - 1
+  - 1.1
+  - 1.2
+  - 1.5
+  - 2
   ThrowSpeed: 14
   SpreadDegrees: 18
   SightRange: 9

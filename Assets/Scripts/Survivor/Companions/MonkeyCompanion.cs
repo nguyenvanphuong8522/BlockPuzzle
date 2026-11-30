@@ -43,13 +43,17 @@ namespace Survivor
             throwPose = ThrowPoseTime;
 
             var n = At(Bananas);
+            var banana = BoomerangStyle.Banana(ctx.Sprites);
+            var scale = data.BananaScale != null && data.BananaScale.Length > 0 ? At(data.BananaScale) : 1f;
+            banana.Size = data.BananaSize * scale;              // bigger picture...
+            banana.HitRadius = data.BananaHitRadius * scale;    // ...and a hit circle to match
             for (var k = 0; k < n; k++)
             {
                 var offset = (k - (n - 1) / 2f) * SpreadDegrees * Mathf.Deg2Rad;
                 var c = Mathf.Cos(offset);
                 var s = Mathf.Sin(offset);
                 var dir = new Vector2(aim.x * c - aim.y * s, aim.x * s + aim.y * c);
-                ctx.Boomerangs.Throw(this, dir, At(Range), ThrowSpeed, At(Damage) * ctx.Player.Stats.Might);
+                ctx.Boomerangs.Throw(this, dir, At(Range), ThrowSpeed, At(Damage) * ctx.Player.Stats.Might, banana);
             }
             ctx.Audio.Play(Sfx.Throw, 0.6f, 0.1f, 0.05f);
         }
@@ -86,6 +90,13 @@ namespace Survivor
 
             var i = (int)((Time.time + Slot * 0.3f) * IdleFps) % IdleFrames;
             return frames[i];
+        }
+
+        // Debug "Hiện vùng đánh đệ tử": how far a banana flies, and the hit circle (Banana Hit Radius) of each banana.
+        public override void DrawAttackArea(InstancedRenderer renderer, CompanionContext ctx)
+        {
+            renderer.Ring(RenderLayer.Overlay, Position, At(Range), 0.03f, new Color(1f, 0.9f, 0.3f, 0.45f));
+            ctx.Boomerangs.DrawHitAreas(renderer, this, new Color(1f, 0.35f, 0.25f, 0.9f));
         }
     }
 }

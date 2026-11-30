@@ -55,6 +55,8 @@ namespace Survivor
         readonly PlayerTuning tuning;
         readonly SpriteCatalog sprites;
         readonly List<UpgradeOption> candidates = new List<UpgradeOption>();
+        readonly List<float> weights = new List<float>();   // draw weight of each candidate (partner cards weigh more)
+        readonly GemSystem gems;                             // magnet fallback card
         readonly CompanionData[] companionData;
         readonly ItemData[] itemData;
         readonly Dictionary<ItemData, int> itemPicks = new Dictionary<ItemData, int>();
@@ -63,8 +65,9 @@ namespace Survivor
         public IReadOnlyList<ItemData> AllItems => itemData;
 
         public UpgradeService(WeaponSystem weapons, CompanionSystem companions, Player player, PlayerTuning tuning,
-            SpriteCatalog sprites)
+            SpriteCatalog sprites, GemSystem gems)
         {
+            this.gems = gems;
             this.weapons = weapons;
             this.companions = companions;
             this.player = player;
@@ -254,6 +257,13 @@ namespace Survivor
                 CompanionKind.Cowboy => sprites.Cowboy,
                 CompanionKind.Monk => sprites.Monk,
                 CompanionKind.ChiPheo => sprites.Drunk,
+                CompanionKind.Archer => sprites.Archer,
+                CompanionKind.FrogArcher => sprites.FrogArcher,
+                CompanionKind.Rocketeer => sprites.Rocketeer,
+                CompanionKind.Buddha => sprites.Buddha,
+                CompanionKind.LightningOrb => sprites.LightningOrb,
+                CompanionKind.LaserSoldier => sprites.LaserSoldier,
+                CompanionKind.RedMech => sprites.RedMech,
                 _ => null
             };
             return anim != null && anim.Frames != null && anim.Frames.Length > 0 ? anim.Frames[0] : null;
@@ -345,6 +355,8 @@ namespace Survivor
             foreach (var data in companionData)
                 if (result.Count < count && FusionReady(data)) result.Add(FusionOption(data));
 
+            weights.Clear();
+            var freeSlots = CompanionSystem.MaxSlots - companions.Companions.Count;
             foreach (var data in companionData)
             {
                 var owned = Owned(data);
@@ -352,6 +364,10 @@ namespace Survivor
                 {
                     var d = data;
                     var fusion = FusionUsing(d);
+                    // Few slots left: favour the partner of a companion you own; the very last slot only goes to one.
+                    var partner = CompletesPair(d);
+                    if (freeSlots == 1 && tuning.LastSlotPartnersOnly && !partner) continue;
+                    weights.Add(partner && freeSlots <= tuning.PartnerBoostFreeSlots ? tuning.PartnerWeight : 1f);
                     candidates.Add(new UpgradeOption
                     {
                         Title = d.LocalizedName, Badge = Loc.Get("card.new"), Description = d.LocalizedDescription, Tint = d.Tint, Icon = IconFor(d),
@@ -363,6 +379,7 @@ namespace Survivor
                 else if (owned != null && !owned.IsMaxLevel)
                 {
                     var fusion = FusionUsing(data);
+                    weights.Add(1f);
                     candidates.Add(new UpgradeOption
                     {
                         Title = owned.Name, Badge = "", Description = owned.NextLevelDescription,
@@ -373,19 +390,84 @@ namespace Survivor
                 }
             }
 
-            Shuffle(candidates);
-            for (var i = 0; i < candidates.Count && result.Count < count; i++) result.Add(candidates[i]);
+            // Weighted draw without putting back (partner cards can weigh more).
+            while (result.Count < count && candidates.Count > 0)
+            {
+                var total = 0f;
+                foreach (var w in weights) total += w;
+                var roll = UnityEngine.Random.Range(0f, total);
+                var pick = candidates.Count - 1;
+                for (var i = 0; i < weights.Count; i++)
+                {
+                    roll -= weights[i];
+                    if (roll > 0f) continue;
+                    pick = i;
+                    break;
+                }
+                result.Add(candidates[pick]);
+                candidates.RemoveAt(pick);
+                weights.RemoveAt(pick);
+            }
 
-            // Nothing left to recruit or level up: offer healing instead.
-            if (result.Count == 0)
+            // Not enough to recruit or level up: fill the rest with fallback cards (heal, team damage, magnet).
+            AddFallbacks(result, count);
+            return result;
+        }
+
+        // True when `data` would complete a fusion with companions you already own (every other ingredient is owned).
+        bool CompletesPair(CompanionData data)
+        {
+            foreach (var fusion in companionData)
+            {
+                if (!fusion.IsFusion || !fusion.Enabled || Array.IndexOf(fusion.FusionOf, data) < 0) continue;
+                var allOthers = true;
+                foreach (var part in fusion.FusionOf)
+                    if (part != null && part != data && Owned(part) == null) { allOthers = false; break; }
+                if (allOthers) return true;
+            }
+            return false;
+        }
+
+        void AddFallbacks(List<UpgradeOption> result, int count)
+        {
+            if (result.Count < count && tuning.FallbackHeal > 0f)
+            {
+                var heal = tuning.FallbackHeal;
+                result.Add(new UpgradeOption
+                {
+                    Title = Loc.Get("card.heal.title"), Badge = "",
+                    Description = Loc.Format("card.heal.amount", Mathf.RoundToInt(heal)),
+                    Tint = new Color(1f, 0.4f, 0.4f), Icon = sprites.ItemHeart,
+                    Apply = () => player.Heal(heal)
+                });
+            }
+            if (result.Count < count && tuning.FallbackMightPercent > 0f)
+            {
+                var percent = tuning.FallbackMightPercent;
+                result.Add(new UpgradeOption
+                {
+                    Title = Loc.Get("card.might.title"), Badge = "",
+                    Description = Loc.Format("card.might.desc", Mathf.RoundToInt(percent)),
+                    Tint = new Color(1f, 0.6f, 0.25f), Icon = sprites.ItemSword,
+                    Apply = () => player.Stats.BonusMight += percent / 100f
+                });
+            }
+            if (result.Count < count && tuning.FallbackMagnet && gems != null)
             {
                 result.Add(new UpgradeOption
                 {
-                    Title = Loc.Get("card.heal.title"), Badge = "", Description = Loc.Get("card.heal.desc"), Tint = new Color(1f, 0.4f, 0.4f), Icon = sprites.ItemHeart,
-                    Apply = () => player.Heal(30f)
+                    Title = Loc.Get("card.magnet.title"), Badge = "", Description = Loc.Get("card.magnet.desc"),
+                    Tint = new Color(0.4f, 0.7f, 1f), Icon = sprites.ItemMagnet,
+                    Apply = () => { var d = EnemyDropSettings.LoadOrDefault(); gems.AttractMagnet(d.MagnetMaxLevels, d.MagnetScreens); } // same rules as the magnet drop
                 });
             }
-            return result;
+            // Everything turned off: still never leave the screen empty.
+            if (result.Count == 0)
+                result.Add(new UpgradeOption
+                {
+                    Title = Loc.Get("card.heal.title"), Badge = "", Description = Loc.Format("card.heal.amount", 30),
+                    Tint = new Color(1f, 0.4f, 0.4f), Icon = sprites.ItemHeart, Apply = () => player.Heal(30f)
+                });
         }
     }
 }

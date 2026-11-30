@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Survivor::Survivor.BossStats
   Hp: 10000
   HpGrowthPerAppearance: 0.6
+  Radius: 1.7
+  SpriteHeight: 4.35
   MoveSpeed: 2.1
   ContactDamage: 25
   DashDamage: 25

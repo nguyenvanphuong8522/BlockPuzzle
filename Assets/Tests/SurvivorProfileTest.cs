@@ -15,8 +15,8 @@ public class SurvivorProfileTest
     [UnityTest]
     public IEnumerator ProfileSystems()
     {
-        GameSession.AutoStart = true; // skip the Home screen, straight into a run
-        SceneManager.LoadScene("Main");
+        SceneFlow.LoadGame(HomeSettings.LoadOrDefault()); // the run scene (Addressable), as Play on the Home screen does
+        for (var i = 0; i < 600 && Object.FindFirstObjectByType<GameLifetimeScope>() == null; i++) yield return null;
         yield return null;
         yield return null;
         var c = Object.FindFirstObjectByType<GameLifetimeScope>().Container;

@@ -12,10 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: MucPhunMuc_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
-  Hp: 24
+  Hp: 12
   Speed: 1.9
   Damage: 6
-  Radius: 0.36
+  Radius: 0.375
+  SpriteHeight: 1.08
   EliteHpMultiplier: 15
   EliteDamageMultiplier: 1.5
   EliteSpeedMultiplier: 1.5

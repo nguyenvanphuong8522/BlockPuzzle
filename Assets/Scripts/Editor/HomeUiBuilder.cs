@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using Survivor;
@@ -122,8 +123,8 @@ public static class HomeUiBuilder
         var lockIcon = Icon("ui_lock");
         var arrow = Icon("ui_arrow");
 
-        // Background (the beach shows faintly behind) and the title.
-        var bg = Img(group, "Background", square, new Color(0.05f, 0.12f, 0.2f, 0.88f));
+        // Background (opaque: the game world is not drawn while Home is open) and the title.
+        var bg = Img(group, "Background", square, new Color(0.04f, 0.1f, 0.18f, 1f));
         bg.rectTransform.Stretch();
         Label(group, "Title", "home.title", "PAL RUSH", 120, Gold).rectTransform
             .Place(new Vector2(0.5f, 1f), new Vector2(0, -260), new Vector2(1000, 150));
@@ -228,19 +229,21 @@ public static class HomeUiBuilder
         var arrow = Icon("ui_arrow");
 
         var panel = Img(group, "Panel", square, PanelColor);
-        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 820));
+        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 960));
         var p = panel.transform;
         Label(p, "Title", "settings.title", "CÀI ĐẶT", 72, Gold).rectTransform
-            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 310), new Vector2(700, 100));
+            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 380), new Vector2(700, 100));
 
-        var (_, musicSlider, musicPercent) = SliderRow(p, "MusicRow", "Nhạc nền", 170);
-        var (_, sfxSlider, sfxPercent) = SliderRow(p, "SfxRow", "Âm thanh hiệu ứng", 40);
+        var (_, musicSlider, musicPercent) = SliderRow(p, "MusicRow", "Nhạc nền", 240);
+        var (_, sfxSlider, sfxPercent) = SliderRow(p, "SfxRow", "Âm thanh hiệu ứng", 110);
+        var (_, companionSlider, companionPercent) = SliderRow(p, "CompanionRow", "Độ rõ đệ tử", -20);
         Retag(p.Find("MusicRow/Label"), "pause.music");
         Retag(p.Find("SfxRow/Label"), "pause.sfx");
+        Retag(p.Find("CompanionRow/Label"), "settings.companion_opacity");
 
         // Language row: "Ngôn ngữ" + < Tiếng Việt >
         var row = Img(p, "LanguageRow", square, new Color(1f, 1f, 1f, 0.04f));
-        row.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -100), new Vector2(820, 130));
+        row.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(820, 130));
         Label(row.transform, "Label", "settings.language", "Ngôn ngữ", 34).rectTransform
             .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 34), new Vector2(640, 46));
         var langButton = Img(row.transform, "LanguageButton", square, new Color(0.25f, 0.45f, 0.35f));
@@ -251,19 +254,95 @@ public static class HomeUiBuilder
         previous.transform.Find("Icon").localRotation = Quaternion.Euler(0, 0, 180);
         var next = RoundButton(row.transform, "Next", new Vector2(0.5f, 0.5f), new Vector2(280, -24), 70, arrow, 0.55f);
 
-        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -290), new Vector2(420, 100),
+        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -370), new Vector2(420, 100),
             new Color(0.2f, 0.6f, 1f), out var close);
 
         Wire(popup, "musicSlider", musicSlider);
         Wire(popup, "musicPercent", musicPercent);
         Wire(popup, "sfxSlider", sfxSlider);
         Wire(popup, "sfxPercent", sfxPercent);
+        Wire(popup, "companionSlider", companionSlider);
+        Wire(popup, "companionPercent", companionPercent);
         Wire(popup, "languageButton", langButton.gameObject.AddComponent<TapButton>());
         Wire(popup, "languageLabel", langLabel);
         Wire(popup, "languagePrevious", previous);
         Wire(popup, "languageNext", next);
         Wire(popup, "closeButton", close);
         return root;
+    }
+
+    // Menu: adds the "Độ rõ đệ tử" slider row to the existing Settings (Home) and Pause (in a run) prefabs without
+    // rebuilding them: a copy of the sound-effects row placed under it, the rows below move down and the panel
+    // grows. Safe to run twice.
+    [MenuItem("Survivor/Add companion opacity row (Settings + Pause)")]
+    public static void AddCompanionOpacityRow()
+    {
+        AddCompanionRow<SettingsPopup>("Assets/Prefabs/UI/SettingsPopup.prefab", 130f);
+        AddCompanionRow<PausePopup>("Assets/Prefabs/UI/PausePopup.prefab", 120f);
+    }
+
+    static void AddCompanionRow<T>(string path, float step) where T : Component
+    {
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<T>();
+            var panel = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "Panel");
+            var sfx = panel != null ? panel.Find("SfxRow") as RectTransform : null;
+            if (popup == null || sfx == null)
+            {
+                Debug.LogError(path + ": Panel/SfxRow not found.");
+                return;
+            }
+            if (panel.Find("CompanionRow") != null)
+            {
+                Debug.Log(path + ": already has the companion opacity row.");
+                return;
+            }
+            // Everything under the sound-effects row moves down half a row, the rest up half a row.
+            var sfxY = sfx.anchoredPosition.y;
+            foreach (RectTransform child in panel)
+                child.anchoredPosition += new Vector2(0f, child.anchoredPosition.y < sfxY ? -step * 0.5f : step * 0.5f);
+            panel.sizeDelta += new Vector2(0f, step);
+
+            var row = (RectTransform)Object.Instantiate(sfx.gameObject, panel).transform;
+            row.name = "CompanionRow";
+            row.SetSiblingIndex(sfx.GetSiblingIndex() + 1);
+            row.anchoredPosition = sfx.anchoredPosition - new Vector2(0f, step);
+            var label = row.Find("Label");
+            if (label != null)
+            {
+                var loc = label.GetComponent<LocalizedText>();
+                if (loc == null) loc = label.gameObject.AddComponent<LocalizedText>();
+                loc.Key = "settings.companion_opacity";
+                label.GetComponent<TextMeshProUGUI>().text = "Độ rõ đệ tử";
+            }
+
+            Wire(popup, "companionSlider", row.GetComponentInChildren<Slider>(true));
+            Wire(popup, "companionPercent", row.Find("Percent").GetComponent<TextMeshProUGUI>());
+
+            // Pause: the gamepad row list gets the new row right after the sound-effects row.
+            var so = new SerializedObject(popup);
+            var rows = so.FindProperty("rows");
+            var sfxOutline = sfx.GetComponent<Outline>();
+            if (rows != null && sfxOutline != null)
+            {
+                for (var i = 0; i < rows.arraySize; i++)
+                {
+                    if (rows.GetArrayElementAtIndex(i).objectReferenceValue != sfxOutline) continue;
+                    rows.InsertArrayElementAtIndex(i + 1);
+                    rows.GetArrayElementAtIndex(i + 1).objectReferenceValue = row.GetComponent<Outline>();
+                    break;
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            Debug.Log(path + ": companion opacity row added.");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
     }
 
     static void Retag(Transform label, string key)

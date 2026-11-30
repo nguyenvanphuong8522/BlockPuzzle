@@ -10,7 +10,7 @@ namespace Survivor
     // Runs the game loop in a fixed, explicit order every frame (no per-enemy Update calls).
     public sealed class GameController : IStartable, ITickable, ILateTickable
     {
-        enum State { Home, Playing, Choosing, Paused, DebugPaused, Ended }
+        enum State { Loading, Playing, Choosing, Paused, DebugPaused, Ended }
 
         readonly GameConfig config;
         readonly InputService input;
@@ -25,10 +25,13 @@ namespace Survivor
         readonly BloodSystem blood;
         readonly ChapterService chapters;   // the chapter being played (picked on the Home screen)
         readonly EnergyService energy;
+        readonly HomeSettings home;       // scene change timing (Chuyển cảnh)
+        ScreenFader fader;
+        bool leaving;                     // going back to Home / restarting: the scene is about to reload
         readonly FloatingTextSystem floatingText;
         readonly BossSkillSystem bossSkills;
-        readonly SwarmSystem swarm;
         readonly EnemyBulletSystem enemyBullets;
+        readonly PoisonPoolSystem poison;
         readonly EliteSystem elites;
         readonly TimelineSystem timeline;
         readonly BossRoster bossRoster;
@@ -76,15 +79,15 @@ namespace Survivor
             BoomerangSystem boomerangs, UpgradeService upgrades,
             PlayerProgress progress, GameStats stats, HudView hud, DebugPanel debugPanel, PopupController popups, DebugSettings debug,
             InstancedRenderer renderer, AudioService audio, DecorationSystem decorations, SpriteCatalog sprites, CameraShake shake, HapticsService haptics,
-            BossArenaSystem arena, FloatingTextSystem floatingText, BossSkillSystem bossSkills, SwarmSystem swarm,
-            EnemyBulletSystem enemyBullets, EliteSystem elites, TimelineSystem timeline, BossRoster bossRoster, PlayerTuning tuning, BloodSystem blood,
-            ChapterService chapters, EnergyService energy)
+            BossArenaSystem arena, FloatingTextSystem floatingText, BossSkillSystem bossSkills,
+            EnemyBulletSystem enemyBullets, PoisonPoolSystem poison, EliteSystem elites, TimelineSystem timeline, BossRoster bossRoster, PlayerTuning tuning, BloodSystem blood,
+            ChapterService chapters, EnergyService energy, HomeSettings home)
         {
             this.arena = arena;
             this.floatingText = floatingText;
             this.bossSkills = bossSkills;
-            this.swarm = swarm;
             this.enemyBullets = enemyBullets;
+            this.poison = poison;
             this.elites = elites;
             this.timeline = timeline;
             this.bossRoster = bossRoster;
@@ -102,6 +105,7 @@ namespace Survivor
             this.blood = blood;
             this.chapters = chapters;
             this.energy = energy;
+            this.home = home;
             this.weapons = weapons;
             this.companions = companions;
             this.boomerangs = boomerangs;
@@ -133,44 +137,35 @@ namespace Survivor
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.08f, 0.1f, 0.08f);
 
-            renderer.SetGroundTexture(sprites.GroundTile, sprites.GroundTileSize);
+            var chapter = chapters.Current; // its own ground (ChapterData > Bối cảnh), else the beach sand
+            if (chapter != null && chapter.GroundTile != null) renderer.SetGroundTexture(chapter.GroundTile, chapter.GroundTileSize);
+            else renderer.SetGroundTexture(sprites.GroundTile, sprites.GroundTileSize);
             debugPanel.Build();
             hud.PauseClicked += Pause;
             debugPanel.Toggled += OnDebugToggled;
-            popups.PreloadAsync().Forget(); // home / level-up / pause / result load in the background
+            // The run's popups only (Home / Settings belong to Home.unity).
+            popups.PreloadAsync(name => name != nameof(HomePopup) && name != nameof(SettingsPopup)).Forget();
             audio.PlayMusic();
 
-            // "Restart" reloads the scene straight into a run (energy already paid); otherwise the Home screen first.
-            if (GameSession.AutoStart)
-            {
-                GameSession.AutoStart = false;
-                BeginRun();
-            }
-            else EnterHome();
-        }
-
-        // Home screen: nothing runs; Play (energy paid, chapter picked) starts the run.
-        void EnterHome()
-        {
-            state = State.Home;
-            hud.gameObject.SetActive(false);
-            popups.Show<HomePopup>(new HomeData { OnPlay = BeginRun });
+            // Scene change curtain: it covered the screen while this scene loaded; fade it out.
+            fader = ScreenFader.Get(home.TransitionColor);
+            fader.Reveal(home.TransitionReveal);
+            BeginRun(); // this scene is only loaded to play (Home.unity paid the energy and picked the chapter)
         }
 
         void BeginRun()
         {
-            if (popups.IsOpen<HomePopup>()) popups.Dismiss<HomePopup>();
-            hud.gameObject.SetActive(true);
             upgrades.GiveStartingWeapon();
             upgrades.GiveStartingCompanions(); // "Đệ tử khởi đầu" in PlayerTuning
             state = State.Playing;
         }
 
-        // Back to the Home screen (the run is thrown away): reload the scene.
+        // Back to the Home screen (the run is thrown away): cover the screen, then load Home.unity.
         void GoHome()
         {
-            GameSession.AutoStart = false;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if (leaving) return;
+            leaving = true;
+            fader.Cover(home.TransitionCover, () => SceneFlow.LoadHome(home));
         }
 
         // Pause menu "Quit": asks first.
@@ -187,8 +182,6 @@ namespace Survivor
 
             switch (state)
             {
-                case State.Home:
-                    return; // the Home screen is driven by touch / mouse
                 case State.Choosing:
                     HandleChoiceInput();
                     return;
@@ -223,7 +216,6 @@ namespace Survivor
 
             player.Tick(input.Move, dt);
             spawner.Tick(dt);
-            swarm.Tick(dt);          // swarm event: warning, then a flock flying across the hero
             elites.Tick(dt);         // elite enemies: big tough copies now and then
             timeline.Tick(dt);       // scripted moments (SpawnTimeline.asset): circles, walls, groups at set seconds
             enemies.Tick(dt);
@@ -235,6 +227,7 @@ namespace Survivor
             boomerangs.Tick(dt);
             projectiles.Tick(dt);
             enemies.RemoveDead(); // publishes EnemyKilledEvent -> gems / drops spawn, kill counter goes up
+            poison.Tick(dt);         // poison pools left by poison spiders: hurt the hero standing in them
             gems.Tick(dt);
             pickups.Tick(dt);
             effects.Tick(dt);
@@ -253,6 +246,7 @@ namespace Survivor
 
         public void LateTick()
         {
+            if (state == State.Loading) return; // not started yet
             var start = Time.realtimeSinceStartup;
             haptics.Update();
             var offset = shake.Tick(Time.unscaledDeltaTime);
@@ -260,9 +254,12 @@ namespace Survivor
             camera.orthographicSize = config.CameraSizeFor(camera.aspect); // follows window resizes
             renderer.SetView(camera);
 
-            renderer.SetGroundLook(tuning.GroundTint, tuning.GroundSaturation);
+            var look = chapters.Current;
+            if (look != null && look.OwnGroundLook) renderer.SetGroundLook(look.GroundTint, look.GroundSaturation);
+            else renderer.SetGroundLook(tuning.GroundTint, tuning.GroundSaturation);
             renderer.DrawGround(camera);
             decorations.Draw(renderer, camera);
+            poison.Draw(renderer);   // on the ground, under gems and enemies
             gems.Draw(renderer);
             pickups.Draw(renderer);
             enemies.Draw(renderer);
@@ -287,11 +284,7 @@ namespace Survivor
             // Countdown to the next boss under the XP bar (+ warning banner), hidden during the fight.
             var nextBoss = spawner.NextBossTime;
             hud.SetBossCountdown(enemies.BossIndex >= 0 || nextBoss < 0f ? -1f : nextBoss - stats.Elapsed);
-            var swarmWarn = swarm.WarningActive;
-            if (timeline.WarningActive && !swarmWarn)
-                hud.SetSwarmWarning(true, timeline.WarningDirection, timeline.WarningProgress);
-            else
-                hud.SetSwarmWarning(swarmWarn, swarm.WarningDirection, swarm.WarningProgress);
+            hud.SetSwarmWarning(timeline.WarningActive, timeline.WarningDirection, timeline.WarningProgress);
             UpdateDebugText();
         }
 
@@ -424,8 +417,9 @@ namespace Survivor
                 GoHome();
                 return;
             }
-            GameSession.AutoStart = true;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            if (leaving) return;
+            leaving = true;
+            fader.Cover(home.TransitionCover, () => SceneFlow.LoadGame(home)); // load the run scene again
         }
 
         void UpdateDebugText()
@@ -440,8 +434,8 @@ namespace Survivor
                 hud.SetDebug($"FPS {fps:0}");
             else
                 hud.SetDebug(debug.ShowStats
-                    ? $"FPS {fps:0}  ·  Quái {enemies.Count}  ·  Logic {simulationMs:0.0}ms  ·  Vẽ {renderMs:0.0}ms  ·  Draw call {renderer.LastFrameDrawCalls}" +
-                      $"\nTầm hút {player.Stats.MagnetRadius:0.00}"
+                    ? $"FPS {fps:0}  ·  Quái {enemies.Count}  ·  Ngọc {gems.Count}/{gems.Max}  ·  Logic {simulationMs:0.0}ms  ·  Vẽ {renderMs:0.0}ms  ·  Draw call {renderer.LastFrameDrawCalls}" +
+                      $"\nTầm hút {player.Stats.MagnetRadius:0.00}  ·  Giai đoạn: {spawner.CurrentPhase?.Note ?? "không có"}"
                     : "");
             fpsFrames = 0;
             fpsTimer = 0f;

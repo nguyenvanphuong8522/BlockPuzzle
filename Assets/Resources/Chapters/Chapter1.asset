@@ -17,6 +17,7 @@ MonoBehaviour:
   CardColor: {r: 0.16, g: 0.4, b: 0.55, a: 1}
   SurviveSeconds: 600
   Bosses: {fileID: 0}
+  Timeline: {fileID: 11400000, guid: 0d07320445c744442a67418fdcacb77a, type: 2}
   EnergyCost: 0
   EnemyHpScale: 1
   DamageTakenScale: 1

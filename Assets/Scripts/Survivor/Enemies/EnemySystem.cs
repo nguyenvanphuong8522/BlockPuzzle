@@ -54,6 +54,9 @@ namespace Survivor
         int[] xp = new int[InitialCapacity];
         int[] type = new int[InitialCapacity];
         float[] flyTime = new float[InitialCapacity];   // flyers: seconds left before they leave the map
+        float[] slowTime = new float[InitialCapacity];  // seconds of slow left (lightning orb), 0 = normal speed
+        float[] slowFactor = new float[InitialCapacity]; // speed multiplier while slowed (0.5 = half speed)
+        bool anySlowed;
         int flyerCount;
 
         // Ranged enemies: seconds until the next shot (EnemyBulletSystem counts it down and fires).
@@ -72,6 +75,7 @@ namespace Survivor
         readonly BloodSystem blood;
         readonly BossRoster bosses;    // the boss's hit flash rule (its Settings)
         readonly ChapterService chapters; // chapter difficulty: every enemy's HP x Enemy Hp Scale
+        readonly DebugSettings debug;      // "Hiện bán kính quái"
         readonly EnemyDrawer drawer;
         readonly AudioService audio;
         readonly EnemySettings tuning; // ranged / elite look / squash / knockback rules
@@ -93,7 +97,7 @@ namespace Survivor
 
         public EnemySystem(GameConfig config, Player player, IPublisher<EnemyKilledEvent> killedPublisher,
             DamageNumberSystem damageNumbers, EnemyDrawer drawer, AudioService audio, EnemyDeathSystem deaths, EnemySettings tuning,
-            BloodSystem blood, BossRoster bosses, ChapterService chapters)
+            BloodSystem blood, BossRoster bosses, ChapterService chapters, DebugSettings debug)
         {
             this.tuning = tuning;
             this.deaths = deaths;
@@ -104,6 +108,7 @@ namespace Survivor
             this.blood = blood;
             this.bosses = bosses;
             this.chapters = chapters;
+            this.debug = debug;
             this.drawer = drawer;
             this.audio = audio;
 
@@ -152,6 +157,45 @@ namespace Survivor
             keep[i] = def.IsRanged ? def.Settings.KeepDistance * (UnityEngine.Random.value < 0.5f ? -1f : 1f) : 0f;
             ShootTimer[i] = def.IsRanged ? UnityEngine.Random.Range(0.6f, 1f) * def.Settings.ShotInterval : 0f;
             elite[i] = 0;
+            slowTime[i] = 0f;
+            slowFactor[i] = 1f;
+        }
+
+        // Slows enemy i to `factor` of its speed (0.5 = half) for `seconds`. A stronger or longer slow wins.
+        public void Slow(int i, float factor, float seconds)
+        {
+            if (i < 0 || i >= Count || seconds <= 0f) return;
+            factor = Mathf.Clamp01(factor);
+            if (slowTime[i] <= 0f || factor < slowFactor[i]) slowFactor[i] = factor;
+            slowTime[i] = Mathf.Max(slowTime[i], seconds);
+            anySlowed = true;
+            ApplySpeed(i);
+        }
+
+        public bool IsSlowed(int i) => i >= 0 && i < Count && slowTime[i] > 0f;
+
+        void ApplySpeed(int i)
+        {
+            var s = speed[i] * (i == BossIndex ? BossSpeedScale : 1f);
+            moveSpeed[i] = slowTime[i] > 0f ? s * slowFactor[i] : s;
+        }
+
+        // Counts the slows down and sets the walking speed of the slowed enemies for the next frame.
+        void TickSlows(float dt)
+        {
+            anySlowed = false;
+            for (var i = 0; i < Count; i++)
+            {
+                if (slowTime[i] <= 0f) continue;
+                slowTime[i] -= dt;
+                if (slowTime[i] <= 0f)
+                {
+                    slowTime[i] = 0f;
+                    slowFactor[i] = 1f;
+                }
+                else anySlowed = true;
+                ApplySpeed(i);
+            }
         }
 
         // Overrides the walking speed and touch damage of enemy i (the boss uses BossStats).
@@ -161,6 +205,56 @@ namespace Survivor
             moveSpeed[i] = newSpeed;
             damage[i] = newDamage;
         }
+
+        public void SetRadius(int i, float radius) => Radius[i] = radius;
+
+        // Which way its art faces, same rule as the drawer (EnemyDrawer): flyers their flight, others the hero, and
+        // right above / below the hero (Facing Dead Zone) a fixed side by id.
+        public bool FacesLeft(int i)
+        {
+            var fx = fly[i].x;
+            if (fx != 0f) return fx < 0f;
+            var dx = Position[i].x - player.Position.x;
+            return Mathf.Abs(dx) < tuning.FacingDeadZone ? (Id[i] & 1) == 1 : dx > 0f;
+        }
+
+        // Body radius from the assets: the type's <Id>_Stats Radius (bosses: their BossStats Radius), elites bigger.
+        float BaseRadius(int i)
+        {
+            var t = type[i];
+            var def = config.Enemies[t];
+            if (def.IsBoss) return bosses.FindType(t)?.Stats?.Radius ?? def.Radius;
+            var r = def.Radius;
+            if (elite[i] != 0 && def.Stats != null) r *= def.Stats.EliteSizeMultiplier;
+            return r;
+        }
+
+        void RefreshRadii()
+        {
+            for (var i = 0; i < Count; i++) Radius[i] = BaseRadius(i);
+        }
+
+        // Each type's drawn sprite height (Sprite Height in <Id>_Stats / BossStats, 0 = from the radius) for the drawer.
+        void RefreshLooks()
+        {
+            for (var t = 0; t < config.Enemies.Length; t++)
+            {
+                var def = config.Enemies[t];
+                if (def.IsBoss)
+                {
+                    var bs = bosses.FindType(t)?.Stats;
+                    drawer.SetTypeLook(t, bs != null ? bs.SpriteHeight : 0f, 1f);
+                }
+                else
+                {
+                    var s = def.Stats;
+                    drawer.SetTypeLook(t, s != null ? s.SpriteHeight : 0f, s != null ? s.EliteSizeMultiplier : 1f);
+                }
+            }
+        }
+
+        // Radius the enemy's art is drawn at (death animation, effects that follow the art).
+        public float VisualRadius(int i) => drawer.VisualRadius(type[i], elite[i] != 0, Radius[i]);
 
         // Swarm member: flies in a straight line at `velocity` (ignores the hero) and quietly leaves the map after
         // `life` seconds (no reward). It still hurts the hero on contact and can be killed like any enemy.
@@ -196,6 +290,8 @@ namespace Survivor
         public void Tick(float dt)
         {
             deaths.Tick(dt);
+            if (Application.isEditor) RefreshRadii(); // edited Radius (<Id>_Stats) applies to enemies already out
+            RefreshLooks(); // drawn sprite heights (live-tunable)
             frame++;
             var ringRadius = SpawnRingRadius();
             var visibleRadius = ringRadius - 1.5f; // half diagonal of the screen
@@ -228,6 +324,12 @@ namespace Survivor
                 DespawnSq = Mathf.Pow(Mathf.Max(config.DespawnDistance, ringRadius + 8f), 2f),
                 FarSq = visibleRadius * visibleRadius,
                 InverseCellSize = grid.InverseCellSize,
+                SeparationScale = tuning.SeparationScale,
+                SeparationStrength = tuning.SeparationStrength,
+                SeparationMaxSpeed = tuning.SeparationMaxSpeed,
+                CrowdSlide = tuning.CrowdSlide,
+                StopAtHero = tuning.StopAtHero,
+                PlayerRadius = player.Radius,
                 Parity = frame & 1,
             }.Schedule(Count, 64, build);
             var post = new PostJob
@@ -245,6 +347,7 @@ namespace Survivor
             BossIndex = bossFound[0];
             // Boss walking speed for the next frame; BossSkillSystem stops it while casting / moves it itself while dashing.
             if (BossIndex >= 0) moveSpeed[BossIndex] = speed[BossIndex] * BossSpeedScale;
+            if (anySlowed) TickSlows(dt);
             if (contactDamage[0] > 0f) player.TryHurt(contactDamage[0]);
 
             // Flyers whose time is up leave the map (no reward, no kill).
@@ -310,6 +413,9 @@ namespace Survivor
 
             public float2 Player;
             public float Dt, DecayNear, DecayFar, RingRadius, DespawnSq, FarSq, InverseCellSize;
+            public float SeparationScale, SeparationStrength, SeparationMaxSpeed; // EnemySettings "Giãn cách quái"
+            public float CrowdSlide, PlayerRadius;
+            public bool StopAtHero;
             public float InverseStunSpeed; // while being pushed fast, the enemy stops walking toward the hero
             public int Parity;
 
@@ -370,16 +476,31 @@ namespace Survivor
                     var walk = along > 0f ? along : along * RetreatSpeed;
                     velocity = (dir * walk + tangent * strafe) * MoveSpeed[i];
                 }
+                else if (StopAtHero && dist > 0.001f)
+                {
+                    // Touching the hero: stop walking into him (still overlapping a little, so touch damage works).
+                    // Without this the front row keeps pushing in and the crowd behind shakes.
+                    var stop = (Radius[i] + PlayerRadius) * 0.85f;
+                    velocity *= math.saturate((dist - stop) / 0.15f);
+                }
                 velocity *= math.saturate(1f - math.length(kb) * InverseStunSpeed); // knocked back: no chasing
-                var push = far ? float2.zero : Separation(i, p);
+                var push = far ? float2.zero : Separation(i, p, ref velocity);
 
-                PosOut[i] = p + (velocity + kb) * step + push * 0.5f;
+                // Smooth crowd: the push of one frame is capped (Separation Max Speed), so packed enemies drift apart
+                // instead of being shoved back and forth every frame (that is the shaking you see in a dense crowd).
+                push *= SeparationStrength;
+                var pushLen = math.length(push);
+                var maxPush = SeparationMaxSpeed * step;
+                if (SeparationMaxSpeed > 0f && pushLen > maxPush) push *= maxPush / pushLen;
+                PosOut[i] = p + (velocity + kb) * step + push;
                 KnockOut[i] = kb;
             }
 
             // Push away from overlapping neighbours in the 3x3 cells around the enemy.
             // Capped, so a dense crowd costs the same per enemy as a sparse one.
-            float2 Separation(int i, float2 p)
+            // Also "slides": walking into a neighbour that is (almost) touching, the part of the walk that goes into it
+            // is removed (Crowd Slide), so it goes around or waits behind instead of shoving every frame.
+            float2 Separation(int i, float2 p, ref float2 velocity)
             {
                 var push = float2.zero;
                 var r = Radius[i];
@@ -398,16 +519,22 @@ namespace Survivor
                         if (j == i) continue;
                         var d = p - Pos[j];
                         var rj = Radius[j];
-                        var minDist = r + rj;
+                        var minDist = (r + rj) * SeparationScale;
+                        var slideDist = minDist * 1.1f; // start sliding just before they touch
                         var sq = math.lengthsq(d);
-                        if (sq >= minDist * minDist) continue;
-                        overlaps++;
+                        if (sq >= slideDist * slideDist) continue;
                         if (sq < 0.000001f)
                         {
+                            overlaps++;
                             push += new float2((i & 1) == 0 ? 0.01f : -0.01f, 0.01f);
                             continue;
                         }
                         var len = math.sqrt(sq);
+                        var toNeighbour = -d / len;
+                        var into = math.dot(velocity, toNeighbour);
+                        if (into > 0f) velocity -= toNeighbour * (into * CrowdSlide);
+                        if (len >= minDist) continue;
+                        overlaps++;
                         // Bigger neighbours push harder: small enemies can't shove a boss around.
                         push += d * ((minDist - len) / len * (2f * rj / minDist));
                     }
@@ -416,7 +543,8 @@ namespace Survivor
             }
         }
 
-        public void Damage(int i, float amount, Vector2 knockDirection = default, float knockForce = 0f)
+        // squashHit = false: no squash (continuous damage such as a laser beam, which would keep it twitching).
+        public void Damage(int i, float amount, Vector2 knockDirection = default, float knockForce = 0f, bool squashHit = true)
         {
             if (Hp[i] <= 0f) return;
             Hp[i] -= amount;
@@ -439,7 +567,7 @@ namespace Survivor
                 return;
             }
             // Survived the hit: a quick squash (EnemySettings "Co rúm khi trúng đòn"), and a push back.
-            squash[i] = tuning.HitSquashTime;
+            if (squashHit) squash[i] = tuning.HitSquashTime;
             // Survived the hit: pushed back (bosses ignore it). Capped so fast weapons can't launch it across the map.
             knockForce *= config.Enemies[type[i]].Settings.KnockbackScale; // per type (its Settings)
             if (elite[i] != 0) knockForce *= tuning.EliteKnockbackScale; // elites barely budge
@@ -456,7 +584,7 @@ namespace Survivor
             for (var i = Count - 1; i >= 0; i--)
             {
                 if (isBoss[i] != 0) continue;
-                if (Hp[i] > 0f) deaths.Add(Position[i], Radius[i], type[i], Id[i], false);
+                if (Hp[i] > 0f) deaths.Add(Position[i], VisualRadius(i), type[i], Id[i], false);
                 RemoveAt(i); // swap-remove from the end, so the loop stays valid (BossIndex is kept up to date)
             }
             dead.Clear();
@@ -482,7 +610,7 @@ namespace Survivor
             {
                 var i = dead[k];
                 killedPublisher.Publish(new EnemyKilledEvent(Position[i], xp[i], config.Enemies[type[i]].IsBoss, type[i], elite[i] != 0));
-                deaths.Add(Position[i], Radius[i], type[i], Id[i], isBoss[i] != 0); // death animation
+                deaths.Add(Position[i], VisualRadius(i), type[i], Id[i], isBoss[i] != 0); // death animation, at the drawn size
                 if (i == BossIndex) BossIndex = -1;
                 RemoveAt(i);
             }
@@ -514,6 +642,8 @@ namespace Survivor
             elite[i] = elite[last];
             ShootTimer[i] = ShootTimer[last];
             flyTime[i] = flyTime[last];
+            slowTime[i] = slowTime[last];
+            slowFactor[i] = slowFactor[last];
         }
 
         // Alive enemies whose body touches the circle.
@@ -585,8 +715,24 @@ namespace Survivor
             drawer.Draw(renderer, Position, Radius, flash, BossIndex, bossLook != null ? bossLook.HitFlashGap : 0f,
                 bossLook != null ? bossLook.HitFlashStrength : 1f, squash,
                 tuning.HitSquashTime, tuning.HitSquashAmount,
-                type, Id, Count, player.Position.x, fly, elite, tuning.EliteTint);
+                type, Id, Count, player.Position.x, fly, elite, tuning.EliteTint, tuning.FacingDeadZone);
             deaths.Draw(renderer);
+            if (debug.ShowEnemyRadius) DrawRadii(renderer);
+        }
+
+        // Debug "Hiện bán kính quái": each enemy's body radius as a ring (boss red, elites orange, others yellow).
+        void DrawRadii(InstancedRenderer renderer)
+        {
+            var v = renderer.ViewRect;
+            for (var i = 0; i < Count; i++)
+            {
+                var p = Position[i];
+                var r = Radius[i];
+                if (p.x + r < v.x || p.x - r > v.z || p.y + r < v.y || p.y - r > v.w) continue;
+                var c = isBoss[i] != 0 ? new Color(1f, 0.25f, 0.25f, 0.9f)
+                    : elite[i] != 0 ? new Color(1f, 0.6f, 0.2f, 0.9f) : new Color(1f, 0.95f, 0.3f, 0.8f);
+                renderer.Ring(RenderLayer.Overlay, p, r, Mathf.Clamp01(0.05f / Mathf.Max(0.05f, r)), c);
+            }
         }
 
         void Grow()
@@ -608,6 +754,8 @@ namespace Survivor
             GrowNative(ref elite, size);
             Array.Resize(ref Id, size);
             Array.Resize(ref flyTime, size);
+            Array.Resize(ref slowTime, size);
+            Array.Resize(ref slowFactor, size);
             Array.Resize(ref ShootTimer, size);
             Array.Resize(ref maxHp, size);
             Array.Resize(ref speed, size);

@@ -105,6 +105,30 @@ public static class UpgradeDataSetup
                 "Lửa cháy mạnh hơn, vùng cháy to hơn.", "Ném 2 chai mỗi lần, cháy lâu hơn.",
                 "Lửa cháy mạnh hơn, ném nhanh hơn.", "Ném 3 chai, vùng cháy lớn nhất, cháy lâu nhất.");
         });
+        created += Make<ArcherData>("Archer", d =>
+        {
+            Card(d, 11, "Cung Thủ Nón Lá",
+                "Bắn tên thẳng vào kẻ địch gần nhất; cứ phát thứ 3 thì bắn một loạt tên bay cong, mỗi mũi một kẻ địch xung quanh.",
+                new Color(0.6f, 0.85f, 0.35f),
+                "Sát thương cao hơn, bắn nhanh hơn.", "Loạt tên có 4 mũi.",
+                "Sát thương cao hơn, bắn nhanh hơn.", "Loạt tên có 5 mũi, sát thương cao nhất.");
+        });
+        created += Make<LightningOrbData>("LightningOrb", d =>
+        {
+            Card(d, 12, "Quả Cầu Sét",
+                "Quả cầu sét lơ lửng: cứ vài giây giật sét cùng lúc 5 kẻ địch gần nhất, gây sát thương và làm chúng chạy chậm lại.",
+                new Color(0.45f, 0.8f, 1f),
+                "Sét mạnh hơn, giật nhanh hơn.", "Làm chậm mạnh hơn và lâu hơn.",
+                "Sét mạnh hơn, giật nhanh hơn.", "Sát thương cao nhất, kẻ địch chỉ còn 40% tốc độ.");
+        });
+        created += Make<LaserSoldierData>("LaserSoldier", d =>
+        {
+            Card(d, 13, "Lính Laser",
+                "Khoá tia laser vào một kẻ địch cho đến khi nó chết; tia giữ càng lâu sát thương càng cao.",
+                new Color(0.35f, 0.65f, 1f),
+                "Sát thương cao hơn, bắn xa hơn.", "Nóng lên nhanh hơn và mạnh hơn khi đạt tối đa.",
+                "Sát thương cao hơn, bắn xa hơn.", "Sát thương cao nhất, tối đa gấp 4,5 lần khi nóng hết cỡ.");
+        });
         created += Make<BearRifleData>("BearRifle", d =>
         {
             Card(d, 7, "Gấu Súng Săn",
@@ -126,6 +150,71 @@ public static class UpgradeDataSetup
             };
             d.ConsumeIngredients = true;
             d.MaxLevel = 1; // one level only: no upgrade cards
+        });
+        AssetDatabase.SaveAssets();
+        created += Make<BuddhaData>("Buddha", d =>
+        {
+            Card(d, 14, "Phật Tổ Như Lai",
+                "HỢP THỂ Lợn Cầm Trùy + Sư Thầy Gõ Mõ: sóng vàng gõ mõ mạnh hơn, đẩy văng quái. Tuyệt chiêu Ngũ Chỉ Sơn: " +
+                "bàn tay vàng khổng lồ từ trời giáng xuống chỗ quái đông nhất.",
+                new Color(1f, 0.8f, 0.3f));
+            d.FusionOf = new CompanionData[]
+            {
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/PigMace.asset"),
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/Monk.asset"),
+            };
+            d.ConsumeIngredients = true;
+            d.MaxLevel = 1; // one level only: no upgrade cards
+            // Level 1 is its only level: the monk's rings at more than max-level strength, with the pig's push.
+            d.Damage = new[] { 38f };
+            d.MaxRadius = new[] { 6.5f };
+            d.Knockback = 3.5f;
+            d.RingColor = new Color(1f, 0.88f, 0.4f, 1f);
+            d.RingThickness = 0.14f;
+        });
+        created += Make<RocketeerData>("Rocketeer", d =>
+        {
+            Card(d, 13, "Pháo Thủ Tên Lửa",
+                "HỢP THỂ Rùa Pháp Sư + Chí Phèo: bắn tên lửa đỏ trắng bay vòng cung lên cao rồi lao xuống, nổ tung cả vùng.",
+                new Color(1f, 0.35f, 0.3f));
+            d.FusionOf = new CompanionData[]
+            {
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/TurtleMage.asset"),
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/ChiPheo.asset"),
+            };
+            d.ConsumeIngredients = true;
+            d.MaxLevel = 1; // one level only: no upgrade cards
+        });
+        created += Make<RedMechData>("RedMech", d =>
+        {
+            Card(d, 15, "Chiến Giáp Đỏ",
+                "HỢP THỂ Quả Cầu Sét + Lính Laser: robot giáp đỏ bắn laser từ lõi ngực vào tối đa 15 kẻ địch cùng lúc; mỗi tia giữ càng lâu càng mạnh.",
+                new Color(0.95f, 0.25f, 0.2f));
+            d.FusionOf = new CompanionData[]
+            {
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/LightningOrb.asset"),
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/LaserSoldier.asset"),
+            };
+            d.ConsumeIngredients = true;
+            d.MaxLevel = 1; // one level only: no upgrade cards
+        });
+        created += Make<FrogArcherData>("FrogArcher", d =>
+        {
+            Card(d, 12, "Robin Hood",
+                "HỢP THỂ Ếch Ná Thun + Cung Thủ Nón Lá: bắn tên như cung thủ. Tuyệt chiêu mỗi 20 giây: 3 đợt, mỗi đợt 5 mũi tên " +
+                "xanh toả ra xung quanh, bay uốn lượn và xuyên qua mọi kẻ địch.",
+                new Color(0.5f, 1f, 0.4f));
+            d.FusionOf = new CompanionData[]
+            {
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/SlingFrog.asset"),
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/Archer.asset"),
+            };
+            d.ConsumeIngredients = true;
+            d.MaxLevel = 1; // one level only: no upgrade cards
+            // Level 1 is its only level: start at the archer's max-level numbers and above.
+            d.Damage = new[] { 42f };
+            d.Cooldown = new[] { 0.7f };
+            d.VolleyArrows = new[] { 5 };
         });
 
         var sprites = Resources.Load<SpriteCatalog>("SpriteCatalog");

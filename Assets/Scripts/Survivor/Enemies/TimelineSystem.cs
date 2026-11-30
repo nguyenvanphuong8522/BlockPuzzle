@@ -40,6 +40,7 @@ namespace Survivor
         readonly GameConfig config;
         readonly AudioService audio;
         readonly FloatingTextSystem floatingText;
+        readonly EnemySettings shared;        // swarm shape and speed (Đàn quái bay ngang)
         readonly List<State> states = new List<State>();
         readonly List<Stream> streams = new List<Stream>();
 
@@ -49,7 +50,8 @@ namespace Survivor
         public float WarningProgress { get; private set; }
 
         public TimelineSystem(SpawnTimeline timeline, EnemySystem enemies, EnemySpawner spawner, Player player,
-            GameStats stats, GameConfig config, AudioService audio, FloatingTextSystem floatingText)
+            GameStats stats, GameConfig config, AudioService audio, FloatingTextSystem floatingText,
+            EnemySettings shared)
         {
             this.timeline = timeline;
             this.enemies = enemies;
@@ -59,6 +61,7 @@ namespace Survivor
             this.config = config;
             this.audio = audio;
             this.floatingText = floatingText;
+            this.shared = shared;
             foreach (var e in timeline.Events) states.Add(new State { NextTime = e.Time });
         }
 
@@ -105,7 +108,7 @@ namespace Survivor
         bool ShowsUI(TimelineEvent e) => timeline.ShowWarnings && e.ShowWarningUI;
 
         static bool HasDirection(TimelineEvent e) =>
-            e.Pattern == TimelinePattern.Wall || e.Pattern == TimelinePattern.Cluster;
+            e.Pattern == TimelinePattern.Wall || e.Pattern == TimelinePattern.Cluster || e.Pattern == TimelinePattern.Swarm;
 
         void Warn(TimelineEvent e, State s)
         {
@@ -113,6 +116,15 @@ namespace Survivor
             s.Side = PickSide(e.Side);
             if (ShowsUI(e) && !string.IsNullOrEmpty(e.Announce)) floatingText.Show(Loc.Text(e.Announce), e.AnnounceColor);
             if (e.WarningSound && e.WarningTime > 0f) audio.PlayAtPitch(Sfx.BossSpawn, 1.6f, 0.45f, 0.1f);
+        }
+
+        // Direction from the hero toward a corner of the screen (sx, sy = -1 / 1). The screen is tall, so this is
+        // steeper than 45 degrees: they really come out of the corner.
+        static Vector2 Corner(float sx, float sy)
+        {
+            var cam = Camera.main;
+            var aspect = cam != null ? cam.aspect : 9f / 16f;
+            return new Vector2(sx * aspect, sy).normalized;
         }
 
         static Vector2 PickSide(TimelineSide side)
@@ -125,6 +137,12 @@ namespace Survivor
                 case TimelineSide.Right: return Vector2.right;
                 case TimelineSide.LeftOrRight: return Random.value < 0.5f ? Vector2.left : Vector2.right;
                 case TimelineSide.TopOrBottom: return Random.value < 0.5f ? Vector2.up : Vector2.down;
+                case TimelineSide.TopLeft: return Corner(-1f, 1f);
+                case TimelineSide.TopRight: return Corner(1f, 1f);
+                case TimelineSide.BottomLeft: return Corner(-1f, -1f);
+                case TimelineSide.BottomRight: return Corner(1f, -1f);
+                case TimelineSide.AnyCorner:
+                    return Corner(Random.value < 0.5f ? -1f : 1f, Random.value < 0.5f ? -1f : 1f);
                 default:
                     var a = Random.Range(0f, Mathf.PI * 2f);
                     return new Vector2(Mathf.Cos(a), Mathf.Sin(a));
@@ -133,16 +151,7 @@ namespace Survivor
 
         int ResolveType(TimelineEnemy enemy)
         {
-            if (enemy == TimelineEnemy.Auto)
-            {
-                var result = 0;
-                for (var i = 0; i < config.Enemies.Length; i++)
-                {
-                    var d = config.Enemies[i];
-                    if (d.UnlockTime <= stats.Elapsed && !d.IsBoss && !d.IsRanged) result = i;
-                }
-                return result;
-            }
+            if (enemy == TimelineEnemy.Auto) return timeline.NewestMelee(stats.Elapsed, config); // newest melee type of the current phase
             var type = Mathf.Clamp((int)enemy, 0, config.Enemies.Length - 1);
             return config.Enemies[type].IsBoss ? 0 : type;
         }
@@ -193,6 +202,19 @@ namespace Survivor
                     stream.Life = (dist * 2f + spread * 2f + 2f) / e.MarchSpeed;
                     break;
                 }
+                case TimelinePattern.Swarm:
+                {
+                    // Like the automatic swarm: a flock from Side straight across the hero and out the other side.
+                    // Shape and speed: EnemySettings "Đàn quái bay ngang".
+                    var aim = along * (Random.Range(-1f, 1f) * shared.SwarmAimOffset);
+                    var startDistance = ring + 1f;
+                    for (var k = 0; k < e.Count; k++)
+                        stream.Offsets.Add(aim + side * (startDistance + Random.Range(0f, shared.SwarmDepth))
+                                           + along * (Random.Range(-0.5f, 0.5f) * shared.SwarmWidth));
+                    stream.Life = (startDistance * 2f + shared.SwarmDepth + 2f) / Mathf.Max(0.5f, shared.SwarmSpeed);
+                    stream.Velocity = -side * shared.SwarmSpeed;
+                    break;
+                }
                 default: // Scatter
                     for (var k = 0; k < e.Count; k++)
                     {
@@ -202,7 +224,7 @@ namespace Survivor
                     break;
             }
 
-            stream.Velocity = -side * e.MarchSpeed;
+            if (e.Pattern != TimelinePattern.Swarm) stream.Velocity = -side * e.MarchSpeed;
             stream.Interval = e.SpawnOverSeconds > 0f ? e.SpawnOverSeconds / Mathf.Max(1, stream.Offsets.Count) : 0f;
             if (stream.Interval <= 0f)
                 while (stream.Next < stream.Offsets.Count) SpawnNext(stream);
@@ -230,8 +252,9 @@ namespace Survivor
         {
             var e = s.Event;
             var pos = player.Position + s.Offsets[s.Next++];
-            var marches = e.March && (e.Pattern == TimelinePattern.Wall || e.Pattern == TimelinePattern.Cluster);
-            if (e.Elite) enemies.SpawnElite(s.Type, pos, s.Hp);
+            var marches = e.Pattern == TimelinePattern.Swarm ||
+                          e.March && (e.Pattern == TimelinePattern.Wall || e.Pattern == TimelinePattern.Cluster);
+            if (e.Elite && !marches) enemies.SpawnElite(s.Type, pos, s.Hp);
             else if (marches) enemies.SpawnFlyer(s.Type, pos, s.Hp, s.Velocity * Random.Range(0.97f, 1.03f), s.Life);
             else enemies.Spawn(s.Type, pos, s.Hp);
         }

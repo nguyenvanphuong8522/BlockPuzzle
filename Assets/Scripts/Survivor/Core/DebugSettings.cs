@@ -12,6 +12,7 @@ namespace Survivor
         const string PickupRangeKey = "debug.pickupRange";
         const string CompanionRangeKey = "debug.companionRange";
         const string AttackAreaKey = "debug.attackArea";
+        const string EnemyRadiusKey = "debug.enemyRadius";
 
         bool godMode = PlayerPrefs.GetInt(GodModeKey, 0) == 1;
         bool showStats = PlayerPrefs.GetInt(StatsKey, 1) == 1;
@@ -19,6 +20,7 @@ namespace Survivor
         bool showPickupRange = PlayerPrefs.GetInt(PickupRangeKey, 0) == 1;
         bool showCompanionRange = PlayerPrefs.GetInt(CompanionRangeKey, 0) == 1;
         bool showAttackArea = PlayerPrefs.GetInt(AttackAreaKey, 0) == 1;
+        bool showEnemyRadius = PlayerPrefs.GetInt(EnemyRadiusKey, 0) == 1;
 
         public bool ToolsAvailable => Application.isEditor || Debug.isDebugBuild;
 
@@ -60,6 +62,13 @@ namespace Survivor
         {
             get => showAttackArea;
             set => Save(AttackAreaKey, showAttackArea = value);
+        }
+
+        // Draws every enemy's body radius (its <Id>_Stats Radius) as a ring.
+        public bool ShowEnemyRadius
+        {
+            get => showEnemyRadius;
+            set => Save(EnemyRadiusKey, showEnemyRadius = value);
         }
 
         public float GameSpeed { get; set; } = 1f;

@@ -15,8 +15,12 @@ namespace Survivor
         [Min(0f)] public float Speed = 1.5f;
         [Tooltip("Damage when it touches the hero.")]
         [Min(0f)] public float Damage = 5f;
-        [Tooltip("Body size (hit radius, world units). The art is drawn to match.")]
+        [Tooltip("Body size for collisions (world units): hits, touching the hero, keeping apart. Does not change the art " +
+                 "when Sprite Height is set (debug \"Hiện bán kính quái\" shows it).")]
         [Min(0.05f)] public float Radius = 0.35f;
+        [Tooltip("Drawn height of its art (world units), independent of Radius. 0 = from Radius (Radius x 2 x Sprite " +
+                 "Scale in SpriteCatalog). Elites are drawn Elite Size Multiplier times bigger. Applies live.")]
+        [Min(0f)] public float SpriteHeight;
 
         [Header("Khi là tinh anh (hệ số so với con thường)")]
         [Min(0.1f)] public float EliteHpMultiplier = 15f;

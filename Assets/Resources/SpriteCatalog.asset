@@ -72,6 +72,34 @@ MonoBehaviour:
     - {fileID: 21300000, guid: dc4fa413fc62db24f995c65d87afa57e, type: 3}
     - {fileID: 21300000, guid: f305a81f0954fdf40839cb7d1065eeb6, type: 3}
     Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: 9dccfd18d71460649957229b7722fb65, type: 3}
+    - {fileID: 21300000, guid: 40eeff2af281baf47839756cc508a271, type: 3}
+    Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: e62a8c862682c54409c2d4ec48bf5738, type: 3}
+    - {fileID: 21300000, guid: 78f37368bb32da040aca249639fe7b94, type: 3}
+    Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: 05123eca4cc2c6a4496e72071d0e8a89, type: 3}
+    - {fileID: 21300000, guid: 69b1abe21b88cc544a181a8bca7e0fbd, type: 3}
+    Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: e0480fbe5158a974096d9d7f5bcfb3df, type: 3}
+    - {fileID: 21300000, guid: f646cfcea748ba841b6af939d6fce02c, type: 3}
+    Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: 7110752dd6a28734285fb4533164ee1f, type: 3}
+    - {fileID: 21300000, guid: 31d2f02fc9cbf6b4a9d5ec544e9813e3, type: 3}
+    Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: f131839e97386b94895ad0ce52a01522, type: 3}
+    - {fileID: 21300000, guid: 783c534fe753ff9439b6b75dd720dce6, type: 3}
+    Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: d571e2d7ac717f840986a127a9e337cc, type: 3}
+    - {fileID: 21300000, guid: b6581c0ee36e4a44fbdec26e59d42f51, type: 3}
+    Fps: 5
   Gun: {fileID: 21300000, guid: f3e8bf44a9b0d9641b8b9191b69f9a2f, type: 3}
   MuzzleFlash:
     Frames:
@@ -167,6 +195,76 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 497704939b0ee084a8cadfdc2503d022, type: 3}
     Fps: 4
   FireBottle: {fileID: 21300000, guid: bbc3cdbbb38a2c1458a2487d155ab7c3, type: 3}
+  Archer:
+    Frames:
+    - {fileID: 21300000, guid: e9f84d29d1fa783478e63dea8aad005e, type: 3}
+    - {fileID: 21300000, guid: 1714d30ac785feb4a8b8a656058d2d0b, type: 3}
+    - {fileID: 21300000, guid: 441f17e5bd7a7a149bf5c8fbd6f027b0, type: 3}
+    - {fileID: 21300000, guid: 8450ec5a68f84244083e52b552be0474, type: 3}
+    - {fileID: 21300000, guid: 477235945d7ff18448c7662e8d079d0f, type: 3}
+    - {fileID: 21300000, guid: f2f7378ede57be34ead284f1db894cbb, type: 3}
+    Fps: 6
+  LightningOrb:
+    Frames:
+    - {fileID: 21300000, guid: c9c211f9abe098a42bbd31d10ec49cb0, type: 3}
+    - {fileID: 21300000, guid: aa8ee17a2ebe3944691d57dfd2214752, type: 3}
+    - {fileID: 21300000, guid: 56f814cfd9d363e41a41ef520875ea8c, type: 3}
+    - {fileID: 21300000, guid: e753e9fb54de6e646a08c9be8fd32976, type: 3}
+    - {fileID: 21300000, guid: b1b30b930220bfa408d22930fbb4281f, type: 3}
+    Fps: 8
+  LaserSoldier:
+    Frames:
+    - {fileID: 21300000, guid: d48c7ad2fc74c5b43b6e25db87924bb9, type: 3}
+    - {fileID: 21300000, guid: 2752d739da3a71c4d9ec4f380371e08a, type: 3}
+    - {fileID: 21300000, guid: 0ee32c55ce2c2c24d81d0737631e3362, type: 3}
+    - {fileID: 21300000, guid: 17455282da0e0c44a97703aa7344f35a, type: 3}
+    - {fileID: 21300000, guid: eb1b4ef1e72e2164cb38b97b967253f8, type: 3}
+    Fps: 6
+  LaserRifle: {fileID: 21300000, guid: 2a805699a3805c842961902ffa45a0d2, type: 3}
+  RedMech:
+    Frames:
+    - {fileID: 21300000, guid: ee23ba77e02571b4cbf56ad51d19055e, type: 3}
+    - {fileID: 21300000, guid: ca6609c8f5ac2b94d819e76af1d37591, type: 3}
+    - {fileID: 21300000, guid: f9a1d292157738f4dac1f32949f96dfb, type: 3}
+    - {fileID: 21300000, guid: 31da58ecc88a8d946a5c6dc486c86377, type: 3}
+    - {fileID: 21300000, guid: 8f79c1edd91c0a646a3b5c82f4996fd8, type: 3}
+    Fps: 8
+  FrogArcher:
+    Frames:
+    - {fileID: 21300000, guid: 914f024b052db734883404f5e6d25470, type: 3}
+    - {fileID: 21300000, guid: 10cef66e1d66977408237a97a2f4b353, type: 3}
+    - {fileID: 21300000, guid: 6780c3d8ec02fc14bbb0a8baeb84d9c8, type: 3}
+    - {fileID: 21300000, guid: 397618586519529448a8f15485fe41ff, type: 3}
+    - {fileID: 21300000, guid: 5a6b2f9195edcff45b60ccb65eb8bb36, type: 3}
+    - {fileID: 21300000, guid: bcee2e75149db0647bc69438b5f92ba5, type: 3}
+    - {fileID: 21300000, guid: e7e79d064f844a0479c376425e3c9c06, type: 3}
+    Fps: 6
+  Rocketeer:
+    Frames:
+    - {fileID: 21300000, guid: 353b1ffb9239fc34dab2e6279d68808e, type: 3}
+    - {fileID: 21300000, guid: 68dd534fb07dc9549aa9a558af1b97e1, type: 3}
+    - {fileID: 21300000, guid: 433aa06448758e84eb3f2703e99d6fda, type: 3}
+    - {fileID: 21300000, guid: 7ad4f6374223b0a47979dea0b31c06d7, type: 3}
+    - {fileID: 21300000, guid: 38c2574d9f3f5654394524d6894a8888, type: 3}
+    - {fileID: 21300000, guid: 02f16881578a37a4291a64260a49fb01, type: 3}
+    Fps: 5
+  Rocket: {fileID: 21300000, guid: fb091c7713abee44d88fa9f46a12f837, type: 3}
+  Boom:
+    Frames:
+    - {fileID: 21300000, guid: 7747427a0e2c82b4996f20a30c5cbd0a, type: 3}
+    - {fileID: 21300000, guid: 2a3ef1bf811ab994e924befc910e6c04, type: 3}
+    - {fileID: 21300000, guid: ace3efcf2e142de4e841fcba0bac81fc, type: 3}
+    - {fileID: 21300000, guid: a76aa9b822585534ca16cdc8ee9247e3, type: 3}
+    Fps: 10
+  Buddha:
+    Frames:
+    - {fileID: 21300000, guid: fcb879da4b8e800498279e9c5d5c990e, type: 3}
+    - {fileID: 21300000, guid: 358cf5c1f7d840b4d88b10fb9fa9ab01, type: 3}
+    - {fileID: 21300000, guid: b089b74a6ff43744dad887b03851cee2, type: 3}
+    - {fileID: 21300000, guid: 0e6bc29f6f8af9945bbac635209830d1, type: 3}
+    Fps: 3
+  BuddhaPalm: {fileID: 21300000, guid: a8b59abcbd3069e4484dd0114196c9ed, type: 3}
+  Arrow: {fileID: 21300000, guid: 4c28864b12d3dd04888e5cfc95444d03, type: 3}
   Fire:
     Frames:
     - {fileID: 21300000, guid: 503ecd822528d8e4abb654a8b27fbc6e, type: 3}
