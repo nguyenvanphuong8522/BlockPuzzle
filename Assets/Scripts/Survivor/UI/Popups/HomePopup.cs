@@ -19,6 +19,14 @@ namespace Survivor
         [SerializeField] TextMeshProUGUI energyText;
         [SerializeField] TextMeshProUGUI energyTimer;
         [SerializeField] TapButton settingsButton;
+        [Tooltip("The + on the energy pill: buy an energy pack with gems.")]
+        [SerializeField] TapButton buyEnergyButton;
+
+        [Header("Gem")]
+        [SerializeField] TextMeshProUGUI gemText;
+
+        [Header("Vàng")]
+        [SerializeField] TextMeshProUGUI goldText;
 
         [Header("Chương")]
         [SerializeField] Image card;
@@ -41,7 +49,38 @@ namespace Survivor
         [SerializeField] Color playDisabledColor = new Color(0.45f, 0.45f, 0.5f);
         [SerializeField] float messageTime = 2f;
 
+        [Header("Phần thưởng chương")]
+        [Tooltip("Chest above Play: opens the chapter rewards.")]
+        [SerializeField] TapButton rewardButton;
+        [Tooltip("Red dot on the chest: a reward can be claimed.")]
+        [SerializeField] GameObject rewardDot;
+
+        [Header("Tuần tra")]
+        [Tooltip("Opens the patrol income (AFK) popup.")]
+        [SerializeField] TapButton patrolButton;
+        [Tooltip("Red dot on the patrol button: income can be claimed.")]
+        [SerializeField] GameObject patrolDot;
+
+        [Header("Người chơi")]
+        [Tooltip("Player name at the top left; tapping it opens the rename popup.")]
+        [SerializeField] TextMeshProUGUI nameText;
+        [SerializeField] TapButton nameButton;
+        [SerializeField] TextMeshProUGUI levelText;
+        [Tooltip("EXP bar fill (Image type Filled, horizontal).")]
+        [SerializeField] Image expFill;
+        [SerializeField] TextMeshProUGUI expText;
+
+        [Header("Thanh tab")]
+        [Tooltip("Bottom tabs (shop, gear, chapter, locked ones). A locked tab shows the 'coming soon' message.")]
+        [SerializeField] HomeTabBar tabBar;
+
+        PlayerProfileService profile;
+        PatrolService patrol;
         EnergyService energy;
+        ChapterRewardService rewards;
+        GemService gems;
+        GoldService gold;
+        HomeSettings settings;
         ChapterService chapters;
         AudioService audio;
         HomeData data;
@@ -49,27 +88,94 @@ namespace Survivor
         float refreshTimer, messageTimer;
 
         [Inject]
-        public void Construct(EnergyService energyService, ChapterService chapterService, AudioService audioService)
+        public void Construct(EnergyService energyService, GemService gemService, HomeSettings homeSettings,
+            ChapterService chapterService, AudioService audioService, ChapterRewardService rewardService,
+            GoldService goldService)
         {
             energy = energyService;
+            rewards = rewardService;
+            gems = gemService;
+            gold = goldService;
+            settings = homeSettings;
             chapters = chapterService;
             audio = audioService;
-            settingsButton.OnPressed = () =>
-            {
-                audio.Play(Sfx.Click, 1f, 0f, 0f);
-                Controller.Show<SettingsPopup>();
-            };
+            // Buttons play their own click (TapButton > Sound); only the swipe needs one from here.
+            settingsButton.OnPressed = () => Controller.Show<SettingsPopup>();
             previousButton.OnPressed = () => Step(-1);
             nextButton.OnPressed = () => Step(1);
-            if (swipe != null) swipe.Swiped = Step;
+            if (swipe != null)
+                swipe.Swiped = direction =>
+                {
+                    if (Step(direction)) audio.Play(Sfx.Click, 0.6f, 0f, 0f);
+                };
             playButton.OnPressed = Play;
+            if (buyEnergyButton != null) buyEnergyButton.OnPressed = () => AskBuyEnergy(false);
+            if (rewardButton != null) rewardButton.OnPressed = OpenRewards;
+            gems.Changed += RefreshEnergy;
+            gold.Changed += RefreshEnergy;
+            rewards.Changed += RefreshRewardDot;
             Loc.Changed += Refresh;
+        }
+
+        // Patrol income (second inject method: keeps Construct as it is).
+        [Inject]
+        public void ConstructPatrol(PatrolService patrolService)
+        {
+            patrol = patrolService;
+            if (patrolButton != null) patrolButton.OnPressed = () => Controller.Show<PatrolPopup>();
+            patrol.Changed += RefreshPatrolDot;
+        }
+
+        // Player name / level / EXP (third inject method: keeps Construct as it is).
+        [Inject]
+        public void ConstructProfile(PlayerProfileService profileService)
+        {
+            profile = profileService;
+            if (nameButton != null) nameButton.OnPressed = () => Controller.Show<RenamePopup>();
+            profile.Changed += RefreshProfile;
+            Loc.Changed += RefreshProfile;
+        }
+
+        void RefreshProfile()
+        {
+            if (profile == null) return;
+            if (nameText != null) nameText.text = profile.DisplayName;
+            if (levelText != null) levelText.text = profile.Level.ToString();
+            if (expFill != null) expFill.fillAmount = profile.Progress;
+            if (expText != null)
+                expText.text = profile.IsMaxLevel ? Loc.Get("profile.max_level") : $"{profile.Exp}/{profile.ExpToNext}";
+        }
+
+        void OnLockedTab() => ShowMessage(Loc.Get("tab.locked"));
+
+        void RefreshPatrolDot()
+        {
+            if (patrolDot != null && patrol != null) patrolDot.SetActive(patrol.CanClaim);
         }
 
         protected override void OnDestroy()
         {
             base.OnDestroy();
+            if (patrol != null) patrol.Changed -= RefreshPatrolDot;
+            if (profile != null) profile.Changed -= RefreshProfile;
+            Loc.Changed -= RefreshProfile;
             Loc.Changed -= Refresh;
+            if (gems != null) gems.Changed -= RefreshEnergy;
+            if (gold != null) gold.Changed -= RefreshEnergy;
+            if (rewards != null) rewards.Changed -= RefreshRewardDot;
+        }
+
+        // Opens on the card's chapter when it has something to claim, else on the first chapter that has.
+        void OpenRewards()
+        {
+            var first = rewards.FirstClaimableChapter();
+            var chapter = rewards.CanClaimAny(index) || first < 0 ? index : first;
+            Controller.Show<ChapterRewardPopup>(new ChapterRewardData { Chapter = chapter });
+        }
+
+        void RefreshRewardDot()
+        {
+            if (rewardDot != null) rewardDot.SetActive(rewards.AnyClaimable);
         }
 
         protected override void OnShow(object d)
@@ -78,6 +184,15 @@ namespace Survivor
             index = chapters.SelectedIndex;
             message.text = "";
             Refresh();
+            RefreshRewardDot();
+            patrol?.Reload();
+            RefreshPatrolDot();
+            RefreshProfile();
+            if (tabBar != null)
+            {
+                tabBar.LockedTapped -= OnLockedTab;
+                tabBar.LockedTapped += OnLockedTab;
+            }
         }
 
         void Update()
@@ -88,6 +203,7 @@ namespace Survivor
             {
                 refreshTimer = 0.25f;
                 RefreshEnergy();
+                RefreshPatrolDot();
             }
             if (messageTimer > 0f)
             {
@@ -98,13 +214,14 @@ namespace Survivor
             }
         }
 
-        void Step(int direction)
+        // False = already at the first / last chapter.
+        bool Step(int direction)
         {
             var next = Mathf.Clamp(index + direction, 0, Mathf.Max(0, chapters.Count - 1));
-            if (next == index) return;
+            if (next == index) return false;
             index = next;
-            audio.Play(Sfx.Click, 0.6f, 0f, 0f);
             Refresh();
+            return true;
         }
 
         void Play()
@@ -116,12 +233,38 @@ namespace Survivor
             }
             if (!energy.TryConsume(chapters.CostOf(index)))
             {
-                ShowMessage(Loc.Get("home.no_energy"));
+                AskBuyEnergy(true);
                 return;
             }
-            audio.Play(Sfx.Click, 1f, 0f, 0f);
             chapters.Select(index);
             data?.OnPlay?.Invoke();
+        }
+
+        // Energy pack for gems, after a Yes / No question. outOfEnergy = asked because Play had too little energy.
+        void AskBuyEnergy(bool outOfEnergy)
+        {
+            var price = settings.EnergyPackGems;
+            var amount = settings.EnergyPackAmount;
+            if (!gems.CanPay(price))
+            {
+                ShowMessage(outOfEnergy ? Loc.Get("home.no_energy") + " - " + Loc.Get("home.no_gems") : Loc.Get("home.no_gems"));
+                return;
+            }
+            var question = Loc.Format("home.buy_energy", amount, price);
+            Controller.Show<ConfirmPopup>(new ConfirmData
+            {
+                Message = outOfEnergy ? Loc.Get("home.no_energy") + "\n" + question : question,
+                OnYes = () =>
+                {
+                    if (!gems.TryBuyEnergy(energy))
+                    {
+                        ShowMessage(Loc.Get("home.no_gems"));
+                        return;
+                    }
+                    ShowMessage(Loc.Format("home.bought_energy", amount));
+                    RefreshEnergy();
+                }
+            });
         }
 
         void ShowMessage(string text)
@@ -159,6 +302,8 @@ namespace Survivor
         {
             var now = energy.Current;
             energyText.text = $"{now}/{energy.Max}";
+            if (gemText != null) gemText.text = gems.Current.ToString();
+            if (goldText != null) goldText.text = gold.Current.ToString();
             energyTimer.text = now >= energy.Max ? Loc.Get("home.energy_full") : Loc.Format("home.energy_next", Clock(energy.SecondsToNext));
             var canPlay = chapters.IsUnlocked(index) && now >= chapters.CostOf(index);
             playBackground.color = canPlay ? playColor : playDisabledColor;

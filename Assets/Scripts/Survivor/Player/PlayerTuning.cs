@@ -158,6 +158,13 @@ namespace Survivor
             return Mathf.Max(1, table[table.Length - 1] + (level - table.Length) * XpGrowthAfterTable);
         }
 
+        [Header("Hero chết")]
+        [Tooltip("Length of the death animation (seconds): a hop and white flash, the hero falls over, blinks and fades out. " +
+                 "Joystick / keys stop moving the hero from the moment of death.")]
+        [Min(0.1f)] public float DeathDuration = 1.2f;
+        [Tooltip("Wait after the death animation before the Game Over popup shows (seconds).")]
+        [Min(0f)] public float GameOverDelay = 0.6f;
+
         [Header("Dấu hiệu hero")]
         [Tooltip("Size of the blue triangle over the hero's head (world units).")]
         [Min(0f)] public float MarkerSize = 0.3f;

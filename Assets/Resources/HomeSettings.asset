@@ -16,6 +16,13 @@ MonoBehaviour:
   PlayCost: 5
   RegenSeconds: 720
   StartEnergy: 60
+  StartGold: 0
+  StartGems: 100
+  EnergyPackGems: 50
+  EnergyPackAmount: 60
+  PatrolMaxHours: 24
+  PatrolMinClaimMinutes: 10
+  PatrolByClearedChapter: 0
   GameScene:
     m_AssetGUID: f1c939033b0c4217978984d84595a5aa
     m_SubObjectName: 

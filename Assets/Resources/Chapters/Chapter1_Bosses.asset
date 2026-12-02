@@ -10,12 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c0511ab5a5e67434a861fad52164d2e5, type: 3}
-  m_Name: BossSchedule
+  m_Name: Chapter1_Bosses
   m_EditorClassIdentifier: Survivor::Survivor.BossSchedule
   Bosses:
-  - Time: 180
+  - Time: 300
     BossId: VuaCua
-  - Time: 360
-    BossId: CaMapBua
   - Time: 600
     BossId: TomTit

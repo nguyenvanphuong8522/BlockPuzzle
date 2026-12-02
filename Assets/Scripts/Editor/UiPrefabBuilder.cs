@@ -144,10 +144,17 @@ public static class UiPrefabBuilder
         return image;
     }
 
+    // The UI font. It is outside Resources and TMP Settings has no default font (so it is packed only once, in the
+    // Addressables bundles): new texts get it set here.
+    internal const string UiFontPath = "Assets/TextMesh Pro/Fonts & Materials/LiberationSans SDF.asset";
+
     internal static TextMeshProUGUI Txt(Transform parent, string name, string text, float size, Color? color = null)
     {
         var rt = Rect(parent, name);
+        rt.gameObject.SetActive(false); // TMP would look for a default font (and warn) on an active object
         var tmp = rt.gameObject.AddComponent<TextMeshProUGUI>();
+        tmp.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiFontPath);
+        rt.gameObject.SetActive(true);
         tmp.text = text;
         tmp.fontSize = size;
         tmp.color = color ?? Color.white;
@@ -396,6 +403,7 @@ public static class UiPrefabBuilder
         Wire(popup, "title", title);
         Wire(popup, "stats", stats);
         Wire(popup, "restartButton", restart);
+        HomeUiBuilder.AddResultRewards(popup, group); // end-of-run rewards (gold...)
         return root;
     }
 

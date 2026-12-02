@@ -19,6 +19,57 @@ MonoBehaviour:
   Bosses: {fileID: 11400000, guid: 91104375f5492a446af3b4316abb3f75, type: 2}
   Timeline: {fileID: 11400000, guid: 657ab2b421f843445917b5792eba26fe, type: 2}
   EnergyCost: 0
+  Milestones:
+  - Goal: 0
+    Minutes: 3
+    Rewards:
+    - Kind: 0
+      Amount: 20
+  - Goal: 0
+    Minutes: 6
+    Rewards:
+    - Kind: 0
+      Amount: 30
+    - Kind: 1
+      Amount: 10
+  - Goal: 1
+    Minutes: 3
+    Rewards:
+    - Kind: 0
+      Amount: 50
+  RunRewards:
+  - Minutes: 0
+    Rewards:
+    - Kind: 2
+      Amount: 10
+  - Minutes: 2
+    Rewards:
+    - Kind: 2
+      Amount: 20
+  - Minutes: 4
+    Rewards:
+    - Kind: 2
+      Amount: 30
+  - Minutes: 6
+    Rewards:
+    - Kind: 2
+      Amount: 40
+  - Minutes: 8
+    Rewards:
+    - Kind: 2
+      Amount: 50
+    - Kind: 0
+      Amount: 5
+  WinRewards:
+  - Kind: 2
+    Amount: 150
+  - Kind: 0
+    Amount: 20
+  PatrolRates:
+  - Kind: 2
+    Amount: 120
+  - Kind: 0
+    Amount: 1
   EnemyHpScale: 1.6
   DamageTakenScale: 1.3
   SpawnRateScale: 1.15

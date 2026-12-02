@@ -16,9 +16,65 @@ MonoBehaviour:
   Preview: {fileID: 21300000, guid: d025e2ab289583843b3e41b83c758e5b, type: 3}
   CardColor: {r: 0.16, g: 0.4, b: 0.55, a: 1}
   SurviveSeconds: 600
-  Bosses: {fileID: 0}
+  Bosses: {fileID: 11400000, guid: 4b686f65826433144aafc9a230671549, type: 2}
   Timeline: {fileID: 11400000, guid: 0d07320445c744442a67418fdcacb77a, type: 2}
   EnergyCost: 0
+  Milestones:
+  - Goal: 0
+    Minutes: 3
+    Rewards:
+    - Kind: 0
+      Amount: 20
+  - Goal: 0
+    Minutes: 6
+    Rewards:
+    - Kind: 0
+      Amount: 30
+    - Kind: 1
+      Amount: 10
+  - Goal: 1
+    Minutes: 3
+    Rewards:
+    - Kind: 0
+      Amount: 50
+  RunRewards:
+  - Minutes: 0
+    Rewards:
+    - Kind: 2
+      Amount: 10
+  - Minutes: 2
+    Rewards:
+    - Kind: 2
+      Amount: 20
+  - Minutes: 4
+    Rewards:
+    - Kind: 2
+      Amount: 30
+  - Minutes: 6
+    Rewards:
+    - Kind: 2
+      Amount: 40
+  - Minutes: 8
+    Rewards:
+    - Kind: 2
+      Amount: 50
+    - Kind: 0
+      Amount: 5
+  WinRewards:
+  - Kind: 2
+    Amount: 150
+  - Kind: 0
+    Amount: 20
+  PatrolRates:
+  - Kind: 2
+    Amount: 60
   EnemyHpScale: 1
   DamageTakenScale: 1
   SpawnRateScale: 1
+  GroundTile: {fileID: 0}
+  GroundTileSize: 6
+  OwnGroundLook: 0
+  GroundTint: {r: 1, g: 1, b: 1, a: 1}
+  GroundSaturation: 1
+  Decorations: []
+  DecorationDensity: 0.3

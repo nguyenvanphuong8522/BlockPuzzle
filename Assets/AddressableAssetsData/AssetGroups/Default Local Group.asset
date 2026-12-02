@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 4635c1817763eb84ea5be71fa0b9e209
+    m_Address: UI/ChapterRewardPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 5c1eb28033441b642b64a403e24d50ff
     m_Address: UI/ResultPopup
     m_ReadOnly: 0
@@ -45,8 +51,20 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 77d7bd6ccb7d96443aa9bcb6e535593c
+    m_Address: UI/PatrolPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 8ac26377becbb8942991ae97caf125b5
     m_Address: UI/LevelUpPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: d53e3e649c62fd44ca25ff8d06badfec
+    m_Address: UI/RenamePopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

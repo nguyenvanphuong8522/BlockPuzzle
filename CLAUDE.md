@@ -63,6 +63,13 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
 - **Builds:** the `Build/...` menus in `Assets/Scripts/Editor/BuildScript.cs`.
   - Android (CI): `-executeMethod BuildScript.BuildAndroid`, used by `codemagic.yaml` on every push to master.
   - Windows and WebGL.
+  - Before building Addressables, builds run `AddressablesDupeReport.FixBundleDuplicates` (menu "Survivor/Addressables/Fix
+    Duplicates"): art shared by the popups and the Main scene goes to the "Shared Assets" group, so it is packed once.
+    "Survivor/Addressables/Duplicate Report" writes `Logs/AddressablesDupeReport.txt`.
+  - Pictures the UI prefabs use directly live in `Assets/Art/UI`, packed in their own `UiSprites` atlas (ArtGen `PU()`),
+    outside the `GameSprites` atlas so a
+    prefab never pulls the whole game atlas into a bundle (the game atlas is only in the build once, via Resources).
+    `SpriteCatalog` uses its own copies in `Art/Sprites` (ui_arrow, ui_star, ui_icon_ring), never the UI atlas.
 - **WebGL:**
   - Test locally: `powershell -ExecutionPolicy Bypass -File Tools/serve-webgl.ps1`, then http://localhost:8080
     (also the `webgl` entry in `.claude/launch.json`).

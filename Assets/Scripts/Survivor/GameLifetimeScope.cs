@@ -10,6 +10,11 @@ namespace Survivor
     {
         [Tooltip("HUD prefab (Assets/Prefabs/UI/Hud.prefab). Filled by Survivor > Build UI Prefabs.")]
         [SerializeField] HudView hudPrefab;
+        [Tooltip("Font for texts made from code (floating texts, debug panel). Kept here, not in TMP Settings / " +
+                 "Resources, so it is packed only once (in the Addressables bundles).")]
+        [SerializeField] TMPro.TMP_FontAsset uiFont;
+        [Tooltip("Outline material (OUTLINE_ON) for the floating texts over the hero, made for the font above.")]
+        [SerializeField] Material floatingTextMaterial;
 
         protected override void Configure(IContainerBuilder builder)
         {
@@ -18,6 +23,7 @@ namespace Survivor
 
             builder.Register<GameConfig>(Lifetime.Singleton);
             builder.Register<DebugSettings>(Lifetime.Singleton);
+            builder.RegisterInstance(new UiFont(uiFont, floatingTextMaterial));
             builder.RegisterInstance(SpriteCatalog.LoadOrEmpty());
             builder.RegisterInstance(AudioCatalog.LoadOrEmpty());
             builder.RegisterInstance(GemPickupSettings.LoadOrDefault());
@@ -34,6 +40,12 @@ namespace Survivor
             builder.RegisterInstance(chapterService);
             builder.RegisterInstance(SpawnTimeline.For(chapterService.Current)); // the played chapter's enemy timeline
             builder.Register<EnergyService>(Lifetime.Singleton);  // energy for runs
+            builder.Register<GemService>(Lifetime.Singleton);     // gems (debug panel)
+            builder.Register<GoldService>(Lifetime.Singleton);
+            builder.Register<PlayerProfileService>(Lifetime.Singleton);
+            builder.Register<RewardService>(Lifetime.Singleton);
+            builder.Register<ChapterRewardService>(Lifetime.Singleton); // chapter rewards (debug panel)
+            builder.Register<PatrolService>(Lifetime.Singleton); // patrol income (debug panel)
             builder.Register<AudioService>(Lifetime.Singleton);
             builder.Register<InputService>(Lifetime.Singleton);
             builder.Register<HapticsService>(Lifetime.Singleton);

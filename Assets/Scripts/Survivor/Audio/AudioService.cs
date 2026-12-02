@@ -69,7 +69,12 @@ namespace Survivor
             music.playOnAwake = false;
 
             subscription = killed.Subscribe(e => Play(e.IsBoss ? Sfx.BossDie : Sfx.EnemyDie, 1f, 0.15f, 0.05f));
+            Current = this;
         }
+
+        // The newest scene's AudioService (Home or the run), for objects not built by the container (TapButton in
+        // UI prefabs). Null when none is alive.
+        public static AudioService Current { get; private set; }
 
         // Used when AudioCatalog leaves Max Voices at 0. Sounds that repeat a lot get few voices.
         public static int DefaultMaxVoices(Sfx id) => id switch
@@ -193,6 +198,7 @@ namespace Survivor
 
         public void Dispose()
         {
+            if (Current == this) Current = null;
             subscription.Dispose();
             if (root != null) UnityEngine.Object.Destroy(root);
         }

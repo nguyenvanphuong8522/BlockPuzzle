@@ -823,6 +823,7 @@ GameObject:
   - component: {fileID: 52248420595486206}
   - component: {fileID: 2509431158800329377}
   - component: {fileID: 2602980310486669581}
+  - component: {fileID: 5422097931096579181}
   m_Layer: 0
   m_Name: Percent
   m_TagString: Untagged
@@ -949,6 +950,18 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &5422097931096579181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1160508858747636438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a3557899fdcebf4da123518a0662aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Survivor::Survivor.LocalizedFont
 --- !u!1 &1222402625396726568
 GameObject:
   m_ObjectHideFlags: 0
@@ -2046,6 +2059,7 @@ GameObject:
   - component: {fileID: 584545792546553906}
   - component: {fileID: 7261705109434541786}
   - component: {fileID: 5388334482007315091}
+  - component: {fileID: 8164828123049211105}
   m_Layer: 0
   m_Name: Percent
   m_TagString: Untagged
@@ -2172,6 +2186,18 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8164828123049211105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3353672122180405521}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a3557899fdcebf4da123518a0662aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Survivor::Survivor.LocalizedFont
 --- !u!1 &3382495516991877371
 GameObject:
   m_ObjectHideFlags: 0
@@ -3108,6 +3134,7 @@ GameObject:
   - component: {fileID: 1961563655740499775}
   - component: {fileID: 1655496867871554904}
   - component: {fileID: 962202759476847492}
+  - component: {fileID: 3417728449583002283}
   m_Layer: 0
   m_Name: Percent
   m_TagString: Untagged
@@ -3234,6 +3261,18 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3417728449583002283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7588268932394332198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a3557899fdcebf4da123518a0662aec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Survivor::Survivor.LocalizedFont
 --- !u!1 &7750827645574305552
 GameObject:
   m_ObjectHideFlags: 0

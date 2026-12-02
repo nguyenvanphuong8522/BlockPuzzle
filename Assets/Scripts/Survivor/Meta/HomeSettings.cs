@@ -17,6 +17,38 @@ namespace Survivor
         [Tooltip("Energy on the very first launch.")]
         [Min(0)] public int StartEnergy = 60;
 
+        [Header("Vàng")]
+        [Tooltip("Gold on the very first launch.")]
+        [Min(0)] public int StartGold = 0;
+
+        [Header("Gem")]
+        [Tooltip("Gems on the very first launch.")]
+        [Min(0)] public int StartGems = 100;
+        [Tooltip("Gems an energy pack costs (bought from the Home screen when energy runs out, or with the + button).")]
+        [Min(0)] public int EnergyPackGems = 50;
+        [Tooltip("Energy an energy pack gives (may go above Max Energy).")]
+        [Min(1)] public int EnergyPackAmount = 60;
+
+        [Header("Cấp người chơi")]
+        [Tooltip("EXP from level 1 to level 2.")]
+        [Min(1)] public int ProfileFirstLevelExp = 100;
+        [Tooltip("Each next level needs this many times the EXP of the one before (1.2 = +20% per level).")]
+        [Min(1f)] public float ProfileExpGrowth = 1.2f;
+        [Min(1)] public int ProfileMaxLevel = 99;
+        [Tooltip("EXP at the end of every run, won or lost: this x minutes played (game time).")]
+        [Min(0f)] public float ProfileExpPerMinute = 10f;
+        [Tooltip("Extra EXP when the run is won (chapter survived).")]
+        [Min(0)] public int ProfileExpWinBonus = 50;
+
+        [Header("Tuần tra (AFK)")]
+        [Tooltip("Most hours of patrol income that pile up (real time, also while the game is closed).")]
+        [Min(0.1f)] public float PatrolMaxHours = 24f;
+        [Tooltip("Minutes that must pass after a claim before the next one.")]
+        [Min(0f)] public float PatrolMinClaimMinutes = 10f;
+        [Tooltip("On = the rate comes from the highest chapter CLEARED (chapter 1 until one is cleared). " +
+                 "Off = from the highest chapter UNLOCKED. Rates per hour: ChapterData > Tuần tra.")]
+        public bool PatrolByClearedChapter;
+
         [Header("Cảnh")]
         [Tooltip("The run scene (Main.unity), an Addressable: loaded when Play is pressed. Set by Survivor > Setup Scenes.")]
         public AssetReference GameScene;

@@ -173,8 +173,8 @@ MonoBehaviour:
     HpMultiplier: 1
     Elite: 0
     SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
+    RepeatEvery: 5
+    RepeatTimes: 30
     WarningTime: 2
     ShowWarningUI: 1
     WarningSound: 1

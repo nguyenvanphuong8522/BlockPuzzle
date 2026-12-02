@@ -21,6 +21,11 @@ namespace Survivor
         readonly UpgradeService upgrades;
         readonly PickupSystem pickups;
         readonly EnergyService energy;
+        readonly GemService currency;
+        readonly GoldService gold;
+        readonly ChapterRewardService chapterRewards;
+        readonly PatrolService patrol;
+        readonly PlayerProfileService profile;
         readonly ChapterService chapters;
         readonly AudioService audio;
         readonly GemSystem gems;
@@ -70,7 +75,8 @@ namespace Survivor
         public DebugPanel(DebugSettings settings, Player player, EnemySystem enemies, EnemySpawner spawner,
             PlayerProgress progress, GameStats stats, UpgradeService upgrades, PickupSystem pickups, AudioService audio, GemSystem gems, PlayerTuning tuning, HapticsService haptics,
             EliteSystem elites, TimelineSystem timeline, BossRoster bosses,
-            EnergyService energy, ChapterService chapters)
+            EnergyService energy, ChapterService chapters, GemService currency, UiFont uiFont,
+            ChapterRewardService chapterRewards, GoldService gold, PatrolService patrol, PlayerProfileService profile)
         {
             this.settings = settings;
             this.player = player;
@@ -84,11 +90,17 @@ namespace Survivor
             this.upgrades = upgrades;
             this.pickups = pickups;
             this.energy = energy;
+            this.currency = currency;
+            this.gold = gold;
+            this.chapterRewards = chapterRewards;
+            this.patrol = patrol;
+            this.profile = profile;
             this.chapters = chapters;
             this.audio = audio;
             this.gems = gems;
             this.tuning = tuning;
             this.haptics = haptics;
+            textFont = uiFont;
         }
 
         public void Build()
@@ -153,7 +165,19 @@ namespace Survivor
 
             BeginGroup(rt, "Năng lượng / chương");
             ActionRow(rt, "Năng lượng: hồi đầy (+60)", () => energy.Add(energy.Max));
+            ActionRow(rt, "Gem: +100", () => currency.Add(100));
+            ActionRow(rt, "Gem: về 0", () => currency.Add(-currency.Current));
+            ActionRow(rt, "Vàng: +1000", () => gold.Add(1000));
+            ActionRow(rt, "Năng lượng: về 0", () => energy.Add(-energy.Current));
             ActionRow(rt, "Mở khóa mọi chương", chapters.UnlockAll);
+            ActionRow(rt, "Phần thưởng chương: nhận lại từ đầu", chapterRewards.ResetClaims);
+            ActionRow(rt, "Tuần tra: +10 phút", () => patrol.AddTime(600f));
+            ActionRow(rt, "Tuần tra: +1 giờ", () => patrol.AddTime(3600f));
+            ActionRow(rt, "Tuần tra: +24 giờ (đầy)", () => patrol.AddTime(24f * 3600f));
+            ActionRow(rt, "Tuần tra: về 0", patrol.ResetTime);
+            ActionRow(rt, "Cấp người chơi: +100 EXP", () => profile.AddExp(100));
+            ActionRow(rt, "Cấp người chơi: +1000 EXP", () => profile.AddExp(1000));
+            ActionRow(rt, "Cấp người chơi: về cấp 1", profile.ResetLevel);
             EndGroup();
 
             // Right column: actions. The everyday ones stay visible, the rest are grouped.
@@ -460,6 +484,8 @@ namespace Survivor
             return go.AddComponent<TapButton>();
         }
 
+        static UiFont textFont; // the static helpers below make texts with it
+
         static TextMeshProUGUI CreateText(RectTransform parent, string text, float size, Vector2 position, Vector2 box)
         {
             var go = new GameObject("Text", typeof(RectTransform));
@@ -469,7 +495,7 @@ namespace Survivor
             rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = position;
             rt.sizeDelta = box;
-            var tmp = go.AddComponent<TextMeshProUGUI>();
+            var tmp = textFont != null ? textFont.AddText(go) : go.AddComponent<TextMeshProUGUI>();
             tmp.text = text;
             tmp.fontSize = size;
             tmp.alignment = TextAlignmentOptions.Left;

@@ -22,13 +22,15 @@ namespace Survivor
 
         readonly Player player;
         readonly PlayerTuning tuning;
+        readonly UiFont uiFont;
         readonly List<Item> items = new List<Item>(MaxTexts);
         RectTransform root;
 
-        public FloatingTextSystem(Player player, PlayerTuning tuning)
+        public FloatingTextSystem(Player player, PlayerTuning tuning, UiFont uiFont)
         {
             this.player = player;
             this.tuning = tuning;
+            this.uiFont = uiFont;
         }
 
         public void Show(string text, Color color)
@@ -111,8 +113,9 @@ namespace Survivor
             var font = items[0].Text.font;
             if (font == null || font.material == null) return;
             var old = material;
-            // Resources/FloatingTextOutline.mat has OUTLINE_ON turned on, so builds keep the outline shader variant.
-            var template = Resources.Load<Material>("FloatingTextOutline");
+            // FloatingTextOutline.mat (set on GameLifetimeScope) has OUTLINE_ON turned on, so builds keep the outline
+            // shader variant.
+            var template = uiFont.FloatingTextMaterial;
             material = new Material(template != null ? template : font.material) { name = "FloatingText (outline)" };
             material.SetTexture(ShaderUtilities.ID_MainTex, font.material.GetTexture(ShaderUtilities.ID_MainTex));
             if (w > 0f) material.EnableKeyword(ShaderUtilities.Keyword_Outline);
@@ -147,7 +150,7 @@ namespace Survivor
                 var rt = (RectTransform)t.transform;
                 rt.SetParent(root, false);
                 rt.sizeDelta = new Vector2(700, 120);
-                var tmp = t.AddComponent<TextMeshProUGUI>();
+                var tmp = uiFont.AddText(t);
                 tmp.alignment = TextAlignmentOptions.Center;
                 tmp.textWrappingMode = TextWrappingModes.NoWrap;
                 tmp.fontStyle = FontStyles.Bold;

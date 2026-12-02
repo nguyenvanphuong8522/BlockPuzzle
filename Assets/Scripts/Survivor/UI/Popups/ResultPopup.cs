@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -10,6 +11,7 @@ namespace Survivor
         public float Seconds;
         public int Kills;
         public int Level;
+        public List<RewardItem> Rewards;   // already given (end-of-run reward)
         public Action OnRestart;
     }
 
@@ -19,6 +21,9 @@ namespace Survivor
         [SerializeField] TextMeshProUGUI title;
         [SerializeField] TextMeshProUGUI stats;
         [SerializeField] TapButton restartButton;
+        [Tooltip("End-of-run rewards: the label above and the icons. Hidden when there is none.")]
+        [SerializeField] GameObject rewardsBlock;
+        [SerializeField] RewardListView rewardList;
         // Texts: Localization.csv (result.*).
         [SerializeField] Color survivedColor = new Color(1f, 0.85f, 0.3f);
         [SerializeField] Color defeatedColor = new Color(0.9f, 0.4f, 0.4f);
@@ -31,6 +36,9 @@ namespace Survivor
             var s = Mathf.FloorToInt(d.Seconds);
             stats.text = Loc.Format("result.stats", $"{s / 60:00}:{s % 60:00}", d.Kills, d.Level);
             restartButton.OnPressed = d.OnRestart;
+            var hasRewards = d.Rewards != null && d.Rewards.Count > 0;
+            if (rewardsBlock != null) rewardsBlock.SetActive(hasRewards);
+            if (rewardList != null && hasRewards) rewardList.Set(d.Rewards);
         }
     }
 }

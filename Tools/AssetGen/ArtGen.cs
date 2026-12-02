@@ -305,6 +305,13 @@ static class ArtGen
         return Path.Combine(dir, "Sprites", name + ".png");
     }
 
+    // UI pictures used directly by the UI prefabs: Assets/Art/UI, outside the game sprite atlas, so a prefab using one
+    // does not pull the whole atlas into its Addressables bundle.
+    static string PU(string name)
+    {
+        return Path.Combine(dir, "UI", name + ".png");
+    }
+
     // ---------- Player: young pirate (teal bandana, white shirt, blue shorts) ----------
     // Walk cycle: player_0..3.
     static void Player(int f)
@@ -2961,12 +2968,12 @@ static class ArtGen
                 c.G.FillEllipse(hole, 44, 44, 40, 40);
                 c.G.CompositingMode = CompositingMode.SourceOver;
             }
-            c.Save(P("ui_gear"));
+            c.Save(PU("ui_gear"));
         }
         using (var c = new Canvas(128, 128, 0f))
         {
             c.Fill(Paint.Poly(76, 4, 22, 72, 58, 72, 46, 124, 106, 50, 68, 50, 84, 4), Color.White);
-            c.Save(P("ui_energy"));
+            c.Save(PU("ui_energy"));
         }
         using (var c = new Canvas(128, 128, 0f))
         {
@@ -2982,7 +2989,164 @@ static class ArtGen
                 c.G.FillRectangle(hole, 60, 84, 8, 20);
             }
             c.G.CompositingMode = CompositingMode.SourceOver;
-            c.Save(P("ui_lock"));
+            c.Save(PU("ui_lock"));
+        }
+        // ui_gem: the gem currency, a cut diamond in its own colors (not tinted).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            c.Fill(Paint.Poly(8, 44, 36, 14, 92, 14, 120, 44, 64, 120), Paint.Hex("1E78C8"));
+            c.Fill(Paint.Poly(14, 44, 38, 18, 90, 18, 114, 44, 64, 112), Paint.Hex("3FC4FF"));
+            c.Fill(Paint.Poly(14, 44, 38, 18, 50, 44), Paint.Hex("9BE8FF"));
+            c.Fill(Paint.Poly(50, 44, 64, 18, 78, 44), Paint.Hex("CFF6FF"));
+            c.Fill(Paint.Poly(78, 44, 90, 18, 114, 44), Paint.Hex("7AD8FF"));
+            c.Fill(Paint.Poly(14, 44, 50, 44, 64, 112), Paint.Hex("2FA6EA"));
+            c.Fill(Paint.Poly(78, 44, 114, 44, 64, 112), Paint.Hex("1F8AD6"));
+            c.Fill(Paint.Poly(30, 30, 38, 22, 44, 26, 36, 36), Color.FromArgb(220, 255, 255, 255));
+            c.Save(PU("ui_gem"));
+        }
+        // ui_chest: the chapter rewards button, a wooden chest with gold bands (own colors, not tinted).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("3A2416");
+            var gold = Paint.Hex("F6C445");
+            c.Fill(Paint.RoundRect(10, 50, 108, 68, 10), ink);
+            c.Fill(Paint.RoundRect(14, 54, 100, 60, 7), Paint.Hex("A8642E"));
+            c.Fill(Paint.RoundRect(14, 54, 100, 10, 4), Paint.Hex("C47B3C"));
+            c.Fill(Paint.RoundRect(12, 16, 104, 44, 18), ink);
+            c.Fill(Paint.RoundRect(16, 20, 96, 36, 14), Paint.Hex("8C4F22"));
+            c.Fill(Paint.RoundRect(20, 22, 88, 10, 5), Paint.Hex("B06A32"));
+            c.G.FillRectangle(new SolidBrush(ink), 10, 52, 108, 8);
+            c.G.FillRectangle(new SolidBrush(gold), 10, 53, 108, 6);
+            c.G.FillRectangle(new SolidBrush(gold), 26, 18, 10, 98);
+            c.G.FillRectangle(new SolidBrush(gold), 92, 18, 10, 98);
+            c.Fill(Paint.RoundRect(52, 46, 24, 30, 6), ink);
+            c.Fill(Paint.RoundRect(55, 49, 18, 24, 4), gold);
+            c.G.FillEllipse(new SolidBrush(ink), 60, 55, 8, 8);
+            c.G.FillRectangle(new SolidBrush(ink), 62, 60, 4, 8);
+            c.Save(PU("ui_chest"));
+        }
+        // ui_gold: the gold currency, a coin with a star (own colors, not tinted).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 8, 8, 112, 112);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), 13, 13, 102, 102);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 22, 22, 84, 84);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("F2B830")), 30, 30, 68, 68);
+            var star = new float[20];
+            for (var i = 0; i < 10; i++)
+            {
+                var a = -Math.PI / 2 + i * Math.PI / 5;
+                var r = i % 2 == 0 ? 26f : 11f;
+                star[i * 2] = 64f + (float)Math.Cos(a) * r;
+                star[i * 2 + 1] = 66f + (float)Math.Sin(a) * r;
+            }
+            c.Fill(Paint.Poly(star), Paint.Hex("FFF1A8"));
+            c.G.FillEllipse(new SolidBrush(Color.FromArgb(170, 255, 255, 255)), 30, 24, 20, 12);
+            c.Save(PU("ui_gold"));
+        }
+        // ui_patrol: the patrol income (AFK) button, an hourglass with a gold coin in front (own colors, not tinted).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("3A2416");
+            var sand = Paint.Hex("F6C445");
+            // Glass: two bulbs meeting at the neck.
+            c.Fill(Paint.Poly(28, 20, 96, 20, 96, 30, 68, 62, 96, 96, 96, 108, 28, 108, 28, 96, 56, 62, 28, 30), ink);
+            c.Fill(Paint.Poly(33, 24, 91, 24, 91, 29, 64, 60, 91, 99, 91, 104, 33, 104, 33, 99, 60, 60, 33, 29),
+                Paint.Hex("BFEAFF"));
+            // Sand: a little left on top, a pile below and the falling stream.
+            c.Fill(Paint.Poly(46, 42, 78, 42, 64, 56), sand);
+            c.Fill(Paint.Poly(36, 102, 88, 102, 76, 84, 64, 80, 52, 84), sand);
+            c.G.FillRectangle(new SolidBrush(sand), 62, 58, 4, 26);
+            c.G.FillEllipse(new SolidBrush(Color.FromArgb(200, 255, 255, 255)), 38, 30, 8, 16);
+            // Wooden caps.
+            c.Fill(Paint.RoundRect(18, 8, 88, 16, 6), ink);
+            c.Fill(Paint.RoundRect(21, 11, 82, 10, 4), Paint.Hex("A8642E"));
+            c.Fill(Paint.RoundRect(18, 104, 88, 16, 6), ink);
+            c.Fill(Paint.RoundRect(21, 107, 82, 10, 4), Paint.Hex("A8642E"));
+            // Coin, bottom right.
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 74, 74, 50, 50);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), 77, 77, 44, 44);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 83, 83, 32, 32);
+            c.G.FillRectangle(new SolidBrush(Paint.Hex("E9A520")), 96, 88, 6, 22);
+            c.Save(PU("ui_patrol"));
+        }
+        // ui_exp: account EXP (player level), a green star in a dark ring (own colors, not tinted).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("1B3A2A")), 6, 6, 116, 116);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("2F8F5B")), 12, 12, 104, 104);
+            var star = new float[20];
+            for (var i = 0; i < 10; i++)
+            {
+                var a = -Math.PI / 2 + i * Math.PI / 5;
+                var r = i % 2 == 0 ? 46f : 20f;
+                star[i * 2] = 64f + (float)Math.Cos(a) * r;
+                star[i * 2 + 1] = 68f + (float)Math.Sin(a) * r;
+            }
+            c.Fill(Paint.Poly(star), Paint.Hex("B8FF7A"));
+            c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 255, 255)), 30, 22, 22, 12);
+            c.Save(PU("ui_exp"));
+        }
+        // ui_edit: rename, a pencil (white, tinted in the UI).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            c.Fill(Paint.Poly(86, 12, 116, 42, 46, 112, 16, 82), Color.White);
+            c.Fill(Paint.Poly(16, 82, 46, 112, 10, 118), Color.White);
+            c.G.CompositingMode = CompositingMode.SourceCopy;
+            using (var cut = new Pen(Color.Transparent, 6f))
+                c.G.DrawLine(cut, 72, 26, 102, 56);
+            c.G.CompositingMode = CompositingMode.SourceOver;
+            c.Save(PU("ui_edit"));
+        }
+        // Home bottom tabs (own colors, not tinted): ui_tab_shop (market stall), ui_tab_gear (sword over a shield),
+        // ui_tab_chapter (flag on a green hill).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("3A2416");
+            c.Fill(Paint.RoundRect(16, 52, 96, 66, 8), ink);
+            c.Fill(Paint.RoundRect(20, 56, 88, 58, 6), Paint.Hex("C47B3C"));
+            c.Fill(Paint.RoundRect(28, 70, 40, 44, 4), Paint.Hex("6FD3FF"));
+            c.Fill(Paint.RoundRect(74, 70, 26, 44, 4), Paint.Hex("8C4F22"));
+            // Striped awning with a scalloped edge.
+            c.Fill(Paint.Poly(14, 22, 114, 22, 122, 56, 6, 56), ink);
+            for (var i = 0; i < 6; i++)
+            {
+                var x0 = 10f + i * 18f;
+                c.Fill(Paint.Poly(x0 + 6, 25, x0 + 24, 25, x0 + 24, 52, x0, 52),
+                    i % 2 == 0 ? Paint.Hex("E8453C") : Paint.Hex("FFF4E0"));
+                c.G.FillEllipse(new SolidBrush(i % 2 == 0 ? Paint.Hex("E8453C") : Paint.Hex("FFF4E0")), x0, 44, 18, 16);
+            }
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 84, 84, 30, 30);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 88, 88, 22, 22);
+            c.Save(PU("ui_tab_shop"));
+        }
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("1C2433");
+            c.Fill(Paint.Poly(24, 22, 104, 22, 104, 64, 64, 120, 24, 64), ink);
+            c.Fill(Paint.Poly(30, 28, 98, 28, 98, 62, 64, 112, 30, 62), Paint.Hex("F6C445"));
+            c.Fill(Paint.Poly(38, 36, 90, 36, 90, 60, 64, 100, 38, 60), Paint.Hex("3F7FD6"));
+            c.Fill(Paint.Poly(64, 36, 90, 36, 90, 60, 64, 100), Paint.Hex("2F64B0"));
+            // Sword, blade from top right to bottom left.
+            c.Fill(Paint.Poly(108, 4, 122, 6, 120, 20, 46, 94, 34, 82), ink);
+            c.Fill(Paint.Poly(110, 8, 118, 10, 116, 18, 46, 88, 40, 82), Paint.Hex("E6EEF5"));
+            c.Fill(Paint.Poly(26, 76, 52, 102, 46, 108, 20, 82), ink);
+            c.Fill(Paint.Poly(28, 80, 48, 100, 46, 102, 26, 82), Paint.Hex("F6C445"));
+            c.Fill(Paint.Poly(36, 96, 24, 116, 14, 116, 14, 106, 32, 92), Paint.Hex("8C4F22"));
+            c.Save(PU("ui_tab_gear"));
+        }
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("1B3A2A");
+            c.G.FillEllipse(new SolidBrush(ink), 4, 70, 120, 64);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("5BBF4F")), 9, 75, 110, 56);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("7FD866")), 24, 80, 50, 16);
+            c.G.FillRectangle(new SolidBrush(ink), 56, 10, 10, 76);
+            c.G.FillRectangle(new SolidBrush(Paint.Hex("E6EEF5")), 59, 12, 4, 72);
+            c.Fill(Paint.Poly(64, 12, 114, 26, 64, 46), ink);
+            c.Fill(Paint.Poly(66, 16, 106, 27, 66, 41), Paint.Hex("E8453C"));
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 54, 4, 14, 14);
+            c.Save(PU("ui_tab_chapter"));
         }
     }
 
@@ -2992,7 +3156,8 @@ static class ArtGen
         {
             c.AddFlat(Paint.Poly(10, 34, 52, 34, 52, 14, 88, 48, 52, 82, 52, 62, 10, 62), Color.White);
             c.Flush();
-            c.Save(P("ui_arrow"));
+            c.Save(PU("ui_arrow"));
+            c.Save(P("ui_arrow")); // also in the game atlas, for SpriteCatalog (drawn in the world / from code)
         }
     }
 
@@ -3088,7 +3253,8 @@ static class ArtGen
         {
             c.AddFlat(Paint.Star(32, 34, 28, 12.5f, 5, -90f), Color.White);
             c.Flush();
-            c.Save(P("ui_star"));
+            c.Save(PU("ui_star"));
+            c.Save(P("ui_star")); // also in the game atlas, for SpriteCatalog (drawn in the world / from code)
         }
     }
 
@@ -3227,7 +3393,8 @@ static class ArtGen
             c.Fill(Paint.Ellipse(128, 128, 124, 124), Color.FromArgb(255, 255, 255, 255));
             c.Fill(Paint.Ellipse(128, 128, 112, 112), Color.FromArgb(255, 70, 70, 70));
             c.Fill(Paint.Ellipse(128, 118, 100, 92), Color.FromArgb(255, 92, 92, 92));
-            c.Save(P("ui_icon_ring"));
+            c.Save(PU("ui_icon_ring"));
+            c.Save(P("ui_icon_ring")); // also in the game atlas, for SpriteCatalog (drawn in the world / from code)
         }
     }
 

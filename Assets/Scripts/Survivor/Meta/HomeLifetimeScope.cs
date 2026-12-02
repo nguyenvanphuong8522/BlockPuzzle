@@ -18,6 +18,12 @@ namespace Survivor
             builder.RegisterInstance(HomeSettings.LoadOrDefault());
             builder.Register<ChapterService>(Lifetime.Singleton);
             builder.Register<EnergyService>(Lifetime.Singleton);
+            builder.Register<GemService>(Lifetime.Singleton);
+            builder.Register<GoldService>(Lifetime.Singleton);
+            builder.Register<PlayerProfileService>(Lifetime.Singleton);
+            builder.Register<RewardService>(Lifetime.Singleton);
+            builder.Register<ChapterRewardService>(Lifetime.Singleton);
+            builder.Register<PatrolService>(Lifetime.Singleton);
             builder.RegisterInstance(PopupCatalog.LoadOrEmpty());
             builder.Register<PopupController>(Lifetime.Singleton);
             builder.RegisterEntryPoint<HomeController>();

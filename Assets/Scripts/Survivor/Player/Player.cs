@@ -62,6 +62,17 @@ namespace Survivor
             Facing = move.normalized;
         }
 
+        // Seconds since HP reached 0 (counted by TickDeath while GameController plays the death animation).
+        public float DeathTime { get; private set; }
+
+        // Replaces Tick once dead: no movement, no regen, only the death animation clock.
+        public void TickDeath(float dt)
+        {
+            HurtFlash -= dt;
+            IsMoving = false;
+            DeathTime += dt;
+        }
+
         // Short invulnerability after each hit so a crowd can't drain HP in one frame.
         public void TryHurt(float damage)
         {
@@ -81,6 +92,7 @@ namespace Survivor
 
         public void Heal(float amount)
         {
+            if (IsDead) return; // no coming back during the death animation
             Hp.Value = Mathf.Min(Stats.MaxHp, Hp.Value + amount);
             PlayHealEffect();
         }
@@ -154,8 +166,55 @@ namespace Survivor
             return idle.Frames[(int)(Time.time * idle.Fps) % loop];
         }
 
+        // Death animation, t = 0..1 over PlayerTuning.DeathDuration: a small hop with a white flash, then the hero tips
+        // over towards where it faced (pivot on the feet), lies there blinking and fades out. Eyes closed = the idle
+        // blink frame. HP bar and marker are not drawn.
+        void DrawDeath(InstancedRenderer renderer)
+        {
+            var t = Mathf.Clamp01(DeathTime / Mathf.Max(0.01f, tuning.DeathDuration));
+            const float HopEnd = 0.18f, FallEnd = 0.45f, FadeStart = 0.55f;
+            var hop = t < HopEnd ? Mathf.Sin(t / HopEnd * Mathf.PI) * Radius * 0.35f : 0f;
+            var fall = t < HopEnd ? 0f : Mathf.Clamp01((t - HopEnd) / (FallEnd - HopEnd));
+            fall = 1f - (1f - fall) * (1f - fall);                                   // ease out
+            if (t > FallEnd && t < FallEnd + 0.08f) hop = Mathf.Sin((t - FallEnd) / 0.08f * Mathf.PI) * Radius * 0.08f; // little bounce on landing
+            var alpha = t < FadeStart ? 1f : 1f - (t - FadeStart) / (1f - FadeStart);
+            if (t > FadeStart && (int)((t - FadeStart) * 18f) % 2 == 1) alpha *= 0.35f; // blinking while it fades
+            var flash = t < HopEnd || HurtFlash > 0f ? 1f : 0f;
+
+            renderer.Ellipse(RenderLayer.Shadows, Position + new Vector2(0f, -Radius * 0.9f),
+                new Vector2(Radius * (1.8f + 0.8f * fall), Radius * 0.6f), new Color(0f, 0f, 0f, 0.25f * alpha));
+            if (alpha <= 0.001f) return;
+
+            var left = Facing.x < 0f;
+            var tint = new Color(1f, 1f, 1f, alpha);
+            if (sprites.Player != null && !sprites.Player.IsEmpty)
+            {
+                var idle = sprites.PlayerIdle;
+                var frame = idle != null && !idle.IsEmpty && idle.Frames.Length >= 2 ? idle.Frames[idle.Frames.Length - 1] // eyes shut
+                    : sprites.Player.Frames[0];
+                var height = Radius * 2f * sprites.SpriteScale;
+                var feet = Position + new Vector2(0f, Radius * 0.35f - height * 0.5f + hop);
+                var angle = (left ? 1f : -1f) * fall * Mathf.PI * 0.5f;         // tips over towards where it faced
+                var center = feet + new Vector2(-Mathf.Sin(angle), Mathf.Cos(angle)) * (height * 0.5f);
+                // SpriteRotated has no flipX: rotating by 180 degrees + flipY is the same as a horizontal mirror.
+                renderer.SpriteRotated(RenderLayer.World, frame, center, height, left ? angle + Mathf.PI : angle, tint,
+                    flipY: left, flash: flash, sortY: FeetY);
+            }
+            else
+            {
+                renderer.Circle(RenderLayer.World, Position + new Vector2(0f, hop), Radius * (1f - 0.3f * fall),
+                    new Color(0.35f, 0.75f, 1f, alpha), flash, FeetY);
+            }
+            DrawHealEffect(renderer);
+        }
+
         public void Draw(InstancedRenderer renderer)
         {
+            if (IsDead)
+            {
+                DrawDeath(renderer);
+                return;
+            }
             var flash = HurtFlash > 0f ? 1f : 0f;
             renderer.Ellipse(RenderLayer.Shadows, Position + new Vector2(0f, -Radius * 0.9f), new Vector2(Radius * 1.8f, Radius * 0.6f),
                 new Color(0f, 0f, 0f, 0.25f));

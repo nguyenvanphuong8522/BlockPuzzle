@@ -121,6 +121,9 @@ public static class BuildScript
         EditorUserBuildSettings.selectedBuildTargetGroup = group;
         if (group == BuildTargetGroup.Standalone) EditorUserBuildSettings.selectedStandaloneTarget = target;
 
+        // Art shared by the popups and the Main scene (atlas, fonts, UI art) goes to the "Shared Assets" group first,
+        // so new sprites never end up copied into both bundles.
+        AddressablesDupeReport.FixBundleDuplicates();
         AddressableAssetSettings.BuildPlayerContent(out var addressablesResult);
         if (!string.IsNullOrEmpty(addressablesResult.Error))
         {

@@ -26,6 +26,34 @@ namespace Survivor
         [Tooltip("Energy a run costs. 0 = Play Cost in HomeSettings.")]
         [Min(0)] public int EnergyCost;
 
+        [Header("Phần thưởng")]
+        [Tooltip("Rewards of this chapter, claimed on the Home screen (chest above Play): survive X minutes, or clear it.")]
+        public ChapterMilestone[] Milestones =
+        {
+            new ChapterMilestone { Goal = MilestoneGoal.SurviveMinutes, Minutes = 3f, Rewards = new[] { new RewardItem { Kind = RewardKind.Gem, Amount = 20 } } },
+            new ChapterMilestone { Goal = MilestoneGoal.SurviveMinutes, Minutes = 6f, Rewards = new[] { new RewardItem { Kind = RewardKind.Gem, Amount = 30 }, new RewardItem { Kind = RewardKind.Energy, Amount = 10 } } },
+            new ChapterMilestone { Goal = MilestoneGoal.ClearChapter, Rewards = new[] { new RewardItem { Kind = RewardKind.Gem, Amount = 50 } } },
+        };
+
+        [Header("Thưởng cuối trận")]
+        [Tooltip("Given at the end of EVERY run, won or lost: each step whose minute the run reached is added " +
+                 "(e.g. 0 min + 2 min + 4 min for a 4:30 run).")]
+        public RunRewardTier[] RunRewards =
+        {
+            new RunRewardTier { Minutes = 0f, Rewards = new[] { new RewardItem(RewardKind.Gold, 10) } },
+            new RunRewardTier { Minutes = 2f, Rewards = new[] { new RewardItem(RewardKind.Gold, 20) } },
+            new RunRewardTier { Minutes = 4f, Rewards = new[] { new RewardItem(RewardKind.Gold, 30) } },
+            new RunRewardTier { Minutes = 6f, Rewards = new[] { new RewardItem(RewardKind.Gold, 40) } },
+            new RunRewardTier { Minutes = 8f, Rewards = new[] { new RewardItem(RewardKind.Gold, 50), new RewardItem(RewardKind.Gem, 5) } },
+        };
+        [Tooltip("Extra rewards when the run is won (chapter survived), on top of the steps above.")]
+        public RewardItem[] WinRewards = { new RewardItem(RewardKind.Gold, 150), new RewardItem(RewardKind.Gem, 20) };
+
+        [Header("Tuần tra (AFK)")]
+        [Tooltip("Patrol income PER HOUR while this is the highest chapter reached (Home > patrol button). " +
+                 "Gold at least; gems / energy can be added. Higher chapters should give more.")]
+        public RewardItem[] PatrolRates = { new RewardItem(RewardKind.Gold, 60) };
+
         [Header("Độ khó")]
         [Tooltip("Every enemy's HP (bosses too), times this.")]
         [Min(0.1f)] public float EnemyHpScale = 1f;

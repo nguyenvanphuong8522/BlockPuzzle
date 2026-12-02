@@ -260,6 +260,8 @@ MonoBehaviour:
   autoRun: 1
   autoInjectGameObjects: []
   hudPrefab: {fileID: 3112886472620908565, guid: c11bc801346db6e49a4f18891fae4dba, type: 3}
+  uiFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  floatingTextMaterial: {fileID: 2100000, guid: a24129f40996b234c8d31f7c53824088, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

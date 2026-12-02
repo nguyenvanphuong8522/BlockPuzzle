@@ -21,6 +21,7 @@ public static class HomeUiBuilder
     const string HomeSettingsPath = "Assets/Resources/HomeSettings.asset";
     const string ChapterDir = "Assets/Resources/Chapters";
     const string SpriteDir = "Assets/Art/Sprites";
+    const string UiDir = "Assets/Art/UI";
 
     static readonly Color Gold = new Color(1f, 0.85f, 0.3f);
     static readonly Color PanelColor = new Color(0.1f, 0.11f, 0.16f, 0.97f);
@@ -44,7 +45,10 @@ public static class HomeUiBuilder
         var home = Save("HomePopup", BuildHome, overwrite);
         var settings = Save("SettingsPopup", BuildSettings, overwrite);
         var confirm = Save("ConfirmPopup", BuildConfirm, overwrite);
-        AddToCatalog(home, settings, confirm);
+        var rewards = Save("ChapterRewardPopup", BuildChapterRewards, overwrite);
+        var patrol = Save("PatrolPopup", BuildPatrol, overwrite);
+        var rename = Save("RenamePopup", BuildRename, overwrite);
+        AddToCatalog(home, settings, confirm, rewards, patrol, rename);
         EnsureHomeSettings();
         AssetDatabase.SaveAssets();
         Debug.Log("Survivor: Home UI ready (HomePopup, SettingsPopup, ConfirmPopup, HomeSettings, chapters).");
@@ -62,9 +66,11 @@ public static class HomeUiBuilder
 
     // ---------------- Helpers ----------------
 
+    // UI pictures live in Assets/Art/UI (UiSprites atlas); older ones may still be in Art/Sprites.
     static Sprite Icon(string name)
     {
-        var path = $"{SpriteDir}/{name}.png";
+        var path = $"{UiDir}/{name}.png";
+        if (!File.Exists(path)) path = $"{SpriteDir}/{name}.png";
         var importer = AssetImporter.GetAtPath(path) as TextureImporter;
         if (importer != null && (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single))
         {
@@ -217,7 +223,844 @@ public static class HomeUiBuilder
         Wire(popup, "playBackground", play);
         Wire(popup, "playCost", cost);
         Wire(popup, "message", message);
+        AddGemUi(popup, pill.rectTransform);
+        AddGoldUi(popup, (RectTransform)group.Find("Gems"));
+        AddRewardButton(popup, (RectTransform)group);
+        AddPatrolButton(popup, (RectTransform)group);
+        AddProfileUi(popup, (RectTransform)group);
+        AddTabBar(popup, (RectTransform)group);
         return root;
+    }
+
+    // ---------------- Bottom tab bar ----------------
+
+    // What the chapter tab shows (moved into ChapterPage); the header (name, currencies, settings) stays on every tab.
+    static readonly string[] ChapterPageParts =
+        { "Title", "Subtitle", "ChapterCard", "PreviousButton", "NextButton", "PlayButton", "RewardButton", "PatrolButton" };
+
+    // Five tabs at the bottom: shop, gear, chapter (open; shop / gear show a "coming soon" page for now) and two
+    // locked ones. Play, the chest and the patrol button move up to make room.
+    static void AddTabBar(HomePopup popup, RectTransform group)
+    {
+        Move(group, "PlayButton", 330);
+        Move(group, "RewardButton", 510);
+        Move(group, "PatrolButton", 520);
+        Move(group, "Message", 205);
+
+        var chapterPage = Page(group, "ChapterPage");
+        var title = group.Find("Title");
+        chapterPage.SetSiblingIndex(title != null ? title.GetSiblingIndex() : 1);
+        foreach (var part in ChapterPageParts)
+            if (group.Find(part) is RectTransform rt) rt.SetParent(chapterPage, false);
+        var shopPage = ComingSoonPage(group, "ShopPage", "tab.shop", "Cửa hàng", "ui_tab_shop");
+        var gearPage = ComingSoonPage(group, "GearPage", "tab.gear", "Trang bị", "ui_tab_gear");
+        shopPage.SetSiblingIndex(chapterPage.GetSiblingIndex() + 1);
+        gearPage.SetSiblingIndex(chapterPage.GetSiblingIndex() + 1);
+
+        // The bar: full width, 170 high, on the bottom edge (drawn above the pages).
+        var bar = Img(group, "TabBar", square, new Color(0.04f, 0.06f, 0.1f, 0.95f));
+        var b = bar.rectTransform;
+        b.anchorMin = new Vector2(0f, 0f);
+        b.anchorMax = new Vector2(1f, 0f);
+        b.pivot = new Vector2(0.5f, 0f);
+        b.anchoredPosition = Vector2.zero;
+        b.sizeDelta = new Vector2(0f, 170f);
+        var tabBar = bar.gameObject.AddComponent<HomeTabBar>();
+
+        var tabs = new[]
+        {
+            Tab(b, "ShopTab", "ui_tab_shop", "tab.shop", "Cửa hàng", shopPage.gameObject, false),
+            Tab(b, "GearTab", "ui_tab_gear", "tab.gear", "Trang bị", gearPage.gameObject, false),
+            Tab(b, "ChapterTab", "ui_tab_chapter", "tab.chapter", "Chương", chapterPage.gameObject, false),
+            Tab(b, "LockedTab1", "ui_lock", null, null, null, true),
+            Tab(b, "LockedTab2", "ui_lock", null, null, null, true),
+        };
+        var so = new SerializedObject(tabBar);
+        var list = so.FindProperty("tabs");
+        list.arraySize = tabs.Length;
+        for (var i = 0; i < tabs.Length; i++)
+        {
+            var e = list.GetArrayElementAtIndex(i);
+            e.FindPropertyRelative("Button").objectReferenceValue = tabs[i].Button;
+            e.FindPropertyRelative("Background").objectReferenceValue = tabs[i].Background;
+            e.FindPropertyRelative("Icon").objectReferenceValue = tabs[i].Icon;
+            e.FindPropertyRelative("Label").objectReferenceValue = tabs[i].Label;
+            e.FindPropertyRelative("Page").objectReferenceValue = tabs[i].Page;
+            e.FindPropertyRelative("Locked").boolValue = tabs[i].Locked;
+        }
+        so.FindProperty("startTab").intValue = 2;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        shopPage.gameObject.SetActive(false);
+        gearPage.gameObject.SetActive(false);
+        Wire(popup, "tabBar", tabBar);
+    }
+
+    static RectTransform Page(RectTransform group, string name)
+    {
+        var page = Rect(group, name);
+        page.Stretch();
+        return page;
+    }
+
+    // Shop / gear for now: the tab's name, its big icon and "Sắp ra mắt".
+    static RectTransform ComingSoonPage(RectTransform group, string name, string key, string text, string icon)
+    {
+        var page = Page(group, name);
+        Label(page, "Title", key, text, 90, Gold).rectTransform
+            .Place(new Vector2(0.5f, 1f), new Vector2(0, -360), new Vector2(1000, 120));
+        var image = Img(page, "Icon", Icon(icon), Color.white);
+        image.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(360, 360));
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        Label(page, "Body", "tab.coming_soon", "Sắp ra mắt", 56, new Color(1f, 1f, 1f, 0.75f)).rectTransform
+            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, -200), new Vector2(1000, 80));
+        return page;
+    }
+
+    // One tab: background, icon (lower half when idle, pops up when picked), label under it (shown when picked).
+    static HomeTabBar.Tab Tab(RectTransform bar, string name, string icon, string key, string text, GameObject page,
+        bool locked)
+    {
+        var bg = Img(bar, name, square, new Color(0.16f, 0.2f, 0.3f));
+        bg.rectTransform.anchorMin = bg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+        bg.rectTransform.sizeDelta = new Vector2(200, 150);
+        var ic = Img(bg.transform, "Icon", Icon(icon), locked ? new Color(0.55f, 0.58f, 0.65f) : Color.white);
+        ic.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, locked ? 0 : 8), new Vector2(locked ? 70 : 100, locked ? 70 : 100));
+        ic.preserveAspect = true;
+        ic.raycastTarget = false;
+        TextMeshProUGUI label = null;
+        if (key != null)
+        {
+            label = Label(bg.transform, "Label", key, text, 34, Color.white);
+            label.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(260, 44));
+            label.alpha = 0f;
+        }
+        return new HomeTabBar.Tab
+        {
+            Button = bg.gameObject.AddComponent<TapButton>(),
+            Background = bg,
+            Icon = ic.rectTransform,
+            Label = label,
+            Page = page,
+            Locked = locked,
+        };
+    }
+
+    // Menu: the bottom tab bar on the existing HomePopup prefab (chapter content moves into ChapterPage, Play moves
+    // up). Safe to run again: skips it when the prefab already has a TabBar.
+    [MenuItem("Survivor/Add tab bar to Home UI")]
+    public static void AddTabBarToHome()
+    {
+        CreateUiSprites();
+        const string path = PrefabDir + "/HomePopup.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<HomePopup>();
+            var play = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "PlayButton");
+            var group = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "AnimatedGroup");
+            if (popup == null || play == null || group == null)
+                Debug.LogError(path + ": HomePopup / PlayButton / AnimatedGroup not found.");
+            else if (group.Find("TabBar") != null)
+                Debug.Log(path + ": already has the tab bar.");
+            else
+            {
+                AddTabBar(popup, group);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log(path + ": tab bar added.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // ---------------- Player profile (name, level, EXP) ----------------
+
+    // Top left: level badge, the name (tap = rename, pencil on its right) and the EXP bar under it. The currency row
+    // (energy, gems, gold) moves down one row to make room; title and chapter card move / shrink to fit.
+    static void AddProfileUi(HomePopup popup, RectTransform group)
+    {
+        Move(group, "Energy", -215);
+        Move(group, "EnergyTimer", -285);
+        Move(group, "Gems", -215);
+        Move(group, "Gold", -215);
+        var title = group.Find("Title") as RectTransform;
+        if (title != null)
+        {
+            title.Place(new Vector2(0.5f, 1f), new Vector2(0, -345), new Vector2(1000, 120));
+            title.GetComponent<TextMeshProUGUI>().fontSize = 100;
+        }
+        var subtitle = group.Find("Subtitle") as RectTransform;
+        if (subtitle != null)
+        {
+            subtitle.Place(new Vector2(0.5f, 1f), new Vector2(0, -425), new Vector2(1000, 60));
+            subtitle.GetComponent<TextMeshProUGUI>().fontSize = 46;
+        }
+        var card = group.Find("ChapterCard") as RectTransform;
+        if (card != null)
+        {
+            card.sizeDelta = new Vector2(card.sizeDelta.x, 840);
+            if (card.Find("PreviewBack") is RectTransform back) back.sizeDelta = new Vector2(500, 500);
+            if (card.Find("Preview") is RectTransform preview) preview.sizeDelta = new Vector2(480, 480);
+        }
+
+        // Name (button), pencil on the right.
+        var nameBack = Img(group, "NameButton", square, new Color(0f, 0f, 0f, 0.55f));
+        nameBack.rectTransform.Place(new Vector2(0f, 1f), new Vector2(330, -60), new Vector2(420, 64));
+        var name = CodeText(nameBack.transform, "Name", "Người chơi 1234", 38);
+        name.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(-5, 0), new Vector2(330, 60));
+        name.alignment = TextAlignmentOptions.Left;
+        name.enableAutoSizing = true;
+        name.fontSizeMin = 24;
+        name.fontSizeMax = 38;
+        var pencil = Img(nameBack.transform, "Edit", Icon("ui_edit"), new Color(1f, 1f, 1f, 0.8f));
+        pencil.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(-30, 0), new Vector2(34, 34));
+        pencil.preserveAspect = true;
+        pencil.raycastTarget = false;
+        var nameButton = nameBack.gameObject.AddComponent<TapButton>();
+
+        // EXP bar: dark back, green fill (Filled, left to right), "120/300" on it.
+        var bar = Img(group, "ExpBar", square, new Color(0f, 0f, 0f, 0.6f));
+        bar.rectTransform.Place(new Vector2(0f, 1f), new Vector2(330, -118), new Vector2(420, 34));
+        bar.raycastTarget = false;
+        var fill = Img(bar.transform, "Fill", square, new Color(0.45f, 0.85f, 0.35f));
+        fill.rectTransform.Stretch();
+        fill.rectTransform.offsetMin = new Vector2(4, 4);
+        fill.rectTransform.offsetMax = new Vector2(-4, -4);
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        fill.fillAmount = 0.4f;
+        fill.raycastTarget = false;
+        var expText = CodeText(bar.transform, "Value", "40/100", 24);
+        expText.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(20, 0), new Vector2(330, 34));
+
+        // Level badge on the left ends of the name and the bar.
+        var badge = Img(group, "LevelBadge", circle, Gold);
+        badge.rectTransform.Place(new Vector2(0f, 1f), new Vector2(90, -88), new Vector2(130, 130));
+        badge.raycastTarget = false;
+        var inner = Img(badge.transform, "Inner", circle, new Color(0.08f, 0.18f, 0.32f));
+        inner.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(112, 112));
+        inner.raycastTarget = false;
+        var level = CodeText(badge.transform, "Level", "1", 54, Color.white);
+        level.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -2), new Vector2(110, 80));
+        level.enableAutoSizing = true;
+        level.fontSizeMin = 30;
+        level.fontSizeMax = 54;
+
+        Wire(popup, "nameText", name);
+        Wire(popup, "nameButton", nameButton);
+        Wire(popup, "levelText", level);
+        Wire(popup, "expFill", fill);
+        Wire(popup, "expText", expText);
+    }
+
+    static void Move(RectTransform group, string child, float y)
+    {
+        if (group.Find(child) is RectTransform rt) rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, y);
+    }
+
+    static GameObject BuildRename()
+    {
+        var (root, group) = PopupRoot<RenamePopup>("RenamePopup", 0.7f);
+        var popup = root.GetComponent<RenamePopup>();
+        var panel = Img(group, "Panel", square, PanelColor);
+        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 200), new Vector2(860, 560));
+        var p = panel.transform;
+        Label(p, "Title", "profile.rename_title", "ĐỔI TÊN", 60, Gold).rectTransform
+            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 200), new Vector2(760, 84));
+
+        // Name field: TMP_InputField on the box, Text Area (masked) > Placeholder + Text.
+        var box = Img(p, "NameInput", square, new Color(1f, 1f, 1f, 0.12f));
+        box.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(740, 110));
+        var area = Rect(box.transform, "Text Area");
+        area.Stretch();
+        area.offsetMin = new Vector2(24, 8);
+        area.offsetMax = new Vector2(-24, -8);
+        area.gameObject.AddComponent<RectMask2D>();
+        var placeholder = Label(area, "Placeholder", "profile.rename_hint", "Nhập tên...", 44, new Color(1f, 1f, 1f, 0.4f));
+        placeholder.rectTransform.Stretch();
+        placeholder.alignment = TextAlignmentOptions.Left;
+        placeholder.fontStyle = FontStyles.Italic;
+        var text = CodeText(area, "Text", "", 44);
+        text.rectTransform.Stretch();
+        text.alignment = TextAlignmentOptions.Left;
+        var input = box.gameObject.AddComponent<TMP_InputField>();
+        input.targetGraphic = box;
+        input.textViewport = area;
+        input.textComponent = text;
+        input.placeholder = placeholder;
+        input.fontAsset = text.font;
+        input.pointSize = 44;
+        input.characterLimit = PlayerProfileService.MaxNameLength;
+        input.lineType = TMP_InputField.LineType.SingleLine;
+        input.caretWidth = 3;
+        input.customCaretColor = true;
+        input.caretColor = Gold;
+
+        var message = CodeText(p, "Message", "", 30, new Color(1f, 0.55f, 0.5f));
+        message.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(760, 50));
+        LabelButton(p, "CancelButton", "common.no", "Hủy", new Vector2(-200, -175), new Vector2(340, 110),
+            new Color(0.45f, 0.45f, 0.5f), out var cancel);
+        LabelButton(p, "OkButton", "common.yes", "Đồng ý", new Vector2(200, -175), new Vector2(340, 110),
+            new Color(0.3f, 0.75f, 0.35f), out var ok);
+
+        Wire(popup, "input", input);
+        Wire(popup, "message", message);
+        Wire(popup, "okButton", ok);
+        Wire(popup, "cancelButton", cancel);
+        return root;
+    }
+
+    // Menu: the rename popup (built when missing, added to PopupCatalog), the gold pill and the profile block
+    // (name, level, EXP bar) on the existing HomePopup prefab, and the EXP icon on every reward list. Safe to run
+    // again: skips what is there.
+    [MenuItem("Survivor/Add player profile to Home UI")]
+    public static void AddProfileToHome()
+    {
+        CreateUiSprites();
+        AddToCatalog(Save("RenamePopup", BuildRename, false));
+
+        const string path = PrefabDir + "/HomePopup.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<HomePopup>();
+            var play = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "PlayButton");
+            if (popup == null || play == null)
+                Debug.LogError(path + ": HomePopup / PlayButton not found.");
+            else
+            {
+                var group = (RectTransform)play.parent;
+                var changed = false;
+                if (group.Find("Gold") == null && group.Find("Gems") is RectTransform gems)
+                {
+                    AddGoldUi(popup, gems);
+                    changed = true;
+                }
+                if (group.Find("NameButton") == null)
+                {
+                    AddProfileUi(popup, group);
+                    changed = true;
+                }
+                if (changed)
+                {
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                    Debug.Log(path + ": gold pill / player profile added.");
+                }
+                else Debug.Log(path + ": already has the gold pill and the player profile.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+
+        // Reward lists built before RewardKind.Exp: give them the EXP icon.
+        foreach (var name in new[] { "ChapterRewardPopup", "ResultPopup", "PatrolPopup" })
+        {
+            var p = $"{PrefabDir}/{name}.prefab";
+            if (!File.Exists(p)) continue;
+            var prefab = PrefabUtility.LoadPrefabContents(p);
+            try
+            {
+                var fixedAny = false;
+                foreach (var view in prefab.GetComponentsInChildren<RewardListView>(true))
+                {
+                    var so = new SerializedObject(view);
+                    var prop = so.FindProperty("expIcon");
+                    if (prop.objectReferenceValue != null) continue;
+                    prop.objectReferenceValue = Icon("ui_exp");
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    fixedAny = true;
+                }
+                if (fixedAny) PrefabUtility.SaveAsPrefabAsset(prefab, p);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefab);
+            }
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // ---------------- Patrol income (AFK) ----------------
+
+    // Patrol button left of the chest (opens PatrolPopup), "Tuần tra" under it, red dot when it can be claimed.
+    static void AddPatrolButton(HomePopup popup, RectTransform group)
+    {
+        var button = Img(group, "PatrolButton", Icon("ui_patrol"), Color.white);
+        button.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(-410, 490), new Vector2(130, 130));
+        button.preserveAspect = true;
+        var back = Img(button.transform, "LabelBack", square, new Color(0f, 0f, 0f, 0.55f));
+        back.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, -14), new Vector2(170, 40));
+        back.raycastTarget = false;
+        var label = Label(back.transform, "Label", "patrol.button", "Tuần tra", 30, Gold);
+        label.rectTransform.Stretch();
+        label.raycastTarget = false;
+        var dot = RedDot(button.transform, 42);
+        Wire(popup, "patrolButton", button.gameObject.AddComponent<TapButton>());
+        Wire(popup, "patrolDot", dot);
+    }
+
+    static GameObject BuildPatrol()
+    {
+        var (root, group) = PopupRoot<PatrolPopup>("PatrolPopup", 0.7f);
+        var popup = root.GetComponent<PatrolPopup>();
+
+        var panel = Img(group, "Panel", square, PanelColor);
+        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(940, 1240));
+        var p = panel.transform;
+        Label(p, "Title", "patrol.title", "THU NHẬP TUẦN TRA", 60, Gold).rectTransform
+            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 560), new Vector2(860, 84));
+        Label(p, "Subtitle", "patrol.subtitle", "Chương càng cao, nhận càng nhiều", 34, new Color(1f, 1f, 1f, 0.8f))
+            .rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 488), new Vector2(860, 50));
+
+        // Time patrolled, in a dark strip.
+        var timeBack = Img(p, "TimeBack", square, new Color(0f, 0f, 0f, 0.3f));
+        timeBack.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 395), new Vector2(820, 90));
+        var time = CodeText(timeBack.transform, "Time", "Thời gian tuần tra: 01 phút 57", 42);
+        time.rectTransform.Stretch();
+
+        // Rates per hour of the highest chapter.
+        var rateTitle = CodeText(p, "RateTitle", "Thu nhập mỗi giờ (Chương 1)", 34, Gold);
+        rateTitle.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 295), new Vector2(820, 50));
+        var rates = RewardList(p, new Vector2(0, 190), new Vector2(820, 130), 230, 72, 36);
+        rates.name = "Rates";
+
+        // What piled up.
+        var box = Img(p, "Collected", square, new Color(1f, 1f, 1f, 0.06f));
+        box.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(820, 300));
+        Label(box.transform, "Title", "patrol.collected", "Đã tích lũy", 36, new Color(1f, 1f, 1f, 0.85f)).rectTransform
+            .Place(new Vector2(0.5f, 1f), new Vector2(0, -35), new Vector2(760, 50));
+        var pending = RewardList(box.transform, new Vector2(0, -25), new Vector2(780, 190), 190, 100, 44);
+        var empty = Label(box.transform, "Empty", "patrol.empty", "Chưa có gì", 36, new Color(1f, 1f, 1f, 0.5f));
+        empty.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -25), new Vector2(760, 60));
+
+        var max = CodeText(p, "Max", "AFK tối đa 24 giờ", 32, new Color(1f, 1f, 1f, 0.65f));
+        max.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -255), new Vector2(820, 50));
+
+        // Claim (countdown while locked).
+        var claim = Img(p, "ClaimButton", square, new Color(0.3f, 0.75f, 0.35f));
+        claim.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -385), new Vector2(480, 130));
+        var claimLabel = CodeText(claim.transform, "Label", "Nhận", 50);
+        claimLabel.rectTransform.Stretch();
+        var claimButton = claim.gameObject.AddComponent<TapButton>();
+        var so = new SerializedObject(claimButton);
+        so.FindProperty("playSound").boolValue = false; // the popup plays the chest sound when a claim succeeds
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -540), new Vector2(360, 96),
+            new Color(0.2f, 0.6f, 1f), out var close);
+
+        Wire(popup, "timeText", time);
+        Wire(popup, "rateTitle", rateTitle);
+        Wire(popup, "rates", rates);
+        Wire(popup, "pending", pending);
+        Wire(popup, "emptyText", empty);
+        Wire(popup, "maxText", max);
+        Wire(popup, "claimButton", claimButton);
+        Wire(popup, "claimBackground", claim);
+        Wire(popup, "claimLabel", claimLabel);
+        Wire(popup, "closeButton", close);
+        return root;
+    }
+
+    // Menu: the patrol income popup (built when missing, added to PopupCatalog) and its button on the existing
+    // HomePopup prefab. Safe to run again: skips what is there.
+    [MenuItem("Survivor/Add patrol income to Home UI")]
+    public static void AddPatrolToHome()
+    {
+        CreateUiSprites();
+        AddToCatalog(Save("PatrolPopup", BuildPatrol, false));
+
+        const string path = PrefabDir + "/HomePopup.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<HomePopup>();
+            var play = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "PlayButton");
+            if (popup == null || play == null)
+                Debug.LogError(path + ": HomePopup / PlayButton not found.");
+            else if (play.parent.Find("PatrolButton") != null)
+                Debug.Log(path + ": already has the patrol button.");
+            else
+            {
+                AddPatrolButton(popup, (RectTransform)play.parent);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log(path + ": patrol button added.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // Starting patrol rates per hour of the chapters made by EnsureHomeSettings: higher chapters give more.
+    static RewardItem[] PatrolRatesFor(int chapter) => chapter switch
+    {
+        1 => new[] { new RewardItem(RewardKind.Gold, 60) },
+        2 => new[] { new RewardItem(RewardKind.Gold, 120), new RewardItem(RewardKind.Gem, 1) },
+        _ => new[] { new RewardItem(RewardKind.Gold, 60 + 70 * (chapter - 1)), new RewardItem(RewardKind.Gem, chapter - 1),
+            new RewardItem(RewardKind.Energy, 1) },
+    };
+
+    // ---------------- Chapter rewards ----------------
+
+    // Red dot ("something new") at the top right corner of a button.
+    static GameObject RedDot(Transform parent, float size)
+    {
+        var ring = Img(parent, "RedDot", circle, Color.white);
+        ring.rectTransform.Place(new Vector2(1f, 1f), new Vector2(-size * 0.3f, -size * 0.3f), new Vector2(size, size));
+        ring.raycastTarget = false;
+        var dot = Img(ring.transform, "Dot", circle, new Color(0.92f, 0.16f, 0.18f));
+        dot.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.8f, size * 0.8f));
+        dot.raycastTarget = false;
+        return ring.gameObject;
+    }
+
+    // Chest above Play (opens ChapterRewardPopup) with its red dot; the message line moves under Play to make room.
+    static void AddRewardButton(HomePopup popup, RectTransform group)
+    {
+        var chest = Img(group, "RewardButton", Icon("ui_chest"), Color.white);
+        chest.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 480), new Vector2(140, 140));
+        chest.preserveAspect = true;
+        var dot = RedDot(chest.transform, 46);
+        var message = group.Find("Message") as RectTransform;
+        if (message != null) message.anchoredPosition = new Vector2(0, 150);
+        Wire(popup, "rewardButton", chest.gameObject.AddComponent<TapButton>());
+        Wire(popup, "rewardDot", dot);
+    }
+
+    static GameObject BuildChapterRewards()
+    {
+        var (root, group) = PopupRoot<ChapterRewardPopup>("ChapterRewardPopup", 0.7f);
+        var popup = root.GetComponent<ChapterRewardPopup>();
+        var arrow = Icon("ui_arrow");
+
+        var panel = Img(group, "Panel", square, PanelColor);
+        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(940, 1300));
+        var p = panel.transform;
+        Label(p, "Title", "reward.title", "PHẦN THƯỞNG", 64, Gold).rectTransform
+            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 570), new Vector2(800, 90));
+
+        var chapter = CodeText(p, "Chapter", "Chương 1 - Bãi Cát Vàng", 40);
+        chapter.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 475), new Vector2(660, 60));
+        chapter.enableAutoSizing = true;
+        chapter.fontSizeMin = 26;
+        chapter.fontSizeMax = 40;
+        var previous = RoundButton(p, "PreviousButton", new Vector2(0.5f, 0.5f), new Vector2(-400, 475), 84, arrow, 0.55f);
+        previous.transform.Find("Icon").localRotation = Quaternion.Euler(0, 0, 180);
+        var next = RoundButton(p, "NextButton", new Vector2(0.5f, 0.5f), new Vector2(400, 475), 84, arrow, 0.55f);
+        var previousDot = RedDot(previous.transform, 32);
+        var nextDot = RedDot(next.transform, 32);
+
+        // Scroll view: Viewport (masked) > Content (rows stacked from the top).
+        var scrollRt = Rect(p, "Scroll");
+        scrollRt.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(880, 900));
+        var scroll = scrollRt.gameObject.AddComponent<ScrollRect>();
+        var viewport = Img(scrollRt, "Viewport", square, new Color(0f, 0f, 0f, 0.15f));
+        viewport.rectTransform.Stretch();
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var content = Rect(viewport.transform, "Content");
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+        var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(10, 10, 10, 10);
+        layout.spacing = 16;
+        layout.childAlignment = TextAnchor.UpperCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        scroll.viewport = viewport.rectTransform;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Elastic;
+        scroll.scrollSensitivity = 30f;
+
+        var row = BuildRewardRow(content);
+
+        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -570), new Vector2(420, 100),
+            new Color(0.2f, 0.6f, 1f), out var close);
+
+        Wire(popup, "chapterLabel", chapter);
+        Wire(popup, "previousButton", previous);
+        Wire(popup, "nextButton", next);
+        Wire(popup, "previousDot", previousDot);
+        Wire(popup, "nextDot", nextDot);
+        Wire(popup, "rowContainer", content);
+        Wire(popup, "rowTemplate", row);
+        Wire(popup, "scroll", scroll);
+        Wire(popup, "closeButton", close);
+        return root;
+    }
+
+    // One milestone row (inactive template): goal + progress on the left, rewards in the middle, Claim on the right.
+    static ChapterRewardRow BuildRewardRow(Transform content)
+    {
+        var bg = Img(content, "RowTemplate", square, new Color(1f, 1f, 1f, 0.07f));
+        bg.rectTransform.sizeDelta = new Vector2(860, 170);
+        var r = bg.transform;
+        var row = bg.gameObject.AddComponent<ChapterRewardRow>();
+
+        var goal = CodeText(r, "Goal", "Sống sót 3 phút", 38);
+        goal.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(215, 32), new Vector2(380, 56));
+        goal.alignment = TextAlignmentOptions.Left;
+        goal.enableAutoSizing = true;
+        goal.fontSizeMin = 24;
+        goal.fontSizeMax = 38;
+        var progress = CodeText(r, "Progress", "01:20 / 03:00", 30, new Color(1f, 1f, 1f, 0.65f));
+        progress.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(215, -32), new Vector2(380, 44));
+        progress.alignment = TextAlignmentOptions.Left;
+
+        var rewards = RewardList(r, new Vector2(75, 0), new Vector2(250, 110), 120, 64, 30);
+
+        var claim = Img(r, "ClaimButton", square, new Color(0.3f, 0.75f, 0.35f));
+        claim.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(-115, 0), new Vector2(200, 96));
+        var label = CodeText(claim.transform, "Label", "Nhận", 38);
+        label.rectTransform.Stretch();
+        var button = claim.gameObject.AddComponent<TapButton>();
+        var so = new SerializedObject(button);
+        so.FindProperty("playSound").boolValue = false; // the popup plays the chest sound when a claim succeeds
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        Wire(row, "Goal", goal);
+        Wire(row, "Progress", progress);
+        Wire(row, "Rewards", rewards);
+        Wire(row, "ClaimButton", button);
+        Wire(row, "ClaimBackground", claim);
+        Wire(row, "ClaimLabel", label);
+        bg.gameObject.SetActive(false);
+        return row;
+    }
+
+    // A row of rewards (RewardListView): items of itemWidth with an icon above "x20", centered.
+    internal static RewardListView RewardList(Transform parent, Vector2 pos, Vector2 size, float itemWidth, float iconSize,
+        float textSize)
+    {
+        var rewards = Rect(parent, "Rewards");
+        rewards.Place(new Vector2(0.5f, 0.5f), pos, size);
+        var h = rewards.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.childAlignment = TextAnchor.MiddleCenter;
+        h.spacing = 6;
+        h.childControlWidth = false;
+        h.childControlHeight = false;
+        h.childForceExpandWidth = false;
+        h.childForceExpandHeight = false;
+
+        var item = Rect(rewards, "RewardTemplate");
+        item.sizeDelta = new Vector2(itemWidth, iconSize + textSize + 10);
+        var icon = Img(item, "Icon", Icon("ui_gem"), Color.white);
+        icon.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -iconSize * 0.5f), new Vector2(iconSize, iconSize));
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        var amount = CodeText(item, "Amount", "x20", textSize);
+        amount.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, textSize * 0.6f), new Vector2(itemWidth, textSize * 1.3f));
+        item.gameObject.SetActive(false);
+
+        var view = rewards.gameObject.AddComponent<RewardListView>();
+        Wire(view, "template", item.gameObject);
+        Wire(view, "gemIcon", Icon("ui_gem"));
+        Wire(view, "energyIcon", Icon("ui_energy"));
+        Wire(view, "goldIcon", Icon("ui_gold"));
+        Wire(view, "expIcon", Icon("ui_exp"));
+        return view;
+    }
+
+    // End-of-run screen: "Phần thưởng" + the rewards under the stats; the Restart button moves down to make room.
+    internal static void AddResultRewards(ResultPopup popup, RectTransform group)
+    {
+        var block = Rect(group, "RewardsBlock");
+        block.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(900, 190));
+        Label(block, "Title", "result.rewards", "Phần thưởng", 38, Gold).rectTransform
+            .Place(new Vector2(0.5f, 1f), new Vector2(0, -25), new Vector2(700, 50));
+        var list = RewardList(block, new Vector2(0, -25), new Vector2(880, 130), 160, 80, 40);
+        var restart = group.Find("RestartButton") as RectTransform;
+        if (restart != null) restart.anchoredPosition += new Vector2(0, -180);
+        Wire(popup, "rewardsBlock", block.gameObject);
+        Wire(popup, "rewardList", list);
+    }
+
+    // Gold pill right of the gem pill (coin icon + amount). Wires HomePopup.goldText.
+    static void AddGoldUi(HomePopup popup, RectTransform gemPill)
+    {
+        var pill = Img(gemPill.parent, "Gold", square, new Color(0f, 0f, 0f, 0.55f));
+        pill.rectTransform.Place(new Vector2(0f, 1f),
+            gemPill.anchoredPosition + new Vector2(gemPill.sizeDelta.x + 20, 0), gemPill.sizeDelta);
+        var icon = Img(pill.transform, "Icon", Icon("ui_gold"), Color.white);
+        icon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(44, 0), new Vector2(64, 64));
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        var value = CodeText(pill.transform, "Value", "0", 46);
+        value.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(30, 0), new Vector2(160, 70));
+        value.enableAutoSizing = true;
+        value.fontSizeMin = 28;
+        value.fontSizeMax = 46;
+        Wire(popup, "goldText", value);
+    }
+
+    // Menu: everything added since the UI was first built (gems + buy energy, gold, chapter rewards chest + popup,
+    // end-of-run rewards) on the existing HomePopup / ResultPopup prefabs. Safe to run again: skips what is there.
+    [MenuItem("Survivor/Update UI (gems, gold, rewards)")]
+    public static void UpdateCurrencyAndRewardUi()
+    {
+        AddGemsToHome();
+        AddChapterRewardsToHome();
+        AddPatrolToHome();
+        AddProfileToHome();
+        AddTabBarToHome();
+
+        const string homePath = PrefabDir + "/HomePopup.prefab";
+        var home = PrefabUtility.LoadPrefabContents(homePath);
+        try
+        {
+            var popup = home.GetComponent<HomePopup>();
+            var gems = home.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "Gems");
+            if (popup == null || gems == null) Debug.LogError(homePath + ": HomePopup / Gems pill not found.");
+            else if (gems.parent.Find("Gold") != null) Debug.Log(homePath + ": already has the gold pill.");
+            else
+            {
+                AddGoldUi(popup, gems);
+                PrefabUtility.SaveAsPrefabAsset(home, homePath);
+                Debug.Log(homePath + ": gold pill added.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(home);
+        }
+
+        const string resultPath = PrefabDir + "/ResultPopup.prefab";
+        var result = PrefabUtility.LoadPrefabContents(resultPath);
+        try
+        {
+            var popup = result.GetComponent<ResultPopup>();
+            var group = result.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "AnimatedGroup");
+            if (popup == null || group == null) Debug.LogError(resultPath + ": ResultPopup / AnimatedGroup not found.");
+            else if (group.Find("RewardsBlock") != null) Debug.Log(resultPath + ": already has the rewards.");
+            else
+            {
+                AddResultRewards(popup, group);
+                PrefabUtility.SaveAsPrefabAsset(result, resultPath);
+                Debug.Log(resultPath + ": end-of-run rewards added.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(result);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // Menu: the chapter rewards popup (built when missing, added to PopupCatalog) and the chest button on the existing
+    // HomePopup prefab. Safe to run twice.
+    [MenuItem("Survivor/Add chapter rewards to Home UI")]
+    public static void AddChapterRewardsToHome()
+    {
+        CreateUiSprites();
+        var popupPrefab = Save("ChapterRewardPopup", BuildChapterRewards, false);
+        var oldRow = popupPrefab.GetComponentInChildren<ChapterRewardRow>(true);
+        if (oldRow == null || oldRow.Rewards == null) // built by an older version (no RewardListView): rebuild it
+            popupPrefab = Save("ChapterRewardPopup", BuildChapterRewards, true);
+        AddToCatalog(popupPrefab);
+
+        const string path = PrefabDir + "/HomePopup.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<HomePopup>();
+            var play = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "PlayButton");
+            if (popup == null || play == null)
+            {
+                Debug.LogError(path + ": HomePopup / PlayButton not found.");
+                return;
+            }
+            if (play.parent.Find("RewardButton") != null)
+                Debug.Log(path + ": already has the chapter reward button.");
+            else
+            {
+                AddRewardButton(popup, (RectTransform)play.parent);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log(path + ": chapter reward button added.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    // Gem pill right of the energy pill (gem icon + amount) and a round "+" on the energy pill's right end (buy an
+    // energy pack with gems). Wires HomePopup.gemText / buyEnergyButton.
+    static void AddGemUi(HomePopup popup, RectTransform energyPill)
+    {
+        var group = energyPill.parent;
+        var gem = Icon("ui_gem");
+
+        var plus = Img(energyPill, "BuyEnergyButton", circle, new Color(0.3f, 0.8f, 0.35f));
+        plus.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(0, 0), new Vector2(64, 64));
+        var plusText = Txt(plus.transform, "Plus", "+", 52, Color.white);
+        plusText.rectTransform.Stretch();
+        plusText.raycastTarget = false;
+        var buy = plus.gameObject.AddComponent<TapButton>();
+
+        var pill = Img(group, "Gems", square, new Color(0f, 0f, 0f, 0.55f));
+        var energyPos = energyPill.anchoredPosition;
+        var energyWidth = energyPill.sizeDelta.x;
+        pill.rectTransform.Place(new Vector2(0f, 1f), new Vector2(energyPos.x + energyWidth * 0.5f + 60 + 120, energyPos.y),
+            new Vector2(240, energyPill.sizeDelta.y));
+        var icon = Img(pill.transform, "Icon", gem, Color.white);
+        icon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(44, 0), new Vector2(64, 64));
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        var value = CodeText(pill.transform, "Value", "100", 46);
+        value.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(30, 0), new Vector2(160, 70));
+
+        Wire(popup, "buyEnergyButton", buy);
+        Wire(popup, "gemText", value);
+    }
+
+    // Menu: adds the gem pill and the "+" (buy energy) button to the existing HomePopup prefab without rebuilding it.
+    // Safe to run twice.
+    [MenuItem("Survivor/Add gems to Home UI")]
+    public static void AddGemsToHome()
+    {
+        const string path = PrefabDir + "/HomePopup.prefab";
+        CreateUiSprites();
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<HomePopup>();
+            var pill = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "Energy");
+            if (popup == null || pill == null)
+            {
+                Debug.LogError(path + ": HomePopup / Energy pill not found.");
+                return;
+            }
+            if (pill.parent.Find("Gems") != null)
+            {
+                Debug.Log(path + ": already has the gem UI.");
+                return;
+            }
+            AddGemUi(popup, pill);
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            Debug.Log(path + ": gem UI added.");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
     }
 
     // ---------------- Settings ----------------
@@ -435,6 +1278,7 @@ public static class HomeUiBuilder
         c.DamageTakenScale = damage;
         c.SpawnRateScale = spawn;
         c.Bosses = bosses;
+        c.PatrolRates = PatrolRatesFor(n);
         AssetDatabase.CreateAsset(c, path);
         return c;
     }

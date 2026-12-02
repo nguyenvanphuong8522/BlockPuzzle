@@ -73,3 +73,33 @@ MonoBehaviour:
     Preload: 1
     KeepLoaded: 1
     KeepAsset: 1
+  - TypeName: ChapterRewardPopup
+    Asset:
+      m_AssetGUID: 4635c1817763eb84ea5be71fa0b9e209
+      m_SubObjectName: 
+      m_SubObjectType: 
+      m_SubObjectGUID: 
+      m_EditorAssetChanged: 0
+    Preload: 1
+    KeepLoaded: 1
+    KeepAsset: 1
+  - TypeName: PatrolPopup
+    Asset:
+      m_AssetGUID: 77d7bd6ccb7d96443aa9bcb6e535593c
+      m_SubObjectName: 
+      m_SubObjectType: 
+      m_SubObjectGUID: 
+      m_EditorAssetChanged: 0
+    Preload: 1
+    KeepLoaded: 1
+    KeepAsset: 1
+  - TypeName: RenamePopup
+    Asset:
+      m_AssetGUID: d53e3e649c62fd44ca25ff8d06badfec
+      m_SubObjectName: 
+      m_SubObjectType: 
+      m_SubObjectGUID: 
+      m_EditorAssetChanged: 0
+    Preload: 1
+    KeepLoaded: 1
+    KeepAsset: 1

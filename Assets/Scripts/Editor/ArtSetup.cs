@@ -26,6 +26,8 @@ public static class ArtSetup
     const string GroundPath = "Assets/Art/Ground/ground_sand.png";
     const string AudioDir = "Assets/Audio";
     const string AtlasPath = "Assets/Art/GameSprites.spriteatlasv2";
+    const string UiAtlasPath = "Assets/Art/UiSprites.spriteatlasv2";
+    const string UiDir = "Assets/Art/UI";
     const string SpriteCatalogPath = "Assets/Resources/SpriteCatalog.asset";
     const string AudioCatalogPath = "Assets/Resources/AudioCatalog.asset";
     const string GemPickupSettingsPath = "Assets/Resources/GemPickupSettings.asset";
@@ -118,17 +120,26 @@ public static class ArtSetup
     }
 
     // One atlas for all sprites: they share one texture, so the renderer keeps them in a few draw calls.
+    // GameSprites = every game sprite (Assets/Art/Sprites); UiSprites = the pictures the UI prefabs use (Assets/Art/UI),
+    // kept apart so a prefab never pulls the big game atlas into its Addressables bundle, while the UI images still
+    // share one texture (fewer UI draw calls).
     static void CreateAtlas()
     {
-        if (!File.Exists(AtlasPath))
+        CreateAtlas(AtlasPath, SpritesDir);
+        CreateAtlas(UiAtlasPath, UiDir);
+    }
+
+    static void CreateAtlas(string atlasPath, string folder)
+    {
+        if (!File.Exists(atlasPath))
         {
             var atlas = new SpriteAtlasAsset();
-            atlas.Add(new UnityEngine.Object[] { AssetDatabase.LoadAssetAtPath<DefaultAsset>(SpritesDir) });
-            SpriteAtlasAsset.Save(atlas, AtlasPath);
+            atlas.Add(new UnityEngine.Object[] { AssetDatabase.LoadAssetAtPath<DefaultAsset>(folder) });
+            SpriteAtlasAsset.Save(atlas, atlasPath);
             AssetDatabase.Refresh();
         }
 
-        if (!(AssetImporter.GetAtPath(AtlasPath) is SpriteAtlasImporter importer)) return;
+        if (!(AssetImporter.GetAtPath(atlasPath) is SpriteAtlasImporter importer)) return;
         importer.packingSettings = new SpriteAtlasPackingSettings
         {
             blockOffset = 1, padding = 4, enableRotation = false, enableTightPacking = false
@@ -258,7 +269,10 @@ public static class ArtSetup
     static Sprite[] Frames(string prefix) =>
         Files(SpritesDir, prefix + "*.png").Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(s => s != null).ToArray();
 
-    static Sprite Single(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"{SpritesDir}/{name}.png");
+    // Game sprites are in Assets/Art/Sprites (packed in the atlas); the few UI pictures the UI prefabs use directly are
+    // in Assets/Art/UI (outside the atlas, see AddressablesDupeReport).
+    static Sprite Single(string name) =>
+        AssetDatabase.LoadAssetAtPath<Sprite>($"{SpritesDir}/{name}.png") ?? AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/UI/{name}.png");
 
     static T LoadOrCreate<T>(string path) where T : ScriptableObject
     {

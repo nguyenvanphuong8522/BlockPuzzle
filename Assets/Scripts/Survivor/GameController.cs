@@ -10,7 +10,7 @@ namespace Survivor
     // Runs the game loop in a fixed, explicit order every frame (no per-enemy Update calls).
     public sealed class GameController : IStartable, ITickable, ILateTickable
     {
-        enum State { Loading, Playing, Choosing, Paused, DebugPaused, Ended }
+        enum State { Loading, Playing, Dying, Choosing, Paused, DebugPaused, Ended }
 
         readonly GameConfig config;
         readonly InputService input;
@@ -25,6 +25,7 @@ namespace Survivor
         readonly BloodSystem blood;
         readonly ChapterService chapters;   // the chapter being played (picked on the Home screen)
         readonly EnergyService energy;
+        readonly RewardService rewards;
         readonly HomeSettings home;       // scene change timing (Chuyển cảnh)
         ScreenFader fader;
         bool leaving;                     // going back to Home / restarting: the scene is about to reload
@@ -55,6 +56,8 @@ namespace Survivor
         readonly BossArenaSystem arena;
 
         State state;
+        State pausedFrom;               // Playing or Dying: what Resume goes back to
+        float deathTimer;               // seconds since the hero died (scaled, so it stops while paused)
         bool choosingForChest;
         int selectedCard;
         float menuOpenedAt;             // ignore stick / buttons briefly after a menu opens, so a held input does not pick by accident
@@ -72,6 +75,7 @@ namespace Survivor
 
         public bool IsChoosing => state == State.Choosing;
         public bool IsEnded => state == State.Ended;
+        public bool IsDying => state == State.Dying;
 
         public GameController(GameConfig config, InputService input, Player player, EnemySystem enemies,
             EnemySpawner spawner, ProjectileSystem projectiles, GemSystem gems, PickupSystem pickups,
@@ -81,7 +85,7 @@ namespace Survivor
             InstancedRenderer renderer, AudioService audio, DecorationSystem decorations, SpriteCatalog sprites, CameraShake shake, HapticsService haptics,
             BossArenaSystem arena, FloatingTextSystem floatingText, BossSkillSystem bossSkills,
             EnemyBulletSystem enemyBullets, PoisonPoolSystem poison, EliteSystem elites, TimelineSystem timeline, BossRoster bossRoster, PlayerTuning tuning, BloodSystem blood,
-            ChapterService chapters, EnergyService energy, HomeSettings home)
+            ChapterService chapters, EnergyService energy, HomeSettings home, RewardService rewards)
         {
             this.arena = arena;
             this.floatingText = floatingText;
@@ -105,6 +109,7 @@ namespace Survivor
             this.blood = blood;
             this.chapters = chapters;
             this.energy = energy;
+            this.rewards = rewards;
             this.home = home;
             this.weapons = weapons;
             this.companions = companions;
@@ -201,6 +206,9 @@ namespace Survivor
                 case State.Ended:
                     if (input.WasPressed(Key.R) || (MenuReady && input.SubmitPressed)) GoHome();
                     return;
+                case State.Dying:
+                    TickDying();
+                    return;
             }
 
             if (input.PausePressed)
@@ -238,10 +246,52 @@ namespace Survivor
 
             hud.SetTime(stats.Elapsed);
 
-            if (player.IsDead) End(false);
+            if (player.IsDead) BeginDying();
             else if (stats.Elapsed >= chapters.Current.SurviveSeconds && !BossPending()) End(true);
             else if (progress.PendingChests > 0) OpenChoice(forChest: true);
             else if (progress.PendingLevelUps > 0) OpenChoice(forChest: false);
+        }
+
+        // HP reached 0: the hero plays its death animation (PlayerTuning "Hero chết"), then Game Over shows after a delay.
+        // From here no input moves the hero (the joystick is switched off, Player.Tick is no longer called).
+        void BeginDying()
+        {
+            state = State.Dying;
+            deathTimer = 0f;
+            haptics.Stop();
+            input.Joystick = Vector2.zero;
+            hud.LockJoystick();
+            audio.StopMusic();
+        }
+
+        // While dying, the world goes on around the body, but nothing new happens to the hero: no spawns, no new
+        // weapon or companion attacks (shots already flying finish), no gem / pickup collection (so no level-up or
+        // chest), the clock stops. Enemies still move and may die from shots in flight; Player.TryHurt / Heal ignore
+        // a dead hero, so nothing can hit or revive it. The pause button still works and Resume comes back here.
+        void TickDying()
+        {
+            if (input.PausePressed)
+            {
+                Pause();
+                return;
+            }
+            var dt = Mathf.Min(Time.deltaTime, Mathf.Max(1f, Time.timeScale) / 20f);
+            player.TickDeath(dt);
+            enemies.Tick(dt);
+            bossSkills.Tick(dt);
+            enemyBullets.Tick(dt);
+            arena.Tick(dt);
+            boomerangs.Tick(dt);
+            projectiles.Tick(dt);
+            enemies.RemoveDead();
+            poison.Tick(dt);
+            effects.Tick(dt);
+            blood.Tick(dt);
+            damageNumbers.Tick(dt);
+            floatingText.Tick(dt);
+
+            deathTimer += dt;
+            if (deathTimer >= tuning.DeathDuration + tuning.GameOverDelay) End(false);
         }
 
         public void LateTick()
@@ -312,7 +362,8 @@ namespace Survivor
         // The game loop simply stops ticking while paused (music keeps playing, quieter settings apply live).
         public void Pause()
         {
-            if (state != State.Playing) return;
+            if (state != State.Playing && state != State.Dying) return;
+            pausedFrom = state;
             state = State.Paused;
             haptics.Stop();
             input.Joystick = Vector2.zero;
@@ -341,7 +392,7 @@ namespace Survivor
         {
             if (state != State.Paused) return;
             popups.Dismiss<PausePopup>();
-            state = State.Playing;
+            state = pausedFrom;
         }
 
         bool MenuReady => Time.unscaledTime - menuOpenedAt > MenuInputDelay;
@@ -397,6 +448,9 @@ namespace Survivor
         {
             state = State.Ended;
             chapters.RecordResult(survived, stats.Elapsed); // best time; survived = cleared (opens the next chapter)
+            // End-of-run reward (ChapterData > Thưởng cuối trận): won or lost, by how long the run lasted.
+            var runRewards = rewards.RunRewards(chapters.Current, stats.Elapsed, survived);
+            rewards.Grant(runRewards);
             haptics.Stop();
             menuOpenedAt = Time.unscaledTime;
             audio.StopMusic();
@@ -405,6 +459,7 @@ namespace Survivor
             popups.Show<ResultPopup>(new ResultData
             {
                 Survived = survived, Seconds = stats.Elapsed, Kills = stats.Kills.Value, Level = progress.Level.Value,
+                Rewards = runRewards,
                 OnRestart = GoHome
             });
         }

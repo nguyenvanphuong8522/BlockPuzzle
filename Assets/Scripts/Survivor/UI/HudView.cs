@@ -259,6 +259,14 @@ namespace Survivor
         // Called when a menu opens, so a finger held on the joystick does not keep the player walking.
         public void ReleaseJoystick() => joystick.Release();
 
+        // The hero died: the joystick lets go and stops taking touches for the rest of the run (a disabled
+        // component gets no pointer events; the scene reloads for the next run).
+        public void LockJoystick()
+        {
+            joystick.Release();
+            joystick.enabled = false;
+        }
+
         void OnDestroy()
         {
             Loc.Changed -= RefreshTexts;

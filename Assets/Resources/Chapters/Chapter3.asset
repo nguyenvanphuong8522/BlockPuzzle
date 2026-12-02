@@ -19,6 +19,66 @@ MonoBehaviour:
   Bosses: {fileID: 11400000, guid: e470ac1ab68d0754cbac6dbcb51c0f56, type: 2}
   Timeline: {fileID: 11400000, guid: 15bb7ad643cf09742a519e766384e20b, type: 2}
   EnergyCost: 0
+  Milestones:
+  - Goal: 0
+    Minutes: 3
+    Rewards:
+    - Kind: 0
+      Amount: 20
+  - Goal: 0
+    Minutes: 6
+    Rewards:
+    - Kind: 0
+      Amount: 30
+    - Kind: 1
+      Amount: 10
+  - Goal: 1
+    Minutes: 3
+    Rewards:
+    - Kind: 0
+      Amount: 50
+  RunRewards:
+  - Minutes: 0
+    Rewards:
+    - Kind: 2
+      Amount: 10
+  - Minutes: 2
+    Rewards:
+    - Kind: 2
+      Amount: 20
+  - Minutes: 4
+    Rewards:
+    - Kind: 2
+      Amount: 30
+  - Minutes: 6
+    Rewards:
+    - Kind: 2
+      Amount: 40
+  - Minutes: 8
+    Rewards:
+    - Kind: 2
+      Amount: 50
+    - Kind: 0
+      Amount: 5
+  WinRewards:
+  - Kind: 2
+    Amount: 150
+  - Kind: 0
+    Amount: 20
+  PatrolRates:
+  - Kind: 2
+    Amount: 200
+  - Kind: 0
+    Amount: 2
+  - Kind: 1
+    Amount: 1
   EnemyHpScale: 2.4
   DamageTakenScale: 1.6
   SpawnRateScale: 1.3
+  GroundTile: {fileID: 0}
+  GroundTileSize: 6
+  OwnGroundLook: 0
+  GroundTint: {r: 1, g: 1, b: 1, a: 1}
+  GroundSaturation: 1
+  Decorations: []
+  DecorationDensity: 0.3
