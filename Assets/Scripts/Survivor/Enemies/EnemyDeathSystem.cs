@@ -6,6 +6,8 @@ namespace Survivor
     // burst outward, spin, fall with gravity and fade. Played after the enemy is removed from EnemySystem, so it
     // no longer moves, hits or blocks anything. Purely cosmetic, stored in flat arrays.
     // When too many pieces are alive at once (huge area kills), new deaths just vanish like before.
+    // Types with DeathRoll (EnemyTypeSettings > Chết lăn đi) do not shatter: the whole body tumbles away along the
+    // killing blow, spinning and hopping, then fades.
     public sealed class EnemyDeathSystem
     {
         const int MaxPieces = 8000;
@@ -36,6 +38,13 @@ namespace Survivor
         readonly bool[] mirror = new bool[MaxPieces];
         readonly Texture[] texture = new Texture[MaxPieces];
         readonly Color[] color = new Color[MaxPieces];      // white for sprite pieces, type color for circle pieces
+        // Rolling bodies (EnemyTypeSettings > Chết lăn đi): one piece = the whole picture, no gravity.
+        readonly bool[] roll = new bool[MaxPieces];
+        readonly float[] friction = new float[MaxPieces];
+        readonly float[] hop = new float[MaxPieces];       // hop height (world units) at full speed
+        readonly float[] hopRate = new float[MaxPieces];
+        readonly float[] hopPhase = new float[MaxPieces];  // advances with the distance rolled
+        readonly float[] startSpeed = new float[MaxPieces];
 
         public int Count => count;
 
@@ -51,9 +60,12 @@ namespace Survivor
         }
 
         // Called by EnemySystem for each enemy that died this frame. It shatters in the walk frame it died in.
-        public void Add(Vector2 at, float radius, int enemyType, int enemyId, bool isBoss)
+        // push = direction of the killing blow (zero = unknown: away from the hero); only used by rolling types.
+        public void Add(Vector2 at, float radius, int enemyType, int enemyId, bool isBoss, Vector2 push = default)
         {
-            var n = isBoss ? BossGrid : Grid;
+            var settings = enemyType < config.Enemies.Length ? config.Enemies[enemyType].Settings : null;
+            var rolls = !isBoss && settings != null && settings.DeathRoll;
+            var n = rolls ? 1 : isBoss ? BossGrid : Grid;
             if (count + n * n > MaxPieces) return;
             if (!renderer.IsVisible(at, radius * 3f)) return; // off screen: nothing to see
 
@@ -111,6 +123,8 @@ namespace Survivor
                 mirror[i] = mirrored;
                 texture[i] = tex;
                 color[i] = tint;
+                roll[i] = rolls;
+                if (rolls) StartRoll(i, at, settings, push);
             }
 
             if (isBoss)
@@ -118,6 +132,25 @@ namespace Survivor
                 shake.Add(0.5f);
                 effects.Burst(at, radius * 2.2f, new Color(1f, 1f, 1f, 0.7f), 0.4f);
             }
+        }
+
+        // The whole body tumbles away along the killing blow (away from the hero when it has no direction).
+        void StartRoll(int i, Vector2 at, EnemyTypeSettings s, Vector2 push)
+        {
+            var dir = push.sqrMagnitude > 0.0001f ? push.normalized : at - player.Position;
+            if (dir.sqrMagnitude < 0.0001f) dir = Random.insideUnitCircle;
+            dir = Quaternion.Euler(0f, 0f, Random.Range(-s.RollSpread, s.RollSpread)) * dir.normalized;
+            var speed = s.RollSpeed * Random.Range(0.85f, 1.15f);
+            velocity[i] = dir * speed;
+            startSpeed[i] = Mathf.Max(0.01f, speed);
+            friction[i] = s.RollFriction;
+            // Rolling right turns clockwise (negative angle); straight up / down still spins a little.
+            var side = Mathf.Abs(dir.x) > 0.2f ? -Mathf.Sign(dir.x) : (Random.value < 0.5f ? -1f : 1f);
+            spin[i] = side * s.RollSpin * Mathf.PI * 2f; // radians per world unit rolled
+            hop[i] = s.RollHop * size[i].y * 0.5f;
+            hopRate[i] = s.RollHopRate;
+            hopPhase[i] = 0f;
+            life[i] = s.RollTime;
         }
 
         public void Tick(float dt)
@@ -128,6 +161,16 @@ namespace Survivor
                 if (age[i] >= life[i])
                 {
                     RemoveAt(i);
+                    continue;
+                }
+
+                if (roll[i])
+                {
+                    velocity[i] *= Mathf.Exp(-friction[i] * dt);
+                    var step = velocity[i].magnitude * dt;
+                    position[i] += velocity[i] * dt;
+                    angle[i] += spin[i] * step;
+                    hopPhase[i] += Mathf.PI * hopRate[i] * dt * Mathf.Min(1f, velocity[i].magnitude / startSpeed[i]);
                     continue;
                 }
 
@@ -159,6 +202,12 @@ namespace Survivor
             mirror[i] = mirror[last];
             texture[i] = texture[last];
             color[i] = color[last];
+            roll[i] = roll[last];
+            friction[i] = friction[last];
+            hop[i] = hop[last];
+            hopRate[i] = hopRate[last];
+            hopPhase[i] = hopPhase[last];
+            startSpeed[i] = startSpeed[last];
             texture[last] = null;
         }
 
@@ -174,6 +223,15 @@ namespace Survivor
                 c.a *= t < 0.55f ? 1f : 1f - (t - 0.55f) / 0.45f;
                 var flash = age[i] < FlashTime ? 1f : 0f;
                 var s = size[i] * (t < 0.6f ? 1f : 1f - (t - 0.6f) * 1.2f);   // shrink a little at the end
+                var p = position[i];
+                if (roll[i])
+                {
+                    // Rolling body: full size, fades over the last third, hops while it still moves fast.
+                    c = color[i];
+                    c.a *= t < 0.66f ? 1f : 1f - (t - 0.66f) / 0.34f;
+                    s = size[i];
+                    p.y += Mathf.Abs(Mathf.Sin(hopPhase[i])) * hop[i] * Mathf.Min(1f, velocity[i].magnitude / startSpeed[i]);
+                }
 
                 var tex = texture[i];
                 if (!ReferenceEquals(tex, null)) // plain reference check: Unity's "!= null" asks the engine every time
@@ -185,11 +243,11 @@ namespace Survivor
                     }
                     // Mirroring a piece = rotate half a turn and flip vertically.
                     var a = mirror[i] ? Mathf.PI + angle[i] : angle[i];
-                    target.DrawRotated(brush, uv[i], position[i], new Vector2(s.x, mirror[i] ? -s.y : s.y), a, c, flash);
+                    target.DrawRotated(brush, uv[i], p, new Vector2(s.x, mirror[i] ? -s.y : s.y), a, c, flash);
                 }
                 else
                 {
-                    target.Rect(RenderLayer.Effects, position[i], s, c);
+                    target.Rect(RenderLayer.Effects, p, s, c);
                 }
             }
         }

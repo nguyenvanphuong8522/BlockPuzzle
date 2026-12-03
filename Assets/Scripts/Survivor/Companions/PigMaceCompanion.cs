@@ -64,7 +64,7 @@ namespace Survivor
             if (Random.value * 100f < t.AtkChancePercent)
             {
                 var bonus = At(t.AtkBonus);
-                hero.Stats.BonusMight += bonus;
+                hero.Stats.Add(HeroStat.Atk, StatLayer.Run, bonus);
                 ctx.Effects.Ring(hero.Position, 1.3f, t.AtkColor, 0.5f);
                 ctx.Effects.Burst(hero.Position, 0.9f, t.AtkColor, 0.3f);
                 ctx.FloatingText.Show(Format(Loc.Text(t.AtkText), (bonus * 100f).ToString("0.#")), t.AtkColor);

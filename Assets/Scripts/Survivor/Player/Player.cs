@@ -32,13 +32,14 @@ namespace Survivor
 
         public Player(GameConfig config, PlayerTuning tuning, DebugSettings debug, SpriteCatalog sprites, AudioService audio,
             HapticsService haptics, DamageNumberSystem damageNumbers, BloodSystem blood,
-            ChapterService chapters)
+            ChapterService chapters, TalentService talents)
         {
             this.damageNumbers = damageNumbers;
             this.blood = blood;
             this.chapters = chapters;
             this.tuning = tuning;
             Stats = new PlayerStats(tuning);
+            talents.ApplyTo(Stats); // Home > Cường hóa bonuses, before HP is filled
             Radius = config.PlayerRadius;
             hurtCooldown = config.PlayerHurtCooldown;
             this.debug = debug;
@@ -78,8 +79,8 @@ namespace Survivor
         {
             if (hurtTimer > 0f || IsDead) return;
             // Armor (Giáp item): takes less damage, never below 1 so a hit always counts.
-            var reduction = Mathf.Clamp(Stats.DamageReduction, 0f, Stats.DamageReductionCap);
-            damage = Mathf.Max(1f, damage * chapters.Current.DamageTakenScale * (1f - reduction));
+            var reduction = Stats.DamageReduction; // items, capped by their Cap
+            damage = Mathf.Max(1f, damage * chapters.Current.DamageTakenScale * (1f - reduction) * (1f - Stats.Defense));
             hurtTimer = hurtCooldown;
             HurtFlash = 0.12f;
             audio.Play(Sfx.Hurt, 0.6f, 0.08f, 0.2f);
@@ -149,7 +150,7 @@ namespace Survivor
 
         public void IncreaseMaxHp(float amount)
         {
-            Stats.BonusMaxHp += amount;
+            Stats.Add(HeroStat.Hp, StatLayer.Run, amount);
             Heal(amount);
         }
 

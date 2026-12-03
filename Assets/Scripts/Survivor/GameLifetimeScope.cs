@@ -43,6 +43,8 @@ namespace Survivor
             builder.Register<GemService>(Lifetime.Singleton);     // gems (debug panel)
             builder.Register<GoldService>(Lifetime.Singleton);
             builder.Register<PlayerProfileService>(Lifetime.Singleton);
+            builder.RegisterInstance(TalentSettings.LoadOrDefault());
+            builder.Register<TalentService>(Lifetime.Singleton); // Home > Cường hóa
             builder.Register<RewardService>(Lifetime.Singleton);
             builder.Register<ChapterRewardService>(Lifetime.Singleton); // chapter rewards (debug panel)
             builder.Register<PatrolService>(Lifetime.Singleton); // patrol income (debug panel)

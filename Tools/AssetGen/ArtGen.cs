@@ -293,6 +293,7 @@ static class ArtGen
         for (var f = 0; f < 4; f++) Fire(f);
         UiArrow();
         UiIcons();
+        UiTalentIcons();
         for (var f = 0; f < 3; f++) Squid(f);
         InkBlob();
         for (var f = 0; f < 2; f++) BossClaw(f);
@@ -383,6 +384,8 @@ static class ArtGen
             c.Blush(84, 66 + bob);
             c.Smile(68, 66 + bob, 14, 6);
             c.Save(P(name));
+            // The idle frames also go to Art/UI for the Home hero page (prefabs never use the game atlas).
+            if (name.StartsWith("hero_idle_")) c.Save(PU("ui_" + name));
         }
     }
 
@@ -3147,6 +3150,106 @@ static class ArtGen
             c.Fill(Paint.Poly(66, 16, 106, 27, 66, 41), Paint.Hex("E8453C"));
             c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 54, 4, 14, 14);
             c.Save(PU("ui_tab_chapter"));
+        }
+    }
+
+    // Enhance tab + talent icons (Home > Cường hóa): own colors, not tinted.
+    static void UiTalentIcons()
+    {
+        // ui_tab_enhance: green potion bottle with a gold up arrow.
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("1B3A2A");
+            c.Fill(Paint.RoundRect(44, 6, 40, 20, 6), ink);
+            c.Fill(Paint.RoundRect(48, 9, 32, 14, 4), Paint.Hex("A8642E"));
+            c.Fill(Paint.Poly(46, 24, 82, 24, 82, 44, 112, 74, 112, 104, 96, 122, 32, 122, 16, 104, 16, 74, 46, 44), ink);
+            c.Fill(Paint.Poly(52, 28, 76, 28, 76, 46, 106, 76, 106, 102, 93, 116, 35, 116, 22, 102, 22, 76, 52, 46), Paint.Hex("CFF6FF"));
+            c.Fill(Paint.Poly(22, 84, 106, 84, 106, 102, 93, 116, 35, 116, 22, 102), Paint.Hex("4FCB5A"));
+            c.Fill(Paint.Poly(64, 50, 92, 80, 76, 80, 76, 108, 52, 108, 52, 80, 36, 80), ink);
+            c.Fill(Paint.Poly(64, 56, 85, 77, 72, 77, 72, 104, 56, 104, 56, 77, 43, 77), Paint.Hex("F6C445"));
+            c.G.FillEllipse(new SolidBrush(Color.FromArgb(170, 255, 255, 255)), 28, 60, 12, 20);
+            c.Save(PU("ui_tab_enhance"));
+        }
+        // ui_talent_atk: a raised sword.
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("1C2433");
+            c.Fill(Paint.Poly(64, 4, 80, 22, 80, 84, 48, 84, 48, 22), ink);
+            c.Fill(Paint.Poly(64, 10, 74, 24, 74, 80, 54, 80, 54, 24), Paint.Hex("E6EEF5"));
+            c.Fill(Paint.Poly(64, 10, 74, 24, 74, 80, 64, 80), Paint.Hex("B9C6D2"));
+            c.Fill(Paint.RoundRect(26, 80, 76, 16, 6), ink);
+            c.Fill(Paint.RoundRect(30, 83, 68, 10, 4), Paint.Hex("F6C445"));
+            c.Fill(Paint.RoundRect(54, 94, 20, 22, 4), ink);
+            c.Fill(Paint.RoundRect(57, 96, 14, 18, 3), Paint.Hex("8C4F22"));
+            c.G.FillEllipse(new SolidBrush(ink), 52, 110, 24, 16);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 55, 112, 18, 11);
+            c.Save(PU("ui_talent_atk"));
+        }
+        // ui_talent_hp: a red heart with a white plus.
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("5A1010");
+            c.G.FillEllipse(new SolidBrush(ink), 8, 14, 62, 62);
+            c.G.FillEllipse(new SolidBrush(ink), 58, 14, 62, 62);
+            c.Fill(Paint.Poly(12, 58, 116, 58, 64, 122), ink);
+            var red = Paint.Hex("E8453C");
+            c.G.FillEllipse(new SolidBrush(red), 14, 20, 52, 52);
+            c.G.FillEllipse(new SolidBrush(red), 62, 20, 52, 52);
+            c.Fill(Paint.Poly(18, 58, 110, 58, 64, 114), red);
+            c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 255, 255)), 26, 30, 18, 12);
+            c.G.FillRectangle(new SolidBrush(Paint.Hex("FFF4E0")), 56, 38, 16, 50);
+            c.G.FillRectangle(new SolidBrush(Paint.Hex("FFF4E0")), 39, 55, 50, 16);
+            c.Save(PU("ui_talent_hp"));
+        }
+        // ui_talent_def: a blue shield with a gold rim.
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("1C2433");
+            c.Fill(Paint.Poly(64, 4, 116, 22, 112, 70, 64, 124, 16, 70, 12, 22), ink);
+            c.Fill(Paint.Poly(64, 10, 110, 26, 106, 68, 64, 116, 22, 68, 18, 26), Paint.Hex("F6C445"));
+            c.Fill(Paint.Poly(64, 20, 100, 32, 97, 66, 64, 104, 31, 66, 28, 32), Paint.Hex("3F7FD6"));
+            c.Fill(Paint.Poly(64, 20, 100, 32, 97, 66, 64, 104), Paint.Hex("2F64B0"));
+            c.Fill(Paint.Star(64, 60, 20, 9, 5, -90), Paint.Hex("FFF1A8"));
+            c.Save(PU("ui_talent_def"));
+        }
+        // ui_talent_regen: a roasted drumstick (healing food).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("3A2416");
+            c.G.FillEllipse(new SolidBrush(ink), 10, 8, 80, 80);
+            c.Fill(Paint.Poly(58, 70, 70, 58, 104, 92, 92, 104), ink);
+            c.G.FillEllipse(new SolidBrush(ink), 92, 82, 30, 30);
+            c.G.FillEllipse(new SolidBrush(ink), 82, 92, 30, 30);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("B5652A")), 15, 13, 70, 70);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("D9873E")), 22, 18, 52, 46);
+            c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 230, 190)), 30, 24, 20, 12);
+            c.Fill(Paint.Poly(62, 70, 70, 62, 100, 92, 92, 100), Paint.Hex("FFF4E0"));
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFF4E0")), 96, 86, 22, 22);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFF4E0")), 86, 96, 22, 22);
+            c.Save(PU("ui_talent_regen"));
+        }
+        // ui_talent_crit: a yellow spiky burst with a white spark (crit rate).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            c.Fill(Paint.Star(64, 64, 62, 34, 10, -90), Paint.Hex("5A3A08"));
+            c.Fill(Paint.Star(64, 64, 54, 30, 10, -90), Paint.Hex("F6C445"));
+            c.Fill(Paint.Star(64, 64, 36, 20, 10, -90), Paint.Hex("FFE58A"));
+            c.Fill(Paint.Star(64, 64, 22, 7, 4, -90), Color.White);
+            c.Save(PU("ui_talent_crit"));
+        }
+        // ui_talent_critdmg: a red burst with a sword across it (crit damage).
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            c.Fill(Paint.Star(64, 64, 62, 36, 9, -90), Paint.Hex("5A1010"));
+            c.Fill(Paint.Star(64, 64, 54, 31, 9, -90), Paint.Hex("E8453C"));
+            c.Fill(Paint.Star(64, 64, 34, 20, 9, -90), Paint.Hex("FF8A5C"));
+            var ink = Paint.Hex("1C2433");
+            c.Fill(Paint.Poly(100, 16, 112, 28, 50, 90, 38, 78), ink);
+            c.Fill(Paint.Poly(102, 21, 107, 26, 50, 84, 44, 78), Paint.Hex("E6EEF5"));
+            c.Fill(Paint.Poly(28, 74, 54, 100, 48, 106, 22, 80), ink);
+            c.Fill(Paint.Poly(30, 78, 50, 98, 48, 100, 28, 80), Paint.Hex("F6C445"));
+            c.Fill(Paint.Poly(36, 94, 24, 114, 14, 114, 14, 104, 32, 90), Paint.Hex("8C4F22"));
+            c.Save(PU("ui_talent_critdmg"));
         }
     }
 

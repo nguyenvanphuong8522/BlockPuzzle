@@ -34,8 +34,9 @@ namespace Survivor
             this.config = config;
         }
 
-        // Damage dealt to an enemy of `type` (index in GameConfig.Enemies; -1 = unknown: shared look).
-        public void Spawn(Vector2 at, float amount, bool isBig = false, int type = -1)
+        // Damage dealt to an enemy of `type` (index in GameConfig.Enemies; -1 = unknown: shared look). crit = a critical
+        // hit: Crit Number Color and Crit Number Scale times bigger (PlayerTuning > Chí mạng).
+        public void Spawn(Vector2 at, float amount, bool isBig = false, int type = -1, bool crit = false)
         {
             if (!debug.ShowDamageNumbers) return;
             if (isBig)
@@ -43,17 +44,19 @@ namespace Survivor
                 var b = (type >= 0 ? roster.FindType(type) : null)?.Settings ?? roster.Settings;
                 if (b != null)
                 {
-                    Add(at, amount, KindBig, b.NumberHeight, b.NumberSpread, b.NumberScale, b.NumberColor);
+                    Add(at, amount, KindBig, b.NumberHeight, b.NumberSpread, b.NumberScale * CritScale(crit), crit ? tuning.CritNumberColor : b.NumberColor);
                     return;
                 }
             }
             var s = type >= 0 && type < config.Enemies.Length && !config.Enemies[type].IsBoss ? config.Enemies[type].Settings : null;
             if (s != null)
-                Add(at, amount, KindNormal, s.NumberHeight, s.NumberSpread, tuning.EnemyNumberScale * s.NumberScale,
-                    s.OwnNumberColor ? s.NumberColor : tuning.EnemyNumberColor);
+                Add(at, amount, KindNormal, s.NumberHeight, s.NumberSpread, tuning.EnemyNumberScale * s.NumberScale * CritScale(crit),
+                    crit ? tuning.CritNumberColor : s.OwnNumberColor ? s.NumberColor : tuning.EnemyNumberColor);
             else
-                Add(at, amount, KindNormal, 0f, 1f, tuning.EnemyNumberScale, tuning.EnemyNumberColor);
+                Add(at, amount, KindNormal, 0f, 1f, tuning.EnemyNumberScale * CritScale(crit), crit ? tuning.CritNumberColor : tuning.EnemyNumberColor);
         }
+
+        float CritScale(bool crit) => crit ? tuning.CritNumberScale : 1f;
 
         // Damage the hero took. Always shown (even with enemy damage numbers turned off).
         public void SpawnHurt(Vector2 at, float amount) =>

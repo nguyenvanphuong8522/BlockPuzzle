@@ -48,6 +48,16 @@ namespace Survivor
         [Tooltip("Size multiplier for area weapons")]
         [Min(0.1f)] public float Area = 1f;
 
+        [Header("Chí mạng")]
+        [Tooltip("Chance that a hit on an enemy is critical (0.05 = 5%). Every damage source of the hero and companions can crit.")]
+        [Range(0f, 1f)] public float CritChance = 0.05f;
+        [Tooltip("Damage of a critical hit, times the normal damage (1.5 = 150%).")]
+        [Min(1f)] public float CritDamage = 1.5f;
+        [Tooltip("Color of the damage number of a critical hit.")]
+        public Color CritNumberColor = new Color(1f, 0.78f, 0.15f);
+        [Tooltip("Size of a critical hit's number, times the normal number.")]
+        [Min(0.1f)] public float CritNumberScale = 1.45f;
+
         [Header("Camera")]
         [Tooltip("How much of the world is visible across the screen (world units). Bigger = camera further out, " +
                  "you see more. The height follows the screen shape. Enemies keep spawning just outside the view.")]

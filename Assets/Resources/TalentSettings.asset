@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b870be8c5f1cf442be0b09eaf5e954f, type: 3}
+  m_Name: TalentSettings
+  m_EditorClassIdentifier: Survivor::Survivor.TalentSettings
+  BaseAtk: 100
+  MaxDefense: 0.6
+  Levels: 30
+  Cycle:
+  - Stat: 0
+    Value: 4
+  - Stat: 1
+    Value: 20
+  - Stat: 2
+    Value: 0.005
+  - Stat: 3
+    Value: 0.02
+  ValueGrowth: 0.1
+  FirstCost: 200
+  CostGrowth: 1.2
+  CostRounding: 10
+  Milestones:
+  - Level: 2
+    Stat: 0
+    Value: 20
+    Cost: 2000
+  - Level: 4
+    Stat: 1
+    Value: 100
+    Cost: 4000
+  - Level: 6
+    Stat: 2
+    Value: 0.02
+    Cost: 6000
+  - Level: 8
+    Stat: 3
+    Value: 0.1
+    Cost: 8000
+  - Level: 10
+    Stat: 0
+    Value: 40
+    Cost: 10000
+  - Level: 12
+    Stat: 1
+    Value: 200
+    Cost: 12000
+  - Level: 14
+    Stat: 2
+    Value: 0.02
+    Cost: 14000
+  - Level: 16
+    Stat: 3
+    Value: 0.2
+    Cost: 16000
+  - Level: 18
+    Stat: 0
+    Value: 60
+    Cost: 18000
+  - Level: 20
+    Stat: 1
+    Value: 300
+    Cost: 20000
+  - Level: 22
+    Stat: 2
+    Value: 0.02
+    Cost: 22000
+  - Level: 24
+    Stat: 3
+    Value: 0.3
+    Cost: 24000
+  - Level: 26
+    Stat: 0
+    Value: 80
+    Cost: 26000
+  - Level: 28
+    Stat: 1
+    Value: 400
+    Cost: 28000
+  - Level: 30
+    Stat: 2
+    Value: 0.02
+    Cost: 30000

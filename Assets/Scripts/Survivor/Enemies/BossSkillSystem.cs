@@ -292,7 +292,7 @@ namespace Survivor
                 if (minionIds.Contains(enemies.Id[i]) && enemies.IsAlive(i))
                 {
                     effects.Smoke(enemies.Position[i], enemies.Radius[i] * 1.2f, 0.35f);
-                    enemies.Damage(i, 1e9f);
+                    enemies.Damage(i, 1e9f, canCrit: false);
                 }
             minionIds.Clear();
         }

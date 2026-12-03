@@ -2,17 +2,6 @@ using UnityEngine;
 
 namespace Survivor
 {
-    // What an item raises.
-    public enum ItemStat
-    {
-        [InspectorName("Tốc độ chạy (%)")] MoveSpeed,
-        [InspectorName("Tầm hút kinh nghiệm (%)")] MagnetRange,
-        [InspectorName("Máu tối đa (+ hồi ngay)")] MaxHp,
-        [InspectorName("Sát thương ATK (%)")] Attack,
-        [InspectorName("Hồi máu mỗi giây")] HpRegen,
-        [InspectorName("Giảm sát thương nhận vào (%)")] DamageReduction,
-    }
-
     // One asset per item (Assets/Resources/Upgrades/Items). Duplicate one to make a new item with the same kind
     // of bonus (e.g. a stronger boot). Changes apply immediately, even in Play Mode.
     [CreateAssetMenu(menuName = "Survivor/Item", fileName = "Item")]
@@ -30,7 +19,9 @@ namespace Survivor
         public int SortOrder;
 
         [Header("Hiệu quả")]
-        public ItemStat Stat;
+        [Tooltip("The stat it raises. Tốc chạy, Tầm nhặt, Hồi chiêu, Phạm vi: + this % of the value. ATK: + damage " +
+                 "multiplier (0.1 = +10%). Máu tối đa: also heals that much. Giảm sát thương: capped by Cap below.")]
+        public HeroStat Stat;
         [Tooltip("Bonus per pick. % stats use fractions: 0.08 = +8%. Máu tối đa / Hồi máu use plain numbers.")]
         public float AmountPerPick = 0.1f;
         [Tooltip("How many times it can be picked.")]
@@ -38,8 +29,11 @@ namespace Survivor
         [Tooltip("Giảm sát thương only: the total reduction never goes above this (0.3 = at most -30%).")]
         [Range(0f, 0.95f)] public float Cap = 0.3f;
 
-        public bool IsPercent => Stat == ItemStat.MoveSpeed || Stat == ItemStat.MagnetRange ||
-                                 Stat == ItemStat.Attack || Stat == ItemStat.DamageReduction;
+        // Stats an item raises by a percent of their value (the others get the plain amount).
+        static bool RaisesByPercent(HeroStat stat) =>
+            stat is HeroStat.MoveSpeed or HeroStat.Magnet or HeroStat.Haste or HeroStat.Area;
+
+        public bool IsPercent => RaisesByPercent(Stat) || Stat == HeroStat.Atk || HeroStats.IsPercent(Stat);
 
         // Translated texts: Localization.csv "item.<asset name>.name / .desc"; the fields above when missing.
         public string LocalizedName => Loc.Get($"item.{name}.name", DisplayName);
@@ -58,18 +52,14 @@ namespace Survivor
         public void Apply(Player player)
         {
             var stats = player.Stats;
-            switch (Stat)
+            if (Stat == HeroStat.Hp)
             {
-                case ItemStat.MoveSpeed: stats.MoveSpeedMultiplier += AmountPerPick; break;
-                case ItemStat.MagnetRange: stats.MagnetMultiplier += AmountPerPick; break;
-                case ItemStat.MaxHp: player.IncreaseMaxHp(AmountPerPick); break;
-                case ItemStat.Attack: stats.BonusMight += AmountPerPick; break;
-                case ItemStat.HpRegen: stats.HpRegen += AmountPerPick; break;
-                case ItemStat.DamageReduction:
-                    stats.DamageReduction += AmountPerPick;
-                    stats.DamageReductionCap = Mathf.Max(stats.DamageReductionCap, Cap);
-                    break;
+                player.IncreaseMaxHp(AmountPerPick); // also heals that much
+                return;
             }
+            if (RaisesByPercent(Stat)) stats.Add(Stat, StatLayer.Run, 0f, AmountPerPick);
+            else stats.Add(Stat, StatLayer.Run, AmountPerPick);
+            if (Stat == HeroStat.DamageReduction) stats.DamageReductionCap = Mathf.Max(stats.DamageReductionCap, Cap);
         }
     }
 }

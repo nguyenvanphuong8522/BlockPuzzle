@@ -34,6 +34,26 @@ namespace Survivor
         [Tooltip("Number of bubbles in a pool.")]
         [Range(0, 12)] public int PoisonBubbles = 6;
 
+        [Header("Chết lăn đi")]
+        [Tooltip("On = when killed it does not shatter: the whole body tumbles away the way the killing hit pushed it " +
+                 "(away from the hero when the hit has no direction), spinning and hopping, then fades. Only on death: " +
+                 "normal hits keep the usual knockback.")]
+        public bool DeathRoll;
+        [Tooltip("Start speed of the roll (world units / s).")]
+        [Min(0f)] public float RollSpeed = 9f;
+        [Tooltip("How fast the roll slows down (higher = stops sooner).")]
+        [Min(0f)] public float RollFriction = 2.5f;
+        [Tooltip("Seconds the body stays before it is gone (fades out over the last third).")]
+        [Min(0.1f)] public float RollTime = 1.1f;
+        [Tooltip("Turns per world unit rolled (1 = a full turn for every unit).")]
+        [Min(0f)] public float RollSpin = 0.6f;
+        [Tooltip("Height of the hops while it tumbles, in body radii (0 = slides flat).")]
+        [Min(0f)] public float RollHop = 0.35f;
+        [Tooltip("Hops per second at full speed.")]
+        [Min(0f)] public float RollHopRate = 5f;
+        [Tooltip("Random spread of the roll direction (degrees, ±).")]
+        [Range(0f, 90f)] public float RollSpread = 15f;
+
         [Header("Phản ứng khi trúng đòn")]
         [Tooltip("How much it gets pushed back by hits, compared to other enemies (0 = not at all, 1 = normal).")]
         [Min(0f)] public float KnockbackScale = 1f;

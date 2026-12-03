@@ -36,7 +36,9 @@ namespace Survivor
         [SerializeField, Min(0f)] float gap = 6f;
         [Tooltip("Seconds of the grow / shrink animation.")]
         [SerializeField, Min(0.01f)] float duration = 0.35f;
-        [Tooltip("How far the picked icon moves up.")]
+        [Tooltip("How far the picked tab itself rises (it sticks out above the bar).")]
+        [SerializeField] float tabRaise = 30f;
+        [Tooltip("How far the picked icon moves up (inside the tab, on top of Tab Raise).")]
         [SerializeField] float iconRaise = 26f;
         [Tooltip("Scale of the picked icon.")]
         [SerializeField, Min(0.1f)] float iconScale = 1.35f;
@@ -50,6 +52,7 @@ namespace Survivor
         float[] weights;    // width weights (1 = normal)
         float[] picked;     // 0 = normal, 1 = picked (icon raise / scale, label alpha, color)
         Vector3[] iconRest;
+        float[] tabHeight;  // height of each tab when not picked
         Tween[] tweens;
         bool dirty;
         int current = -1;
@@ -63,12 +66,14 @@ namespace Survivor
             weights = new float[tabs.Length];
             picked = new float[tabs.Length];
             iconRest = new Vector3[tabs.Length];
+            tabHeight = new float[tabs.Length];
             tweens = new Tween[tabs.Length * 2];
             for (var i = 0; i < tabs.Length; i++)
             {
                 var index = i;
                 weights[i] = 1f;
                 if (tabs[i].Icon != null) iconRest[i] = tabs[i].Icon.anchoredPosition;
+                if (tabs[i].Button != null) tabHeight[i] = ((RectTransform)tabs[i].Button.transform).sizeDelta.y;
                 if (tabs[i].Button != null) tabs[i].Button.OnPressed = () => Press(index);
             }
             Select(Mathf.Clamp(startTab, 0, Mathf.Max(0, tabs.Length - 1)), false);
@@ -155,14 +160,16 @@ namespace Survivor
             {
                 var tab = tabs[i];
                 var w = width * Mathf.Max(0.05f, weights[i]) / total;
+                var p = picked[i];
                 var rt = (RectTransform)tab.Button.transform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(x + w * 0.5f, rt.anchoredPosition.y);
-                rt.sizeDelta = new Vector2(w, rt.sizeDelta.y);
+                // Grows upward: the bottom edge stays on the bar, the top sticks out by Tab Raise.
+                var grow = tabRaise * p;
+                rt.anchoredPosition = new Vector2(x + w * 0.5f, grow * 0.5f);
+                rt.sizeDelta = new Vector2(w, tabHeight[i] + grow);
                 x += w + gap;
 
-                var p = picked[i];
                 if (tab.Icon != null)
                 {
                     tab.Icon.anchoredPosition = iconRest[i] + new Vector3(0f, iconRaise * p, 0f);

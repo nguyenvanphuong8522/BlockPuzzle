@@ -150,8 +150,20 @@ to code defaults.
   tile + look, `Decorations` drawn by `DecorationSystem`; empty = the beach), and difficulty
   scales applied in `EnemySystem.Spawn` (HP), `Player.TryHurt` (damage taken) and `EnemySpawner` (spawn rate).
   `BossRoster` reads the played chapter's schedule.
+- Home tabs: Trang bị = `HeroPage` (hero, ATK / HP, detail panel); Cường hóa = `TalentPage` (talent path built at runtime
+  from templates). Rules: `TalentService` + `Resources/TalentSettings.asset` (one round of `Cycle` nodes per player level,
+  bought in order with gold; milestones on the right). Bonuses apply to every run in the `Player` constructor
+  (`TalentService.ApplyTo`); ATK becomes damage x (ATK / Base Atk). Menu "Survivor/Add hero + talent pages to Home UI".
 - The language is only changed in `SettingsPopup` (Home); the pause menu has Quit instead.
 - Prefabs: "Survivor/Build Home UI" (`HomeUiBuilder`, reuses the `UiPrefabBuilder` helpers).
+
+**Hero stats (`Player/HeroStat.cs`, `PlayerStats.cs`)**
+- One `HeroStat` enum for talents, items, cards, companions and the detail panel. Its numbers are saved in assets:
+  only add at the end. Names, percent display and caps live in `HeroStats`.
+- `PlayerStats` stacks layers: base (`PlayerTuning`, live) -> `Permanent` (talents) -> `Run` (items, cards,
+  companions), each `(value + add) x (1 + %)`. Write with `Stats.Add(stat, layer, add, percent)`; read with
+  `Get` or the named properties (`Might`, `MaxHp`, `CritChance`...).
+- A new stat: enum entry + `HeroStats` (name key, format, cap) + its base in `PlayerStats.Base` + the place that uses it.
 
 **Companions and upgrades**
 - One `CompanionData` ScriptableObject per companion, in `Resources/Upgrades/Companions`. Each has a

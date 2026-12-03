@@ -14,6 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeSettings
   CanBeElite: 1
   LeavesPoison: 1
+  PoisonRadius: 1.1
+  PoisonEliteScale: 1.6
+  PoisonDuration: 4
+  PoisonDamage: 4
+  PoisonTickInterval: 0.5
+  PoisonSquash: 0.65
+  PoisonColor: {r: 0.55, g: 0.15, b: 0.8, a: 0.45}
+  PoisonEdgeColor: {r: 0.8, g: 0.4, b: 1, a: 0.85}
+  PoisonBubbleColor: {r: 0.88, g: 0.62, b: 1, a: 0.9}
+  PoisonBubbles: 6
+  DeathRoll: 1
+  RollSpeed: 9
+  RollFriction: 2.5
+  RollTime: 1.1
+  RollSpin: 0.6
+  RollHop: 0.35
+  RollHopRate: 5
+  RollSpread: 15
   KnockbackScale: 1
   NumberScale: 1
   NumberHeight: 0.5

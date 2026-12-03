@@ -142,7 +142,7 @@ namespace Survivor
             switch (k)
             {
                 case PickupKind.Heal:
-                    player.Heal(config.HealAmount);
+                    player.Heal(config.HealAmount * (1f + player.Stats.HealBonus)); // + Cường hóa talent
                     audio.Play(Sfx.Heal);
                     effects.Ring(player.Position, 1.2f, new Color(0.4f, 1f, 0.4f));
                     break;

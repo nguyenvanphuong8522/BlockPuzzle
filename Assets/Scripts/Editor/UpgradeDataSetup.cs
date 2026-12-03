@@ -219,17 +219,17 @@ public static class UpgradeDataSetup
 
         var sprites = Resources.Load<SpriteCatalog>("SpriteCatalog");
         created += MakeItem("Shoes", 0, "Giày Gió", "Tăng {0}% tốc độ chạy.", sprites ? sprites.ItemShoes : null,
-            new Color(0.45f, 0.85f, 1f), ItemStat.MoveSpeed, 0.08f);
+            new Color(0.45f, 0.85f, 1f), HeroStat.MoveSpeed, 0.08f);
         created += MakeItem("Magnet", 1, "Nam Châm", "Tăng {0}% tầm hút kinh nghiệm.", sprites ? sprites.ItemMagnet : null,
-            new Color(1f, 0.45f, 0.45f), ItemStat.MagnetRange, 0.25f);
+            new Color(1f, 0.45f, 0.45f), HeroStat.Magnet, 0.25f);
         created += MakeItem("Heart", 2, "Trái Tim", "Tăng {0} máu tối đa và hồi ngay {0} máu.", sprites ? sprites.ItemHeart : null,
-            new Color(1f, 0.42f, 0.55f), ItemStat.MaxHp, 20f);
+            new Color(1f, 0.42f, 0.55f), HeroStat.Hp, 20f);
         created += MakeItem("Sword", 3, "Kiếm Sắc", "Tăng {0}% sát thương cho hero và mọi đệ tử.", sprites ? sprites.ItemSword : null,
-            new Color(1f, 0.7f, 0.25f), ItemStat.Attack, 0.1f);
+            new Color(1f, 0.7f, 0.25f), HeroStat.Atk, 0.1f);
         created += MakeItem("Regen", 4, "Bình Hồi Phục", "Hồi {0} máu mỗi giây.", sprites ? sprites.ItemRegen : null,
-            new Color(0.45f, 1f, 0.6f), ItemStat.HpRegen, 0.5f);
+            new Color(0.45f, 1f, 0.6f), HeroStat.HpRegen, 0.5f);
         created += MakeItem("Armor", 5, "Giáp Sắt", "Giảm {0}% sát thương nhận vào (tối đa {1}%).", sprites ? sprites.ItemArmor : null,
-            new Color(0.75f, 0.8f, 0.9f), ItemStat.DamageReduction, 0.06f);
+            new Color(0.75f, 0.8f, 0.9f), HeroStat.DamageReduction, 0.06f);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
@@ -255,7 +255,7 @@ public static class UpgradeDataSetup
         return 1;
     }
 
-    static int MakeItem(string file, int order, string name, string description, Sprite icon, Color tint, ItemStat stat,
+    static int MakeItem(string file, int order, string name, string description, Sprite icon, Color tint, HeroStat stat,
         float amount)
     {
         var path = $"{ItemDir}/{file}.asset";

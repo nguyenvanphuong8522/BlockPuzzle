@@ -16,11 +16,14 @@ namespace Survivor
             builder.RegisterInstance(AudioCatalog.LoadOrEmpty());
             builder.Register<AudioService>(Lifetime.Singleton);
             builder.RegisterInstance(HomeSettings.LoadOrDefault());
+            builder.RegisterInstance(PlayerTuning.LoadOrDefault()); // hero stats on the Home hero page
             builder.Register<ChapterService>(Lifetime.Singleton);
             builder.Register<EnergyService>(Lifetime.Singleton);
             builder.Register<GemService>(Lifetime.Singleton);
             builder.Register<GoldService>(Lifetime.Singleton);
             builder.Register<PlayerProfileService>(Lifetime.Singleton);
+            builder.RegisterInstance(TalentSettings.LoadOrDefault());
+            builder.Register<TalentService>(Lifetime.Singleton); // Home > Cường hóa
             builder.Register<RewardService>(Lifetime.Singleton);
             builder.Register<ChapterRewardService>(Lifetime.Singleton);
             builder.Register<PatrolService>(Lifetime.Singleton);

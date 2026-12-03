@@ -18,7 +18,7 @@ MonoBehaviour:
   Icon: {fileID: 21300000, guid: 4990ea611ea74e64a8943b4670726200, type: 3}
   Tint: {r: 0.45, g: 0.85, b: 1, a: 1}
   SortOrder: 0
-  Stat: 0
+  Stat: 6
   AmountPerPick: 0.08
   MaxPicks: 5
   Cap: 0.3

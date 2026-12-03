@@ -201,7 +201,7 @@ public static class HomeUiBuilder
         costIcon.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(-30, -50), new Vector2(40, 40));
         costIcon.preserveAspect = true;
         costIcon.raycastTarget = false;
-        var cost = CodeText(play.transform, "Cost", "-5", 36, new Color(0.25f, 0.12f, 0.02f));
+        var cost = CodeText(play.transform, "Cost", "5", 36, new Color(0.25f, 0.12f, 0.02f));
         cost.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(20, -50), new Vector2(80, 44));
         cost.alignment = TextAlignmentOptions.Left;
         var playButton = play.gameObject.AddComponent<TapButton>();
@@ -229,6 +229,7 @@ public static class HomeUiBuilder
         AddPatrolButton(popup, (RectTransform)group);
         AddProfileUi(popup, (RectTransform)group);
         AddTabBar(popup, (RectTransform)group);
+        AddHeroAndTalentPages(popup, (RectTransform)group);
         return root;
     }
 
@@ -375,6 +376,357 @@ public static class HomeUiBuilder
             PrefabUtility.UnloadPrefabContents(root);
         }
         AssetDatabase.SaveAssets();
+    }
+
+    // ---------------- Hero page (Trang bị) + talent path (Cường hóa) ----------------
+
+    const string TalentSettingsPath = "Assets/Resources/TalentSettings.asset";
+    static readonly Color DarkPill = new Color(0f, 0f, 0f, 0.55f);
+
+    // Menu: the gear tab becomes the hero page and the first locked tab (right of Chapter) becomes Cường hóa, on the
+    // existing HomePopup prefab. Also creates TalentSettings.asset. Safe to run again: skips it when TalentPage is there.
+    [MenuItem("Survivor/Add hero + talent pages to Home UI")]
+    public static void AddHeroAndTalentsToHome()
+    {
+        CreateUiSprites();
+        EnsureTalentSettings();
+        const string path = PrefabDir + "/HomePopup.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<HomePopup>();
+            var group = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "AnimatedGroup");
+            if (popup == null || group == null || group.Find("TabBar") == null)
+                Debug.LogError(path + ": HomePopup / AnimatedGroup / TabBar not found (run \"Add tab bar to Home UI\" first).");
+            else if (group.Find("TalentPage") != null)
+                Debug.Log(path + ": already has the hero and talent pages.");
+            else
+            {
+                AddHeroAndTalentPages(popup, group);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log(path + ": hero page + Cường hóa tab added.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    static void EnsureTalentSettings()
+    {
+        if (File.Exists(TalentSettingsPath)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(TalentSettingsPath));
+        AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<TalentSettings>(), TalentSettingsPath);
+    }
+
+    static void AddHeroAndTalentPages(HomePopup popup, RectTransform group)
+    {
+        EnsureTalentSettings();
+        var tabBar = group.Find("TabBar").GetComponent<HomeTabBar>();
+
+        // Gear page: its "coming soon" content is replaced by the hero.
+        var gearPage = group.Find("GearPage") as RectTransform;
+        if (gearPage == null)
+        {
+            gearPage = Page(group, "GearPage");
+            gearPage.SetSiblingIndex(tabBar.transform.GetSiblingIndex());
+        }
+        for (var i = gearPage.childCount - 1; i >= 0; i--) Object.DestroyImmediate(gearPage.GetChild(i).gameObject);
+        gearPage.gameObject.AddComponent<HeroPage>();
+        BuildHeroPage(gearPage);
+
+        var talentPage = Page(group, "TalentPage");
+        talentPage.SetSiblingIndex(gearPage.GetSiblingIndex() + 1);
+        BuildTalentPage(talentPage);
+
+        // The first locked tab (right of Chapter) becomes Cường hóa.
+        var so = new SerializedObject(tabBar);
+        var list = so.FindProperty("tabs");
+        for (var i = 0; i < list.arraySize; i++)
+        {
+            var e = list.GetArrayElementAtIndex(i);
+            var button = e.FindPropertyRelative("Button").objectReferenceValue as TapButton;
+            if (button != null && button.name == "GearTab") e.FindPropertyRelative("Page").objectReferenceValue = gearPage.gameObject;
+            if (button == null || button.name != "LockedTab1") continue;
+            button.name = "EnhanceTab";
+            var icon = (RectTransform)e.FindPropertyRelative("Icon").objectReferenceValue;
+            var image = icon.GetComponent<Image>();
+            image.sprite = Icon("ui_tab_enhance");
+            image.color = Color.white;
+            icon.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 8), new Vector2(100, 100));
+            var label = Label(button.transform, "Label", "tab.enhance", "Cường hóa", 34, Color.white);
+            label.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 24), new Vector2(260, 44));
+            label.alpha = 0f;
+            var dot = RedDot(button.transform, 40);
+            dot.SetActive(false);
+            e.FindPropertyRelative("Label").objectReferenceValue = label;
+            e.FindPropertyRelative("Page").objectReferenceValue = talentPage.gameObject;
+            e.FindPropertyRelative("Locked").boolValue = false;
+            Wire(popup, "talentDot", dot);
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        gearPage.gameObject.SetActive(false);
+        talentPage.gameObject.SetActive(false);
+    }
+
+    // ATK / HP pills at the top, the hero (breathing) on a shadow in the middle, an info button on the right,
+    // and the detail panel (hidden).
+    static void BuildHeroPage(RectTransform page)
+    {
+        var hero = page.GetComponent<HeroPage>();
+        var atk = StatPill(page, "Atk", "ui_talent_atk", new Vector2(-200, -390));
+        var hp = StatPill(page, "Hp", "ui_talent_hp", new Vector2(200, -390));
+
+        var shadow = Img(page, "Shadow", circle, new Color(0f, 0f, 0f, 0.35f));
+        shadow.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Vector2(520, 130));
+        shadow.raycastTarget = false;
+        var frames = Enumerable.Range(0, 5).Select(i => Icon("ui_hero_idle_" + i)).Where(s => s != null).ToArray();
+        var body = Img(page, "Hero", frames.FirstOrDefault(), Color.white);
+        body.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 120), new Vector2(620, 620));
+        body.preserveAspect = true;
+        body.raycastTarget = false;
+        var anim = body.gameObject.AddComponent<UiSpriteAnim>();
+        WireArray(anim, "frames", frames);
+        var name = CodeText(page, "HeroName", "Hải tặc nhí", 52, Gold);
+        name.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -260), new Vector2(700, 80));
+
+        // Info button: blue circle with an "i", right of the hero.
+        var info = Img(page, "InfoButton", circle, new Color(0.25f, 0.55f, 0.95f));
+        info.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(390, 300), new Vector2(110, 110));
+        var ring = Img(info.transform, "Ring", circle, new Color(1f, 1f, 1f, 0.9f));
+        ring.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(90, 90));
+        ring.raycastTarget = false;
+        var inner = Img(info.transform, "Inner", circle, new Color(0.25f, 0.55f, 0.95f));
+        inner.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78, 78));
+        inner.raycastTarget = false;
+        var letter = Txt(info.transform, "Letter", "i", 64, Color.white);
+        letter.fontStyle = FontStyles.Bold;
+        letter.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(80, 80));
+        var infoButton = info.gameObject.AddComponent<TapButton>();
+
+        // Detail panel: dark blocker (tap = close), panel with names (left) and values (right), X button.
+        var detail = Rect(page, "Details");
+        detail.Stretch();
+        var blocker = Img(detail, "Blocker", square, new Color(0f, 0f, 0f, 0.6f));
+        blocker.rectTransform.Stretch();
+        var blockerButton = blocker.gameObject.AddComponent<TapButton>();
+        Silent(blockerButton);
+        var panel = Img(detail, "Panel", square, PanelColor);
+        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(820, 720));
+        Highlight(panel.gameObject, 4).enabled = true;
+        Label(panel.transform, "Title", "hero.details", "THÔNG TIN CHI TIẾT", 52, Gold).rectTransform
+            .Place(new Vector2(0.5f, 1f), new Vector2(0, -70), new Vector2(700, 80));
+        var names = CodeText(panel.transform, "Names", "ATK\nMáu", 42, new Color(1f, 1f, 1f, 0.8f));
+        names.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(-150, -40), new Vector2(380, 500));
+        names.alignment = TextAlignmentOptions.Left;
+        names.lineSpacing = 30;
+        var values = CodeText(panel.transform, "Values", "100\n100", 42, Color.white);
+        values.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(200, -40), new Vector2(300, 500));
+        values.alignment = TextAlignmentOptions.Right;
+        values.lineSpacing = 30;
+        var close = Img(panel.transform, "Close", circle, new Color(0.85f, 0.25f, 0.25f));
+        close.rectTransform.Place(new Vector2(1f, 1f), new Vector2(-10, -10), new Vector2(84, 84));
+        Txt(close.transform, "X", "X", 46, Color.white).rectTransform.Stretch();
+        var closeButton = close.gameObject.AddComponent<TapButton>();
+        detail.gameObject.SetActive(false);
+
+        Wire(hero, "atkText", atk);
+        Wire(hero, "hpText", hp);
+        Wire(hero, "heroName", name);
+        Wire(hero, "infoButton", infoButton);
+        Wire(hero, "detailPanel", detail.gameObject);
+        Wire(hero, "detailBlocker", blockerButton);
+        Wire(hero, "detailClose", closeButton);
+        Wire(hero, "detailNames", names);
+        Wire(hero, "detailValues", values);
+    }
+
+    // A tap-to-close area: no click sound, no press animation.
+    static void Silent(TapButton button)
+    {
+        var so = new SerializedObject(button);
+        so.FindProperty("playSound").boolValue = false;
+        so.FindProperty("pressScale").floatValue = 1f;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Dark pill with an icon on the left and a number; returns the number.
+    static TextMeshProUGUI StatPill(Transform page, string name, string icon, Vector2 pos)
+    {
+        var pill = Img(page, name, square, DarkPill);
+        pill.rectTransform.Place(new Vector2(0.5f, 1f), pos, new Vector2(340, 96));
+        pill.raycastTarget = false;
+        var image = Img(pill.transform, "Icon", Icon(icon), Color.white);
+        image.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(56, 0), new Vector2(80, 80));
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        var value = CodeText(pill.transform, "Value", "100", 52, Color.white);
+        value.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(40, 0), new Vector2(230, 90));
+        value.enableAutoSizing = true;
+        value.fontSizeMin = 30;
+        value.fontSizeMax = 52;
+        return value;
+    }
+
+    // Title + totals at the top, the scrolling path (templates hidden, copied by TalentPage), the tooltip.
+    static void BuildTalentPage(RectTransform page)
+    {
+        var talent = page.gameObject.AddComponent<TalentPage>();
+        Label(page, "Title", "tab.enhance", "Cường hóa", 72, Gold).rectTransform
+            .Place(new Vector2(0.5f, 1f), new Vector2(0, -370), new Vector2(1000, 100));
+        var totals = CodeText(page, "Totals", "ATK +0", 34, new Color(1f, 1f, 1f, 0.8f));
+        totals.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -440), new Vector2(1040, 50));
+        totals.enableAutoSizing = true;
+        totals.fontSizeMin = 20;
+        totals.fontSizeMax = 34;
+
+        // Scroll area between the header and the tab bar.
+        var area = Img(page, "Scroll", square, new Color(0f, 0f, 0f, 0.25f));
+        var a = area.rectTransform;
+        a.anchorMin = Vector2.zero;
+        a.anchorMax = Vector2.one;
+        a.offsetMin = new Vector2(0, 175);
+        a.offsetMax = new Vector2(0, -480);
+        area.gameObject.AddComponent<RectMask2D>();
+        var content = Rect(a, "Content");
+        content.anchorMin = new Vector2(0f, 0f);
+        content.anchorMax = new Vector2(1f, 0f);
+        content.pivot = new Vector2(0.5f, 0f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = new Vector2(0, 2000);
+        var scroll = area.gameObject.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.viewport = a;
+        scroll.content = content;
+        scroll.movementType = ScrollRect.MovementType.Elastic;
+        scroll.scrollSensitivity = 40f;
+        scroll.decelerationRate = 0.12f;
+
+        var bottom = new Vector2(0.5f, 0f);
+        var lineBack = Img(content, "LineBack", square, new Color(0.22f, 0.25f, 0.32f));
+        lineBack.rectTransform.Place(bottom, Vector2.zero, new Vector2(26, 100));
+        lineBack.rectTransform.pivot = new Vector2(0.5f, 0f);
+        lineBack.raycastTarget = false;
+        var lineFill = Img(content, "LineFill", square, new Color(0.35f, 0.78f, 0.3f));
+        lineFill.rectTransform.Place(bottom, Vector2.zero, new Vector2(26, 0));
+        lineFill.rectTransform.pivot = new Vector2(0.5f, 0f);
+        lineFill.raycastTarget = false;
+
+        var branch = Img(content, "BranchTemplate", square, new Color(0.3f, 0.33f, 0.4f));
+        branch.rectTransform.Place(bottom, Vector2.zero, new Vector2(200, 14));
+        branch.raycastTarget = false;
+
+        var marker = Img(content, "MarkerTemplate", square, new Color(0.3f, 0.8f, 0.4f));
+        marker.rectTransform.Place(bottom, Vector2.zero, new Vector2(72, 72));
+        marker.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+        marker.raycastTarget = false;
+        Highlight(marker.gameObject, 4).enabled = true;
+        marker.GetComponent<Outline>().effectColor = new Color(0.05f, 0.08f, 0.12f);
+        var number = CodeText(marker.transform, "Level", "1", 40, Color.white);
+        number.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80, 60));
+        number.rectTransform.localRotation = Quaternion.Euler(0, 0, -45);
+        number.fontStyle = FontStyles.Bold;
+
+        var node = TalentNode(content, "NodeTemplate", square, 140, 100);
+        var milestone = TalentNode(content, "MilestoneTemplate", circle, 180, 120);
+
+        // Tooltip: blocker (transparent, tap = close) then the panel.
+        var blocker = Img(page, "TooltipBlocker", square, new Color(0f, 0f, 0f, 0f));
+        blocker.rectTransform.Stretch();
+        var blockerButton = blocker.gameObject.AddComponent<TapButton>();
+        Silent(blockerButton);
+        var tip = Img(page, "Tooltip", square, new Color(0.08f, 0.1f, 0.14f, 0.97f));
+        tip.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600, 440));
+        tip.rectTransform.pivot = new Vector2(0.5f, 0f);
+        Highlight(tip.gameObject, 4).enabled = true;
+        var header = Img(tip.transform, "Header", square, new Color(1f, 0.72f, 0.15f));
+        header.rectTransform.anchorMin = new Vector2(0f, 1f);
+        header.rectTransform.anchorMax = new Vector2(1f, 1f);
+        header.rectTransform.pivot = new Vector2(0.5f, 1f);
+        header.rectTransform.anchoredPosition = Vector2.zero;
+        header.rectTransform.sizeDelta = new Vector2(0, 74);
+        header.raycastTarget = false;
+        var title = CodeText(header.transform, "Title", "Máu", 42, new Color(0.12f, 0.1f, 0.05f));
+        title.rectTransform.Stretch();
+        title.fontStyle = FontStyles.Bold;
+        var value = CodeText(tip.transform, "Value", "Máu + 20", 64, Color.white);
+        value.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -130), new Vector2(560, 80));
+        value.fontStyle = FontStyles.Bold;
+        var desc = CodeText(tip.transform, "Desc", "Tăng máu tối đa của hero", 32, new Color(1f, 1f, 1f, 0.75f));
+        desc.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -215), new Vector2(540, 90));
+        desc.textWrappingMode = TextWrappingModes.Normal;
+        var status = CodeText(tip.transform, "Status", "Cần cấp 2", 38, new Color(1f, 0.6f, 0.4f));
+        status.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 80), new Vector2(540, 70));
+
+        var button = Img(tip.transform, "UnlockButton", square, new Color(1f, 0.72f, 0.15f));
+        button.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 80), new Vector2(320, 110));
+        Highlight(button.gameObject, 3).enabled = true;
+        button.GetComponent<Outline>().effectColor = new Color(0.25f, 0.15f, 0.02f);
+        Label(button.transform, "Label", "talent.unlock", "Mở khóa", 38, new Color(0.12f, 0.1f, 0.05f)).rectTransform
+            .Place(new Vector2(0.5f, 1f), new Vector2(0, -30), new Vector2(300, 50));
+        var coin = Img(button.transform, "Gold", Icon("ui_gold"), Color.white);
+        coin.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(-70, 30), new Vector2(42, 42));
+        coin.preserveAspect = true;
+        coin.raycastTarget = false;
+        var cost = CodeText(button.transform, "Cost", "x 200", 34, Color.white);
+        cost.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(30, 30), new Vector2(180, 44));
+        cost.alignment = TextAlignmentOptions.Left;
+        cost.outlineWidth = 0.2f;
+        var unlock = button.gameObject.AddComponent<TapButton>();
+        blocker.gameObject.SetActive(false);
+        tip.gameObject.SetActive(false);
+
+        Wire(talent, "scroll", scroll);
+        Wire(talent, "content", content);
+        Wire(talent, "nodeTemplate", node);
+        Wire(talent, "milestoneTemplate", milestone);
+        Wire(talent, "markerTemplate", marker.rectTransform);
+        Wire(talent, "lineBack", lineBack.rectTransform);
+        Wire(talent, "lineFill", lineFill.rectTransform);
+        Wire(talent, "branchTemplate", branch);
+        Wire(talent, "totalsText", totals);
+        Wire(talent, "atkIcon", Icon("ui_talent_atk"));
+        Wire(talent, "hpIcon", Icon("ui_talent_hp"));
+        Wire(talent, "defenseIcon", Icon("ui_talent_def"));
+        Wire(talent, "healIcon", Icon("ui_talent_regen"));
+        Wire(talent, "critIcon", Icon("ui_talent_crit"));
+        Wire(talent, "critDamageIcon", Icon("ui_talent_critdmg"));
+        Wire(talent, "tooltip", tip.rectTransform);
+        Wire(talent, "tooltipBlocker", blockerButton);
+        Wire(talent, "tipTitle", title);
+        Wire(talent, "tipValue", value);
+        Wire(talent, "tipDesc", desc);
+        Wire(talent, "tipStatus", status);
+        Wire(talent, "tipButton", unlock);
+        Wire(talent, "tipButtonBackground", button);
+        Wire(talent, "tipCost", cost);
+    }
+
+    // Node / milestone template: dark frame, colored background, stat icon, small lock (bottom right).
+    static TalentNodeView TalentNode(RectTransform content, string name, Sprite shape, float size, float iconSize)
+    {
+        var frame = Img(content, name, shape, new Color(0.05f, 0.08f, 0.12f));
+        frame.rectTransform.Place(new Vector2(0.5f, 0f), Vector2.zero, new Vector2(size, size));
+        var back = Img(frame.transform, "Background", shape, new Color(0.3f, 0.33f, 0.4f));
+        back.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size - 14, size - 14));
+        back.raycastTarget = false;
+        var icon = Img(frame.transform, "Icon", Icon("ui_talent_hp"), Color.white);
+        icon.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(iconSize, iconSize));
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+        var lockIcon = Img(frame.transform, "Lock", Icon("ui_lock"), new Color(1f, 1f, 1f, 0.9f));
+        lockIcon.rectTransform.Place(new Vector2(1f, 0f), new Vector2(-18, 18), new Vector2(40, 40));
+        lockIcon.preserveAspect = true;
+        lockIcon.raycastTarget = false;
+        var view = frame.gameObject.AddComponent<TalentNodeView>();
+        view.Background = back;
+        view.Icon = icon;
+        view.Lock = lockIcon.gameObject;
+        view.Button = frame.gameObject.AddComponent<TapButton>();
+        return view;
     }
 
     // ---------------- Player profile (name, level, EXP) ----------------
@@ -919,6 +1271,7 @@ public static class HomeUiBuilder
         AddPatrolToHome();
         AddProfileToHome();
         AddTabBarToHome();
+        AddHeroAndTalentsToHome();
 
         const string homePath = PrefabDir + "/HomePopup.prefab";
         var home = PrefabUtility.LoadPrefabContents(homePath);

@@ -73,8 +73,11 @@ namespace Survivor
         [Header("Thanh tab")]
         [Tooltip("Bottom tabs (shop, gear, chapter, locked ones). A locked tab shows the 'coming soon' message.")]
         [SerializeField] HomeTabBar tabBar;
+        [Tooltip("Red dot on the Cường hóa tab: a talent can be bought.")]
+        [SerializeField] GameObject talentDot;
 
         PlayerProfileService profile;
+        TalentService talents;
         PatrolService patrol;
         EnergyService energy;
         ChapterRewardService rewards;
@@ -146,6 +149,19 @@ namespace Survivor
                 expText.text = profile.IsMaxLevel ? Loc.Get("profile.max_level") : $"{profile.Exp}/{profile.ExpToNext}";
         }
 
+        // Talents (fourth inject method: keeps Construct as it is).
+        [Inject]
+        public void ConstructTalents(TalentService talentService)
+        {
+            talents = talentService;
+            talents.Changed += RefreshTalentDot;
+        }
+
+        void RefreshTalentDot()
+        {
+            if (talentDot != null && talents != null) talentDot.SetActive(talents.AnyAvailable);
+        }
+
         void OnLockedTab() => ShowMessage(Loc.Get("tab.locked"));
 
         void RefreshPatrolDot()
@@ -157,6 +173,7 @@ namespace Survivor
         {
             base.OnDestroy();
             if (patrol != null) patrol.Changed -= RefreshPatrolDot;
+            if (talents != null) talents.Changed -= RefreshTalentDot;
             if (profile != null) profile.Changed -= RefreshProfile;
             Loc.Changed -= RefreshProfile;
             Loc.Changed -= Refresh;
@@ -187,6 +204,7 @@ namespace Survivor
             RefreshRewardDot();
             patrol?.Reload();
             RefreshPatrolDot();
+            RefreshTalentDot();
             RefreshProfile();
             if (tabBar != null)
             {
@@ -204,6 +222,7 @@ namespace Survivor
                 refreshTimer = 0.25f;
                 RefreshEnergy();
                 RefreshPatrolDot();
+                RefreshTalentDot(); // gold / level change it too
             }
             if (messageTimer > 0f)
             {
@@ -294,7 +313,7 @@ namespace Survivor
             pageText.text = $"{index + 1} / {Mathf.Max(1, chapters.Count)}";
             previousButton.gameObject.SetActive(index > 0);
             nextButton.gameObject.SetActive(index < chapters.Count - 1);
-            playCost.text = "-" + chapters.CostOf(index);
+            playCost.text = chapters.CostOf(index).ToString();
             RefreshEnergy();
         }
 

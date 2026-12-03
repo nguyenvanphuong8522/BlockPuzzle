@@ -82,6 +82,8 @@ namespace Survivor
         readonly SpatialGrid grid = new SpatialGrid(1f);
         readonly List<int> candidates = new List<int>(128);
         readonly List<int> dead = new List<int>(128);
+        // Direction of the killing blow per dead index (for types that roll away on death). Valid until RemoveDead.
+        readonly Dictionary<int, Vector2> killPush = new Dictionary<int, Vector2>(32);
         int nextId = 1;
         int frame;
 
@@ -544,9 +546,14 @@ namespace Survivor
         }
 
         // squashHit = false: no squash (continuous damage such as a laser beam, which would keep it twitching).
-        public void Damage(int i, float amount, Vector2 knockDirection = default, float knockForce = 0f, bool squashHit = true)
+        // canCrit = false: never critical (scripted kills such as a boss clearing the field). Otherwise the hit can crit
+        // (PlayerStats.CritChance), dealing CritDamage times the amount, with a bigger yellow number.
+        public void Damage(int i, float amount, Vector2 knockDirection = default, float knockForce = 0f, bool squashHit = true,
+            bool canCrit = true)
         {
             if (Hp[i] <= 0f) return;
+            var crit = canCrit && UnityEngine.Random.value < player.Stats.CritChance;
+            if (crit) amount *= player.Stats.CritDamage;
             Hp[i] -= amount;
             var boss = isBoss[i] != 0;
             if (!boss) flash[i] = 0.08f;
@@ -557,13 +564,14 @@ namespace Survivor
                 var b = bosses.FindType(type[i])?.Settings;
                 if (b != null && flash[i] <= 0f && b.HitFlashTime > 0f) flash[i] = b.HitFlashTime + b.HitFlashGap;
             }
-            damageNumbers.Spawn(Position[i], amount, boss, type[i]);
+            damageNumbers.Spawn(Position[i], amount, boss, type[i], crit);
             // Blood flies the way the hit pushes it (or away from the hero when the hit has no direction).
             blood.Enemy(Position[i], Radius[i], type[i], knockDirection.sqrMagnitude > 0.0001f ? knockDirection : Position[i] - player.Position);
             audio.Play(Sfx.Hit, 0.35f, 0.15f, 0.06f);
             if (Hp[i] <= 0f)
             {
-                dead.Add(i); // killing blow: no knockback, it shatters where it stands
+                dead.Add(i); // killing blow: no knockback, it shatters where it stands (or rolls away: DeathRoll)
+                killPush[i] = knockDirection.sqrMagnitude > 0.0001f ? knockDirection.normalized : Vector2.zero;
                 return;
             }
             // Survived the hit: a quick squash (EnemySettings "Co rúm khi trúng đòn"), and a push back.
@@ -588,6 +596,7 @@ namespace Survivor
                 RemoveAt(i); // swap-remove from the end, so the loop stays valid (BossIndex is kept up to date)
             }
             dead.Clear();
+            killPush.Clear();
         }
 
         // Debug: kills every enemy (they still drop their rewards).
@@ -610,11 +619,13 @@ namespace Survivor
             {
                 var i = dead[k];
                 killedPublisher.Publish(new EnemyKilledEvent(Position[i], xp[i], config.Enemies[type[i]].IsBoss, type[i], elite[i] != 0));
-                deaths.Add(Position[i], VisualRadius(i), type[i], Id[i], isBoss[i] != 0); // death animation, at the drawn size
+                killPush.TryGetValue(i, out var push);
+                deaths.Add(Position[i], VisualRadius(i), type[i], Id[i], isBoss[i] != 0, push); // death animation, at the drawn size
                 if (i == BossIndex) BossIndex = -1;
                 RemoveAt(i);
             }
             dead.Clear();
+            killPush.Clear();
         }
 
         void RemoveAt(int i)

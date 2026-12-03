@@ -449,7 +449,7 @@ namespace Survivor
                     Title = Loc.Get("card.might.title"), Badge = "",
                     Description = Loc.Format("card.might.desc", Mathf.RoundToInt(percent)),
                     Tint = new Color(1f, 0.6f, 0.25f), Icon = sprites.ItemSword,
-                    Apply = () => player.Stats.BonusMight += percent / 100f
+                    Apply = () => player.Stats.Add(HeroStat.Atk, StatLayer.Run, percent / 100f)
                 });
             }
             if (result.Count < count && tuning.FallbackMagnet && gems != null)

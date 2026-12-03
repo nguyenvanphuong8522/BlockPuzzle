@@ -21,14 +21,56 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 04dd67e615d3af043be865d621fc3252
+    m_Address: Assets/Art/UI/ui_hero_idle_0.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 055f7a9105b17124f87815be9b12888f
+    m_Address: Assets/Art/UI/ui_patrol.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 05af311cbcd7b9b438def253f22d10dc
+    m_Address: Assets/Art/UI/ui_exp.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 0e08f6229de0a064d8cc4143bf099eee
+    m_Address: Assets/Art/UI/ui_gold.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 1a7bde19f6e58b8439be7401d715881e
     m_Address: Assets/Art/UI/ui_circle.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 1dcf4971420af024287e4102157a26d2
+    m_Address: Assets/Art/UI/ui_hero_idle_4.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 25d7ae6163bd8f64ea6c0e5c2d7c6e7d
+    m_Address: Assets/Art/UI/ui_talent_regen.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 2e498d1c8094910479dc3e1b768306a4
     m_Address: Assets/TextMesh Pro/Fonts & Materials/LiberationSans SDF - Fallback.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 2f508d0b176b1ec448d8271e0ecbc7e7
+    m_Address: Assets/Art/UI/ui_tab_chapter.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -45,6 +87,36 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 3dffc850cf611674cbc84c040d187fc6
+    m_Address: Assets/Art/UI/ui_talent_hp.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 5f920361b7e857945912f06c65690d03
+    m_Address: Assets/Art/UI/ui_chest.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 62b9bff532c303345a20a9e51328af27
+    m_Address: Assets/Art/UI/ui_tab_shop.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 6afa6eb908883f64f8228e2dacd0c00b
+    m_Address: Assets/Art/UI/ui_talent_def.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 85f9d5d22ae8c7e4f8f6ce24a40f0001
+    m_Address: Assets/Art/UI/ui_talent_crit.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 8f586378b4e144a9851e7b34d9b748ee
     m_Address: Assets/TextMesh Pro/Fonts & Materials/LiberationSans SDF.asset
     m_ReadOnly: 0
@@ -57,8 +129,26 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 9a856948958cae543a5155737938a40f
+    m_Address: Assets/Art/UI/ui_edit.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: aaca86b464fb9fc489361c04ab4cd3cf
+    m_Address: Assets/Art/UI/ui_hero_idle_3.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: ad360f30581e2cb479a50b41217fccbd
     m_Address: Assets/Art/UI/ui_icon_ring.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: af2da590cf2d53e4d98bf0625127f4f7
+    m_Address: Assets/Art/UI/ui_tab_gear.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -75,6 +165,30 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: b4dffa2d4322734499b4c6c8d1e3283f
+    m_Address: Assets/Art/UI/ui_tab_enhance.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: b90afd4798094e04ca6cbf2510c81b9b
+    m_Address: Assets/Art/UI/ui_talent_critdmg.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: ba60a9f0947f8854c8f16e2d4988f42b
+    m_Address: Assets/Art/UI/ui_hero_idle_1.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: c7ba563728e6efd4e83f78e24672d52c
+    m_Address: Assets/Art/UI/ui_talent_atk.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: c93f5494457e77949b46716f961bd21b
     m_Address: Assets/Art/UI/ui_gear.png
     m_ReadOnly: 0
@@ -83,6 +197,12 @@ MonoBehaviour:
     m_FolderGuid: 
   - m_GUID: e3265ab4bf004d28a9537516768c1c75
     m_Address: Assets/TextMesh Pro/Fonts/LiberationSans.ttf
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: f37f5ef24e53a664092bd7c44f8813b0
+    m_Address: Assets/Art/UI/ui_hero_idle_2.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
