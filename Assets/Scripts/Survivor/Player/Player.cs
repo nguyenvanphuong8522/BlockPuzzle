@@ -28,18 +28,22 @@ namespace Survivor
         readonly BloodSystem blood;
         readonly ChapterService chapters; // chapter difficulty: damage taken x Damage Taken Scale
         readonly PlayerTuning tuning;
+        readonly MapArea map;
         float hurtTimer;
 
         public Player(GameConfig config, PlayerTuning tuning, DebugSettings debug, SpriteCatalog sprites, AudioService audio,
             HapticsService haptics, DamageNumberSystem damageNumbers, BloodSystem blood,
-            ChapterService chapters, TalentService talents)
+            ChapterService chapters, TalentService talents, MapArea map, EquipmentService equipment)
         {
+            this.map = map;
+            Position = map.Start; // the middle of a walled map
             this.damageNumbers = damageNumbers;
             this.blood = blood;
             this.chapters = chapters;
             this.tuning = tuning;
             Stats = new PlayerStats(tuning);
             talents.ApplyTo(Stats); // Home > Cường hóa bonuses, before HP is filled
+            equipment.ApplyTo(Stats); // Home > Trang bị: worn gear
             Radius = config.PlayerRadius;
             hurtCooldown = config.PlayerHurtCooldown;
             this.debug = debug;
@@ -59,7 +63,7 @@ namespace Survivor
             IsMoving = move.sqrMagnitude >= 0.0001f;
             if (!IsMoving) return;
             if (move.sqrMagnitude > 1f) move.Normalize();
-            Position += move * Stats.MoveSpeed * dt;
+            Position = map.Bounds.Confine(Position, Position + move * Stats.MoveSpeed * dt, Radius); // map walls
             Facing = move.normalized;
         }
 

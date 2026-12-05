@@ -324,6 +324,8 @@ MonoBehaviour:
   title: {fileID: 5366837476277046764}
   stats: {fileID: 8726640909808451767}
   restartButton: {fileID: 6209765991260883914}
+  rewardsBlock: {fileID: 0}
+  rewardList: {fileID: 0}
   survivedColor: {r: 1, g: 0.85, b: 0.3, a: 1}
   defeatedColor: {r: 0.9, g: 0.4, b: 0.4, a: 1}
 --- !u!1 &3461120065255587980
@@ -506,6 +508,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3ac4e0d19659594b91be4108d1202e5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Survivor::Survivor.TapButton
+  interactable: 1
+  pressScale: 0.9
+  pressTime: 0.06
+  releaseTime: 0.25
+  playSound: 1
+  sound: 12
+  volume: 1
+  pitch: 1
 --- !u!1 &4361471603708200568
 GameObject:
   m_ObjectHideFlags: 0

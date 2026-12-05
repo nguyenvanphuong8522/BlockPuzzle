@@ -17,6 +17,8 @@ namespace Survivor
             builder.Register<AudioService>(Lifetime.Singleton);
             builder.RegisterInstance(HomeSettings.LoadOrDefault());
             builder.RegisterInstance(PlayerTuning.LoadOrDefault()); // hero stats on the Home hero page
+            builder.RegisterInstance(SaveService.Shared); // player's progress, the same copy the run uses
+            builder.RegisterInstance(AnalyticsService.Shared); // analytics events, the same instance the run uses
             builder.Register<ChapterService>(Lifetime.Singleton);
             builder.Register<EnergyService>(Lifetime.Singleton);
             builder.Register<GemService>(Lifetime.Singleton);
@@ -24,9 +26,18 @@ namespace Survivor
             builder.Register<PlayerProfileService>(Lifetime.Singleton);
             builder.RegisterInstance(TalentSettings.LoadOrDefault());
             builder.Register<TalentService>(Lifetime.Singleton); // Home > Cường hóa
+            builder.RegisterInstance(EquipmentSettings.LoadOrDefault());
+            builder.Register<EquipmentService>(Lifetime.Singleton); // Home > Trang bị: gear, merging, slot levels
             builder.Register<RewardService>(Lifetime.Singleton);
             builder.Register<ChapterRewardService>(Lifetime.Singleton);
             builder.Register<PatrolService>(Lifetime.Singleton);
+            builder.RegisterInstance(ChallengeSettings.LoadOrDefault()); // Home > Thử thách (Boss Rush)
+            builder.Register<ChallengeService>(Lifetime.Singleton);
+            builder.RegisterInstance(TutorialSettings.LoadOrDefault());
+            builder.Register<TutorialService>(Lifetime.Singleton); // first-time tutorials (Resources/TutorialSettings)
+            builder.RegisterInstance(ShopSettings.LoadOrDefault()); // Home > Cửa hàng
+            builder.Register<StubStorePurchaser>(Lifetime.Singleton).As<IStorePurchaser>(); // Unity IAP goes here later
+            builder.Register<ShopService>(Lifetime.Singleton);
             builder.RegisterInstance(PopupCatalog.LoadOrEmpty());
             builder.Register<PopupController>(Lifetime.Singleton);
             builder.RegisterEntryPoint<HomeController>();

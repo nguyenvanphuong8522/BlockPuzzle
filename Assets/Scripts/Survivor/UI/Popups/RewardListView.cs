@@ -14,6 +14,7 @@ namespace Survivor
         [SerializeField] Sprite energyIcon;
         [SerializeField] Sprite goldIcon;
         [SerializeField] Sprite expIcon;
+        [SerializeField] Sprite equipmentIcon;
 
         readonly List<GameObject> items = new List<GameObject>();
 
@@ -42,6 +43,7 @@ namespace Survivor
             RewardKind.Energy => energyIcon,
             RewardKind.Gold => goldIcon,
             RewardKind.Exp => expIcon != null ? expIcon : gemIcon,
+            RewardKind.Equipment => equipmentIcon != null ? equipmentIcon : gemIcon,
             _ => gemIcon,
         };
     }

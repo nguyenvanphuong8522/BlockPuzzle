@@ -13,6 +13,7 @@ namespace Survivor
         public int Level;
         public List<RewardItem> Rewards;   // already given (end-of-run reward)
         public Action OnRestart;
+        public string Note;                // extra line under the stats (challenge: bosses beaten, new record)
     }
 
     // End-of-run screen.
@@ -34,7 +35,8 @@ namespace Survivor
             title.text = Loc.Get(d.Survived ? "result.survived" : "result.defeated");
             title.color = d.Survived ? survivedColor : defeatedColor;
             var s = Mathf.FloorToInt(d.Seconds);
-            stats.text = Loc.Format("result.stats", $"{s / 60:00}:{s % 60:00}", d.Kills, d.Level);
+            stats.text = Loc.Format("result.stats", $"{s / 60:00}:{s % 60:00}", d.Kills, d.Level) +
+                         (string.IsNullOrEmpty(d.Note) ? "" : "\n" + d.Note);
             restartButton.OnPressed = d.OnRestart;
             var hasRewards = d.Rewards != null && d.Rewards.Count > 0;
             if (rewardsBlock != null) rewardsBlock.SetActive(hasRewards);

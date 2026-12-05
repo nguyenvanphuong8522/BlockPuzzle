@@ -75,6 +75,14 @@ namespace Survivor
         public Sprite LaserRifle;
         [Tooltip("Red mech (fusion): 0-3 hovering, 4 firing (chest core blazing)")]
         public SpriteAnim RedMech = new SpriteAnim();
+        [Tooltip("Kangaroo boxer: 0-3 bouncing idle, 4 punching, 5 blink")]
+        public SpriteAnim Kangaroo = new SpriteAnim();
+        [Tooltip("Red boxing-glove fist the kangaroo punches out (points right)")]
+        public Sprite BoxingGlove;
+        [Tooltip("Storm owl: 0-3 hovering, 4 calling the storm, 5 blink")]
+        public SpriteAnim StormOwl = new SpriteAnim();
+        [Tooltip("Bolt kangaroo (fusion of kangaroo + owl): 0-3 idle, 4 running, 5 punching, 6 blink")]
+        public SpriteAnim BoltKangaroo = new SpriteAnim();
         [Tooltip("Robin Hood (fusion of frog + archer): 0-3 idle, 4 shooting, 5 blink, 6 ultimate (bow raised, glowing)")]
         public SpriteAnim FrogArcher = new SpriteAnim();
         [Tooltip("Rocketeer (fusion of turtle + Chi Pheo): 0-3 idle, 4 firing, 5 blink")]

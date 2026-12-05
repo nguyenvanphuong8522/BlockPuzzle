@@ -102,10 +102,16 @@ sealed class Canvas : IDisposable
     readonly float outline;
     readonly List<Part> parts = new List<Part>();
 
+    // Set by ArtGen.Capture: canvases are drawn this many times bigger (vector, so still sharp) and Save() hands the
+    // bitmap to `Captured` instead of writing a file. Used to reuse the sprite drawings in big pictures (loading screen).
+    public static float Scale = 1f;
+    public static List<Bitmap> Captured;
+
     public Canvas(int w, int h, float outlineWidth)
     {
-        Bitmap = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        Bitmap = new Bitmap((int)Math.Ceiling(w * Scale), (int)Math.Ceiling(h * Scale), PixelFormat.Format32bppArgb);
         G = Graphics.FromImage(Bitmap);
+        if (Scale != 1f) G.ScaleTransform(Scale, Scale);
         G.SmoothingMode = SmoothingMode.AntiAlias;
         G.PixelOffsetMode = PixelOffsetMode.HighQuality;
         G.CompositingQuality = CompositingQuality.HighQuality;
@@ -206,6 +212,11 @@ sealed class Canvas : IDisposable
 
     public void Save(string path)
     {
+        if (Captured != null)
+        {
+            Captured.Add(new Bitmap(Bitmap));
+            return;
+        }
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         Bitmap.Save(path, ImageFormat.Png);
     }
@@ -236,6 +247,10 @@ static class ArtGen
         for (var f = 0; f < 5; f++) LaserSoldier(f);
         LaserRifle();
         for (var f = 0; f < 5; f++) RedMech(f);
+        for (var f = 0; f < 6; f++) KangarooBoxer(f);
+        BoxingGlove();
+        for (var f = 0; f < 6; f++) StormOwl(f);
+        for (var f = 0; f < 7; f++) BoltKangaroo(f);
         for (var f = 0; f < 3; f++) Jelly(f);
         for (var f = 0; f < 2; f++) Starfish(f);
         for (var f = 0; f < 3; f++) Octopus(f);
@@ -294,11 +309,18 @@ static class ArtGen
         UiArrow();
         UiIcons();
         UiTalentIcons();
+        UiShopIcons();
+        UiEquipIcons();
+        UiChallengeIcon();
+        UiTutorial();
         for (var f = 0; f < 3; f++) Squid(f);
         InkBlob();
         for (var f = 0; f < 2; f++) BossClaw(f);
         for (var f = 0; f < 2; f++) Hammerhead(f);
         for (var f = 0; f < 2; f++) MantisShrimp(f);
+        for (var f = 0; f < 2; f++) Swordfish(f);
+        SwordBill();
+        LoadingBackground();
     }
 
     static string P(string name)
@@ -311,6 +333,46 @@ static class ArtGen
     static string PU(string name)
     {
         return Path.Combine(dir, "UI", name + ".png");
+    }
+
+    // Only the challenge tab icon (used to add it without redrawing everything).
+    public static void RunChallengeIcon(string outputDir)
+    {
+        dir = outputDir;
+        UiChallengeIcon();
+    }
+
+    // ui_tab_challenge (Home > Thử thách, Boss Rush): gold trophy over two crossed swords, red star. Own colors.
+    static void UiChallengeIcon()
+    {
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("2A1A12");
+            // Crossed swords behind the cup.
+            c.Fill(Paint.Poly(10, 18, 22, 10, 104, 92, 94, 102), ink);
+            c.Fill(Paint.Poly(14, 18, 20, 14, 100, 92, 96, 96), Paint.Hex("E6EEF5"));
+            c.Fill(Paint.Poly(118, 18, 106, 10, 24, 92, 34, 102), ink);
+            c.Fill(Paint.Poly(114, 18, 108, 14, 28, 92, 32, 96), Paint.Hex("E6EEF5"));
+            c.Fill(Paint.Poly(14, 98, 30, 82, 38, 90, 22, 106), Paint.Hex("8C4F22"));
+            c.Fill(Paint.Poly(114, 98, 98, 82, 90, 90, 106, 106), Paint.Hex("8C4F22"));
+            // Handles.
+            c.G.FillEllipse(new SolidBrush(ink), 22, 30, 32, 36);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 27, 35, 22, 26);
+            c.G.FillEllipse(new SolidBrush(ink), 74, 30, 32, 36);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 79, 35, 22, 26);
+            c.G.FillEllipse(new SolidBrush(ink), 32, 40, 12, 16);
+            c.G.FillEllipse(new SolidBrush(ink), 84, 40, 12, 16);
+            // Cup, stem, base.
+            c.Fill(Paint.Poly(34, 22, 94, 22, 90, 62, 76, 78, 52, 78, 38, 62), ink);
+            c.Fill(Paint.Poly(39, 26, 89, 26, 86, 60, 74, 73, 54, 73, 42, 60), Paint.Hex("F6C445"));
+            c.Fill(Paint.Poly(64, 26, 89, 26, 86, 60, 74, 73, 64, 73), Paint.Hex("E0A62E"));
+            c.Fill(Paint.RoundRect(56, 74, 16, 18, 3), ink);
+            c.Fill(Paint.RoundRect(42, 88, 44, 18, 5), ink);
+            c.Fill(Paint.RoundRect(46, 92, 36, 10, 3), Paint.Hex("C47B3C"));
+            // Red star on the cup.
+            c.Fill(Paint.Poly(64, 32, 68, 42, 79, 42, 70, 49, 73, 60, 64, 53, 55, 60, 58, 49, 49, 42, 60, 42), Paint.Hex("E8453C"));
+            c.Save(PU("ui_tab_challenge"));
+        }
     }
 
     // ---------- Player: young pirate (teal bandana, white shirt, blue shorts) ----------
@@ -746,6 +808,292 @@ static class ArtGen
             c.Fill(Paint.Ellipse(146, 28, 5, 6), Paint.Hex("BFEAFF"));
             c.Shine(56, 24, 18, 3, 120);
             c.Save(P("weapon_laserrifle"));
+        }
+    }
+
+    // ---------- Kangaroo boxer: frames 0-3 bouncing on its toes (gloves up), 4 = punching, 5 = blink ----------
+    static void KangarooBoxer(int f)
+    {
+        using (var c = new Canvas(128, 128, 3f))
+        {
+            float[] bounce = { 0f, -2f, -3.5f, -2f };
+            var bob = f <= 3 ? bounce[f] : 0f;
+            KangarooFigure(c, Paint.Hex("C98A55"), Paint.Hex("F2D7B0"), Paint.Hex("E0302A"), Color.White,
+                f == 4 ? 2 : 0, bob, f == 5, false, f);
+            c.Save(P("companion_kangaroo_" + f));
+        }
+    }
+
+    // ---------- Bolt kangaroo (fusion): frames 0-3 idle (sparks on the gloves), 4 = running, 5 = punching, 6 = blink ----------
+    // A kangaroo superhero of our own: tan fur, red bodysuit, short cape, orange mask, belt, boots and gloves, white star
+    // on an orange shield. Orange sparks.
+    static void BoltKangaroo(int f)
+    {
+        using (var c = new Canvas(128, 128, 3f))
+        {
+            float[] bounce = { 0f, -2f, -3.5f, -2f };
+            var bob = f <= 3 ? bounce[f] : 0f;
+            var pose = f == 4 ? 1 : f == 5 ? 2 : 0;
+            if (pose == 1)
+            {
+                // Speed lines behind it.
+                using (var pen = new Pen(Color.FromArgb(160, 255, 140, 50), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    c.G.DrawLine(pen, 4, 60, 30, 60);
+                    c.G.DrawLine(pen, 8, 78, 30, 78);
+                    c.G.DrawLine(pen, 2, 96, 24, 96);
+                }
+            }
+            KangarooFigure(c, Paint.Hex("C98A55"), Paint.Hex("F2D7B0"), Paint.Hex("FF8A2A"), Paint.Hex("FFF4E6"),
+                pose, bob, f == 6, true, f);
+            c.Save(P("companion_boltkangaroo_" + f));
+        }
+    }
+
+    // Kangaroo facing right. pose: 0 = guard (gloves up), 1 = running (leaning forward), 2 = right punch out.
+    static void KangarooFigure(Canvas c, Color fur, Color belly, Color glove, Color cuff, int pose, float bob, bool blink,
+        bool electric, int frame)
+    {
+        var dark = Paint.Darker(fur, 0.18f);
+        var lean = pose == 1 ? 9f : pose == 2 ? 4f : 0f;
+        // Hero version (electric): red bodysuit over the body, haunch and arms; orange boots.
+        var suit = electric ? Paint.Hex("D2302A") : fur;
+        var accent = Paint.Hex("FF8A2A");
+        var feet = electric ? accent : dark;
+        var bx = 62 + lean * 0.6f;
+
+        if (electric)
+        {
+            // Short cape behind, flying back more when it runs.
+            var flutter = pose == 1 ? 14f : (frame % 2) * 3f;
+            c.Add(Paint.Smooth(bx - 6, 66 + bob, bx - 22 - flutter, 80 + bob, bx - 30 - flutter, 102 + bob - flutter * 0.4f,
+                bx - 12, 98 + bob, bx + 2, 72 + bob), Paint.Darker(suit, 0.25f));
+            c.Flush();
+        }
+
+        // Tail, feet, haunch.
+        c.Add(Paint.Smooth(44, 98 + bob, 24, 106, 10, 116, 16, 120, 32, 114, 50, 106 + bob), dark);
+        if (pose == 1)
+        {
+            c.Add(Paint.Ellipse(40, 112, 15, 5), feet);
+            c.Add(Paint.Ellipse(90, 116, 15, 5), feet);
+        }
+        else
+        {
+            c.Add(Paint.Ellipse(52, 117, 16, 5), feet);
+            c.Add(Paint.Ellipse(78, 117, 16, 5), feet);
+        }
+        c.Add(Paint.Ellipse(58 + lean * 0.3f, 101 + bob, 17, 14), suit);
+        c.Flush();
+
+        // Body.
+        c.Add(Paint.Ellipse(bx, 82 + bob, 19, 22), suit);
+        c.Flush();
+        if (electric)
+        {
+            // Belt, and the emblem: a white star on an orange shield.
+            c.Fill(Paint.RoundRect(bx - 18, 92 + bob, 36, 5, 2), accent);
+            c.Fill(Paint.RoundRect(bx + 1, 91 + bob, 7, 7, 2), Paint.Hex("FFD27A"));
+            c.Add(Paint.Poly(bx - 5, 70 + bob, bx + 15, 70 + bob, bx + 15, 80 + bob, bx + 5, 88 + bob, bx - 5, 80 + bob), accent);
+            c.Flush();
+            c.Fill(Paint.Star(bx + 5, 78 + bob, 6.5f, 2.8f, 5, -90f), Color.White);
+        }
+        else
+        {
+            c.Fill(Paint.Ellipse(bx + 4, 88 + bob, 11, 15), belly);
+        }
+
+        // Head with long ears.
+        var hx = 66 + lean;
+        var hy = 46 + bob;
+        c.Add(Paint.Smooth(hx - 15, hy - 10, hx - 22, hy - 36, hx - 14, hy - 42, hx - 6, hy - 14), fur);
+        c.Add(Paint.Smooth(hx + 1, hy - 14, hx + 1, hy - 40, hx + 10, hy - 43, hx + 11, hy - 14), fur);
+        c.Flush();
+        var inner = Paint.Hex("F3A9A0");
+        c.Fill(Paint.Smooth(hx - 14, hy - 16, hx - 18, hy - 33, hx - 14, hy - 37, hx - 9, hy - 18), inner);
+        c.Fill(Paint.Smooth(hx + 4, hy - 18, hx + 4, hy - 36, hx + 8, hy - 38, hx + 8, hy - 18), inner);
+        c.Add(Paint.Ellipse(hx, hy, 22, 19), fur);
+        c.Add(Paint.Ellipse(hx + 16, hy + 7, 11, 8), belly);
+        c.Flush();
+        c.Fill(Paint.Ellipse(hx + 25, hy + 4, 3.5f, 2.6f), Paint.Ink);
+        if (electric)
+        {
+            // Orange domino mask across the eyes, tails flying back.
+            c.Add(Paint.Poly(hx - 14, hy - 4, hx - 26, hy - 9, hx - 24, hy + 1), accent);
+            c.Add(Paint.RoundRect(hx - 8, hy - 9, 31, 13, 6), accent);
+            c.Flush();
+        }
+        if (blink)
+        {
+            c.Smile(hx + 2, hy, 10, 4);
+            c.Smile(hx + 15, hy - 1, 9, 4);
+        }
+        else
+        {
+            c.Eye(hx + 2, hy - 1, 5f, 7f, 0.8f, 0f);
+            c.Eye(hx + 15, hy - 2, 4.5f, 6.5f, 0.8f, 0f);
+        }
+        c.Brow(hx - 4, hy - 10, hx + 6, hy - 8);
+        c.Brow(hx + 11, hy - 9, hx + 19, hy - 11);
+        c.Blush(hx - 7, hy + 8);
+        c.Line(Paint.Ink, 2.5f, hx + 13, hy + 13, hx + 21, hy + 12);
+
+        // Arms and gloves.
+        if (pose == 2)
+        {
+            Glove(c, bx + 8, 72 + bob, glove, cuff, 0.9f);
+            c.Limb(suit, 8, bx + 10, 80 + bob, bx + 30, 76 + bob, bx + 40, 75 + bob);
+            Glove(c, bx + 48, 75 + bob, glove, cuff, 1.15f);
+        }
+        else if (pose == 1)
+        {
+            Glove(c, bx - 6, 84 + bob, glove, cuff, 0.95f);
+            Glove(c, bx + 24, 76 + bob, glove, cuff, 1f);
+        }
+        else
+        {
+            Glove(c, bx + 12, 70 + bob, glove, cuff, 0.95f);
+            Glove(c, bx + 24, 78 + bob, glove, cuff, 1f);
+        }
+
+        if (electric)
+        {
+            // Little sparks crackling around the gloves (shape changes each frame).
+            var rnd = new Random(1234 + frame * 17);
+            var gx = pose == 2 ? bx + 48 : bx + 24;
+            var gy = pose == 2 ? 75 + bob : 76 + bob;
+            for (var k = 0; k < 3; k++)
+            {
+                var a = rnd.NextDouble() * Math.PI * 2;
+                var x1 = gx + (float)Math.Cos(a) * 11;
+                var y1 = gy + (float)Math.Sin(a) * 10;
+                var x2 = x1 + (float)Math.Cos(a) * 7 + (float)(rnd.NextDouble() - 0.5) * 6;
+                var y2 = y1 + (float)Math.Sin(a) * 7 + (float)(rnd.NextDouble() - 0.5) * 6;
+                var x3 = x2 + (float)Math.Cos(a) * 6;
+                var y3 = y2 + (float)Math.Sin(a) * 6;
+                using (var glow = new Pen(Color.FromArgb(140, 255, 130, 40), 5f) { LineJoin = LineJoin.Round })
+                    c.G.DrawLines(glow, new[] { new PointF(x1, y1), new PointF(x2, y2), new PointF(x3, y3) });
+                using (var core = new Pen(Color.White, 2f) { LineJoin = LineJoin.Round })
+                    c.G.DrawLines(core, new[] { new PointF(x1, y1), new PointF(x2, y2), new PointF(x3, y3) });
+            }
+        }
+    }
+
+    // Boxing glove facing right, cuff on the left.
+    static void Glove(Canvas c, float x, float y, Color glove, Color cuff, float s)
+    {
+        c.Add(Paint.RoundRect(x - 13 * s, y - 6 * s, 7 * s, 12 * s, 2.5f * s), cuff);
+        c.Add(Paint.Ellipse(x, y, 9.5f * s, 8.5f * s), glove);
+        c.Add(Paint.Ellipse(x - 2 * s, y + 6 * s, 5 * s, 3.5f * s), glove);
+        c.Flush();
+        c.Shine(x + 1 * s, y - 4 * s, 4 * s, 2.2f * s, 170);
+    }
+
+    // The punched-out fist: big red boxing glove pointing right, white cuff and laces.
+    static void BoxingGlove()
+    {
+        using (var c = new Canvas(96, 64, 3f))
+        {
+            var red = Paint.Hex("E0302A");
+            c.Add(Paint.RoundRect(14, 18, 18, 28, 5), Color.White);
+            c.Add(Paint.Smooth(30, 14, 56, 8, 80, 16, 86, 32, 80, 48, 56, 54, 30, 50), red);
+            c.Add(Paint.Ellipse(52, 48, 13, 7), red);
+            c.Flush();
+            c.Line(Paint.Darker(red, 0.35f), 2.5f, 58, 42, 76, 40);
+            c.Line(Paint.Hex("B8BCC8"), 2f, 18, 26, 28, 30);
+            c.Line(Paint.Hex("B8BCC8"), 2f, 18, 34, 28, 38);
+            c.Shine(62, 22, 12, 5, 170);
+            c.Save(P("projectile_boxingglove"));
+        }
+    }
+
+    // ---------- Storm owl (thunder god): frames 0-3 hovering on a storm cloud (wings flap), 4 = calling the storm, 5 = blink ----------
+    static void StormOwl(int f)
+    {
+        using (var c = new Canvas(128, 128, 3f))
+        {
+            var body = Paint.Hex("6A5FB0");
+            var light = Paint.Hex("B9B2EA");
+            var cloud = Paint.Hex("C9CDE0");
+            float[] flaps = { 0f, -6f, -11f, -6f };
+            var cast = f == 4;
+            var flap = f <= 3 ? flaps[f] : 0f;
+            var bob = f <= 3 ? flaps[f] * 0.15f : -2f;
+
+            // Storm cloud it rides on.
+            c.Add(Paint.Ellipse(44, 108, 18, 11), cloud);
+            c.Add(Paint.Ellipse(84, 108, 18, 11), cloud);
+            c.Add(Paint.Ellipse(64, 104, 22, 14), cloud);
+            c.Flush();
+            c.Fill(Paint.Ellipse(64, 112, 34, 4), Paint.Hex("A2A8C4"));
+
+            // Wings.
+            if (cast)
+            {
+                c.Add(Paint.Smooth(42, 70, 18, 40, 24, 32, 46, 60), Paint.Darker(body, 0.1f));
+                c.Add(Paint.Smooth(86, 70, 110, 40, 104, 32, 82, 60), Paint.Darker(body, 0.1f));
+            }
+            else
+            {
+                c.Add(Paint.Smooth(42, 66 + bob, 22, 78 + flap, 26, 96 + flap * 0.5f, 44, 90 + bob), Paint.Darker(body, 0.1f));
+                c.Add(Paint.Smooth(86, 66 + bob, 106, 78 + flap, 102, 96 + flap * 0.5f, 84, 90 + bob), Paint.Darker(body, 0.1f));
+            }
+            c.Flush();
+
+            // Body with ear tufts.
+            c.Add(Paint.Poly(42, 52 + bob, 44, 30 + bob, 56, 44 + bob), body);
+            c.Add(Paint.Poly(86, 52 + bob, 84, 30 + bob, 72, 44 + bob), body);
+            c.Add(Paint.Ellipse(64, 72 + bob, 26, 29), body);
+            c.Flush();
+            c.Fill(Paint.Ellipse(64, 88 + bob, 15, 12), light);
+            for (var k = 0; k < 3; k++)
+                c.Line(Paint.Darker(light, 0.25f), 2f, 56 + k * 8, 84 + bob, 59 + k * 8, 88 + bob, 62 + k * 8, 84 + bob);
+
+            // Face disc, eyes, beak.
+            c.Fill(Paint.Ellipse(55, 62 + bob, 12, 11), light);
+            c.Fill(Paint.Ellipse(73, 62 + bob, 12, 11), light);
+            if (f == 5)
+            {
+                c.Smile(55, 62 + bob, 11, 4);
+                c.Smile(73, 62 + bob, 11, 4);
+            }
+            else if (cast)
+            {
+                // Eyes blazing with storm light.
+                c.Fill(Paint.Ellipse(55, 62 + bob, 8, 8), Paint.Hex("2B2550"));
+                c.Fill(Paint.Ellipse(73, 62 + bob, 8, 8), Paint.Hex("2B2550"));
+                c.Fill(Paint.Ellipse(55, 62 + bob, 5, 5), Paint.Hex("E9FBFF"));
+                c.Fill(Paint.Ellipse(73, 62 + bob, 5, 5), Paint.Hex("E9FBFF"));
+            }
+            else
+            {
+                c.Eye(55, 62 + bob, 7f, 8f, 0.2f, 0.1f);
+                c.Eye(73, 62 + bob, 7f, 8f, 0.2f, 0.1f);
+            }
+            c.Brow(46, 52 + bob, 58, 55 + bob);
+            c.Brow(70, 55 + bob, 82, 52 + bob);
+            c.Add(Paint.Poly(60, 68 + bob, 68, 68 + bob, 64, 77 + bob), Paint.Hex("F2B13C"));
+            c.Flush();
+
+            // Gold bolt badge on the chest.
+            c.Fill(Paint.Poly(66, 92 + bob, 60, 101 + bob, 64, 101 + bob, 61, 109 + bob, 70, 98 + bob, 66, 98 + bob, 69, 92 + bob),
+                Paint.Hex("FFE36B"));
+
+            if (cast)
+            {
+                // Bolts crackling over its raised wings.
+                using (var glow = new Pen(Color.FromArgb(140, 170, 160, 255), 6f) { LineJoin = LineJoin.Round })
+                using (var core = new Pen(Color.White, 2.5f) { LineJoin = LineJoin.Round })
+                {
+                    var a = new[] { new PointF(24, 30), new PointF(30, 18), new PointF(24, 12), new PointF(30, 2) };
+                    var b = new[] { new PointF(104, 30), new PointF(98, 18), new PointF(104, 12), new PointF(98, 2) };
+                    var m = new[] { new PointF(64, 26), new PointF(60, 16), new PointF(67, 10), new PointF(63, 0) };
+                    c.G.DrawLines(glow, a); c.G.DrawLines(core, a);
+                    c.G.DrawLines(glow, b); c.G.DrawLines(core, b);
+                    c.G.DrawLines(glow, m); c.G.DrawLines(core, m);
+                }
+            }
+            c.Save(P("companion_stormowl_" + f));
         }
     }
 
@@ -1438,6 +1786,57 @@ static class ArtGen
             c.Brow(34, 38, 48, 42);
             c.Brow(72, 38, 58, 42);
             c.Save(P("enemy7_squid_" + f));
+        }
+    }
+
+    // Ranged enemy (enemy17): deep-blue swordfish facing right, tall crescent sail, silver belly, long pointed bill.
+    // It launches the bill as a lance: <Id>_Settings Muzzle Offset (~ 0.45, 0.02 body radii) = base of the bill.
+    static void Swordfish(int f)
+    {
+        using (var c = new Canvas(128, 128, 3f))
+        {
+            var back = Paint.Hex("2B5FB8");
+            var dark = Paint.Hex("1B3F80");
+            var belly = Paint.Hex("D8E4EE");
+            var bill = Paint.Hex("B8C6D4");
+            var sway = f == 0 ? -5f : 5f;
+            var fin = f == 0 ? 0f : 3f;
+
+            // Crescent tail and fins (behind the body)
+            c.Add(Paint.Smooth(26, 66, 10, 40 + sway, 4, 38 + sway, 14, 66, 4, 94 + sway, 10, 92 + sway), dark);
+            c.Add(Paint.Poly(44, 48, 52, 14, 62, 10, 70, 46), dark);           // tall sail
+            c.Add(Paint.Poly(56, 80, 46, 100 + fin, 66, 84), dark);             // pectoral fin
+            c.Flush();
+
+            // Bill: long, pointed, slightly tilted up
+            c.Add(Paint.Poly(84, 58, 126, 57, 84, 66), bill);
+            c.Flush();
+            c.Line(Color.FromArgb(200, 255, 255, 255), 1.5f, 90, 59.5f, 118, 58);
+
+            // Body: long torpedo, silver belly
+            c.Add(Paint.Smooth(20, 66, 34, 52, 60, 46, 84, 52, 94, 62, 84, 76, 60, 82, 34, 78), back);
+            c.Flush();
+            c.Fill(Paint.Smooth(30, 72, 52, 74, 78, 72, 88, 68, 80, 78, 56, 82, 36, 78), belly);
+            c.Line(Paint.Lighter(back, 0.35f), 2f, 34, 60, 56, 54, 78, 56);
+            c.Shine(64, 52, 9, 3, 110);
+            // Grumpy eye looking forward, gill line
+            c.Line(dark, 2.5f, 70, 58, 68, 70, 70, 78);
+            c.Eye(80, 60, 6, 7, 0.6f, 0f);
+            c.Brow(72, 51, 86, 54);
+            c.Save(P("enemy17_swordfish_" + f));
+        }
+    }
+
+    // Swordfish lance (128x24, pointing right): the launched bill, a silver spike with a bright edge.
+    static void SwordBill()
+    {
+        using (var c = new Canvas(128, 24, 2f))
+        {
+            c.Add(Paint.Poly(4, 6, 40, 8, 125, 12, 40, 16, 4, 18), Paint.Hex("B8C6D4"));
+            c.Flush();
+            c.Fill(Paint.Poly(4, 15, 40, 14.5f, 125, 12, 40, 17, 4, 18), Paint.Hex("7E90A6"));
+            c.Line(Color.FromArgb(230, 255, 255, 255), 1.5f, 8, 9, 40, 10, 112, 11.5f);
+            c.Save(P("projectile_swordbill"));
         }
     }
 
@@ -3153,6 +3552,388 @@ static class ArtGen
         }
     }
 
+    // ---------- Gear (Home > Trang bị): one picture per slot, own colors ----------
+    // ui_equip_weapon (cutlass), _helmet (bandana), _armor (sailor vest), _gloves, _boots, _necklace (shell pendant).
+
+    // Only the tutorial pictures (quick regeneration without touching the other files).
+    public static void RunTutorial(string outputDir)
+    {
+        dir = outputDir;
+        UiTutorial();
+    }
+
+    // ui_tutorial_hand: white cartoon glove pointing up, fingertip at (70, 16) = (0.27, 0.94) of the picture.
+    // ui_tutorial_panel: white rounded box for the tutorial text (tinted in Unity, 9-sliced with a 40 px border).
+    static void UiTutorial()
+    {
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            var glove = Paint.Hex("FFFFFF");
+            Inked(c, Paint.RoundRect(116, 96, 34, 70, 17), glove);   // folded fingers, back to front
+            Inked(c, Paint.RoundRect(146, 104, 34, 66, 17), glove);
+            Inked(c, Paint.RoundRect(174, 116, 32, 58, 16), glove);
+            Inked(c, Paint.RoundRect(50, 14, 40, 150, 20), glove);   // pointing finger
+            Inked(c, Paint.Smooth(28, 150, 52, 130, 84, 150, 82, 196, 52, 200), glove); // thumb
+            Inked(c, Paint.RoundRect(52, 128, 156, 92, 36), glove);   // palm
+            c.Fill(Paint.RoundRect(60, 22, 12, 56, 6), Paint.Hex("E4EAF2")); // finger shine
+            Inked(c, Paint.RoundRect(64, 206, 136, 36, 12), Paint.Hex("3F8CE8")); // cuff
+            c.Fill(Paint.RoundRect(72, 214, 120, 8, 4), Paint.Hex("8FC2FF"));
+            c.Save(PU("ui_tutorial_hand"));
+        }
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            c.Fill(Paint.RoundRect(2, 2, 124, 124, 34), Color.White);
+            c.Save(PU("ui_tutorial_panel"));
+        }
+    }
+
+    // Only the gear icons (quick regeneration without touching the other files).
+    public static void RunEquip(string outputDir)
+    {
+        dir = outputDir;
+        UiEquipIcons();
+    }
+
+    // Filled shape with a thick ink border.
+    static void Inked(Canvas c, GraphicsPath p, Color color)
+    {
+        using (var pen = new Pen(Paint.Ink, 12f) { LineJoin = LineJoin.Round }) c.G.DrawPath(pen, p);
+        c.Fill(p, color);
+    }
+
+    static void UiEquipIcons()
+    {
+        // Cutlass: curved steel blade up to the right, gold guard, brown grip.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            var blade = Paint.Smooth(70, 176, 120, 120, 172, 62, 222, 26, 196, 82, 146, 142, 90, 190);
+            Inked(c, blade, Paint.Hex("DDE6EE"));
+            c.Fill(Paint.Smooth(84, 178, 132, 126, 186, 62, 212, 40, 184, 84, 138, 140), Paint.Hex("F7FBFF"));
+            Inked(c, Paint.Smooth(44, 162, 70, 150, 104, 190, 92, 214, 64, 200), Paint.Hex("F2B632"));
+            using (var m = new Matrix())
+            {
+                var grip = Paint.RoundRect(-14, 0, 28, 64, 10);
+                m.Translate(70, 186);
+                m.Rotate(40);
+                grip.Transform(m);
+                Inked(c, grip, Paint.Hex("8C4F22"));
+            }
+            Inked(c, Paint.Ellipse(36, 236, 16, 16), Paint.Hex("F2B632"));
+            c.Save(PU("ui_equip_weapon"));
+        }
+        // Bandana: red cloth cap with white dots and two knot tails on the right.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            Inked(c, Paint.Smooth(190, 150, 238, 186, 222, 214, 196, 176), Paint.Hex("C8302C"));
+            Inked(c, Paint.Smooth(184, 160, 214, 222, 186, 236, 176, 186), Paint.Hex("C8302C"));
+            Inked(c, Paint.Smooth(34, 168, 56, 86, 128, 46, 200, 86, 222, 168, 128, 186), Paint.Hex("E5413B"));
+            Inked(c, Paint.RoundRect(26, 154, 204, 36, 16), Paint.Hex("B02824"));
+            var dot = new SolidBrush(Color.FromArgb(235, 255, 255, 255));
+            c.G.FillEllipse(dot, 74, 96, 22, 22);
+            c.G.FillEllipse(dot, 120, 70, 22, 22);
+            c.G.FillEllipse(dot, 166, 100, 22, 22);
+            c.G.FillEllipse(dot, 104, 122, 16, 16);
+            c.G.FillEllipse(dot, 146, 128, 16, 16);
+            c.Save(PU("ui_equip_helmet"));
+        }
+        // Sailor vest: striped shirt body with short sleeves and a blue collar.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            var body = Paint.Poly(84, 40, 172, 40, 236, 86, 210, 132, 184, 116, 184, 226, 72, 226, 72, 116, 46, 132, 20, 86);
+            Inked(c, body, Paint.Hex("F4F4F0"));
+            using (var clip = new Region(body))
+            {
+                c.G.Clip = clip;
+                var stripe = new SolidBrush(Paint.Hex("2F6FD0"));
+                for (var y = 70; y < 230; y += 34) c.G.FillRectangle(stripe, 0, y, 256, 14);
+                c.G.ResetClip();
+            }
+            Inked(c, Paint.Poly(84, 40, 172, 40, 150, 92, 128, 108, 106, 92), Paint.Hex("1E4E9C"));
+            Inked(c, Paint.Poly(112, 92, 144, 92, 128, 128), Paint.Hex("E5413B"));
+            c.Save(PU("ui_equip_armor"));
+        }
+        // Leather glove: palm, four fingers, thumb, a gold cuff band.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            var leather = Paint.Hex("B9733A");
+            for (var i = 0; i < 4; i++) Inked(c, Paint.RoundRect(72 + i * 30, 30 + (i == 0 || i == 3 ? 22 : 0), 30, 92, 15), leather);
+            Inked(c, Paint.Smooth(36, 132, 58, 110, 86, 132, 76, 168), leather);
+            Inked(c, Paint.RoundRect(66, 98, 130, 102, 34), leather);
+            Inked(c, Paint.RoundRect(62, 186, 138, 48, 14), Paint.Hex("F2B632"));
+            c.Fill(Paint.RoundRect(70, 196, 122, 12, 6), Paint.Hex("FFE08A"));
+            c.Save(PU("ui_equip_gloves"));
+        }
+        // Tall boot: shaft, foot pointing right, folded top, sole.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            var brown = Paint.Hex("7A4422");
+            Inked(c, Paint.Poly(74, 40, 160, 40, 160, 160, 226, 176, 232, 214, 74, 214), brown);
+            Inked(c, Paint.RoundRect(64, 26, 108, 44, 14), Paint.Hex("A0602F"));
+            Inked(c, Paint.RoundRect(66, 208, 172, 24, 10), Paint.Hex("3A2416"));
+            c.Fill(Paint.RoundRect(92, 84, 16, 90, 8), Paint.Hex("9A5A2E"));
+            Inked(c, Paint.RoundRect(70, 120, 94, 20, 6), Paint.Hex("F2B632"));
+            c.Save(PU("ui_equip_boots"));
+        }
+        // Shell necklace: a cord hanging in a V with a pink scallop shell and two beads.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            c.Line(Paint.Ink, 14f, 40, 30, 80, 120, 128, 150, 176, 120, 216, 30);
+            c.Line(Paint.Hex("C98A4B"), 7f, 40, 30, 80, 120, 128, 150, 176, 120, 216, 30);
+            Inked(c, Paint.Ellipse(80, 116, 14, 14), Paint.Hex("4FC1E9"));
+            Inked(c, Paint.Ellipse(176, 116, 14, 14), Paint.Hex("4FC1E9"));
+            var shell = new GraphicsPath();
+            shell.AddPie(68, 140, 120, 120, 200, 140);
+            Inked(c, shell, Paint.Hex("F7A6B8"));
+            for (var i = 0; i < 5; i++)
+            {
+                var deg = 215 + i * 27.5f;
+                var rad = deg * (float)Math.PI / 180f;
+                c.Line(Paint.Hex("D9748C"), 5f, 128, 200, 128 + (float)Math.Cos(rad) * 56, 200 + (float)Math.Sin(rad) * 56);
+            }
+            Inked(c, Paint.RoundRect(110, 192, 36, 22, 8), Paint.Hex("F7A6B8"));
+            c.Save(PU("ui_equip_necklace"));
+        }
+    }
+
+    // ---------- Shop (Home > Cửa hàng): own colors, not tinted ----------
+    // ui_shop_gems_1..6: gem packs, from a few gems to a chest full. ui_shop_gold_1..3: patrol gold offers.
+
+    // Only the shop icons (quick regeneration without touching the other files).
+    public static void RunShop(string outputDir)
+    {
+        dir = outputDir;
+        UiShopIcons();
+    }
+
+    static void UiShopIcons()
+    {
+        var ink = Paint.Hex("3A2416");
+        // 1-3: piles that grow.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            GemPile(c, 128, 210, 2, 74);
+            c.Save(PU("ui_shop_gems_1"));
+        }
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            GemPile(c, 128, 220, 3, 64);
+            c.Save(PU("ui_shop_gems_2"));
+        }
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            GemPile(c, 128, 230, 4, 54);
+            ShopGem(c, 34, 222, 40);
+            ShopGem(c, 222, 224, 40);
+            c.Save(PU("ui_shop_gems_3"));
+        }
+        // 4: a cloth sack, open, gems on top and spilled in front.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            Sack(c, 128, 232, 150, 150, Paint.Hex("C99A5B"));
+            GemPile(c, 128, 112, 2, 44);
+            ShopGem(c, 46, 226, 46);
+            ShopGem(c, 208, 228, 46);
+            ShopGem(c, 178, 236, 36);
+            c.Save(PU("ui_shop_gems_4"));
+        }
+        // 5: a wooden bucket heaped with gems.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            c.G.FillEllipse(new SolidBrush(ink), 36, 96, 184, 44);
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("5A3418")), 44, 102, 168, 32);
+            GemPile(c, 128, 124, 3, 46);
+            c.Fill(Paint.Poly(32, 116, 224, 116, 200, 236, 56, 236), ink);
+            c.Fill(Paint.Poly(40, 122, 216, 122, 194, 228, 62, 228), Paint.Hex("B9733A"));
+            for (var i = 1; i < 5; i++)
+            {
+                var x = 40f + i * 35f;
+                c.Line(Paint.Hex("8C5226"), 3f, x, 124, 62f + i * 26.4f, 226);
+            }
+            c.G.FillRectangle(new SolidBrush(ink), 38, 140, 180, 14);
+            c.G.FillRectangle(new SolidBrush(Paint.Hex("9AA4B0")), 40, 143, 176, 8);
+            c.G.FillRectangle(new SolidBrush(ink), 50, 200, 156, 14);
+            c.G.FillRectangle(new SolidBrush(Paint.Hex("9AA4B0")), 52, 203, 152, 8);
+            ShopGem(c, 30, 230, 40);
+            ShopGem(c, 228, 232, 38);
+            c.Save(PU("ui_shop_gems_5"));
+        }
+        // 6: an open chest overflowing with gems.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            ChestBack(c);
+            GemPile(c, 128, 140, 4, 44);
+            ChestFront(c);
+            ShopGem(c, 24, 232, 40);
+            ShopGem(c, 232, 230, 42);
+            ShopGem(c, 200, 244, 30);
+            c.Save(PU("ui_shop_gems_6"));
+        }
+
+        // Gold 1: three short coin stacks and a coin standing in front.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            CoinStack(c, 72, 200, 5, 74);
+            CoinStack(c, 184, 204, 4, 74);
+            CoinStack(c, 128, 216, 7, 74);
+            ShopCoin(c, 70, 206, 70);
+            ShopCoin(c, 188, 212, 62);
+            c.Save(PU("ui_shop_gold_1"));
+        }
+        // Gold 2: a fat coin sack, coins spilling around it.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            CoinPile(c, 128, 236, 3, 66);
+            Sack(c, 128, 214, 150, 160, Paint.Hex("A8743E"));
+            CoinPile(c, 128, 92, 2, 50);
+            ShopCoin(c, 40, 212, 64);
+            ShopCoin(c, 214, 216, 60);
+            c.Save(PU("ui_shop_gold_2"));
+        }
+        // Gold 3: an open chest heaped with coins, stacks beside it.
+        using (var c = new Canvas(256, 256, 0f))
+        {
+            ChestBack(c);
+            CoinPile(c, 128, 140, 4, 52);
+            ChestFront(c);
+            CoinStack(c, 26, 236, 6, 50);
+            CoinStack(c, 232, 236, 8, 50);
+            ShopCoin(c, 196, 230, 54);
+            c.Save(PU("ui_shop_gold_3"));
+        }
+    }
+
+    // The ui_gem diamond, centred on (cx, cy), `size` wide.
+    static void ShopGem(Canvas c, float cx, float cy, float size)
+    {
+        var s = size / 120f;
+        c.G.TranslateTransform(cx - 64f * s, cy - 66f * s);
+        c.G.ScaleTransform(s, s);
+        c.Fill(Paint.Poly(2, 44, 34, 8, 94, 8, 126, 44, 64, 128), Paint.Hex("123A66"));
+        c.Fill(Paint.Poly(8, 44, 36, 14, 92, 14, 120, 44, 64, 120), Paint.Hex("1E78C8"));
+        c.Fill(Paint.Poly(14, 44, 38, 18, 90, 18, 114, 44, 64, 112), Paint.Hex("3FC4FF"));
+        c.Fill(Paint.Poly(14, 44, 38, 18, 50, 44), Paint.Hex("9BE8FF"));
+        c.Fill(Paint.Poly(50, 44, 64, 18, 78, 44), Paint.Hex("CFF6FF"));
+        c.Fill(Paint.Poly(78, 44, 90, 18, 114, 44), Paint.Hex("7AD8FF"));
+        c.Fill(Paint.Poly(14, 44, 50, 44, 64, 112), Paint.Hex("2FA6EA"));
+        c.Fill(Paint.Poly(78, 44, 114, 44, 64, 112), Paint.Hex("1F8AD6"));
+        c.Fill(Paint.Poly(30, 30, 38, 22, 44, 26, 36, 36), Color.FromArgb(220, 255, 255, 255));
+        c.G.ResetTransform();
+    }
+
+    // A heap of gems: `rows` rows, the bottom one widest; bottom edge at baseY. Back rows are drawn first.
+    static void GemPile(Canvas c, float cx, float baseY, int rows, float size)
+    {
+        for (var r = rows - 1; r >= 0; r--)
+        {
+            var count = rows - r + 1;
+            var y = baseY - size * 0.5f - r * size * 0.42f;
+            for (var i = 0; i < count; i++)
+            {
+                var x = cx + (i - (count - 1) * 0.5f) * size * 0.66f;
+                var jitter = (i * 37 + r * 11) % 7 - 3;
+                ShopGem(c, x, y + jitter, size * (0.92f + ((i + r) % 3) * 0.06f));
+            }
+        }
+    }
+
+    // A gold coin seen from the front (like ui_gold), centred, `d` across.
+    static void ShopCoin(Canvas c, float cx, float cy, float d)
+    {
+        var s = d / 112f;
+        c.G.TranslateTransform(cx - 64f * s, cy - 64f * s);
+        c.G.ScaleTransform(s, s);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("5A3A08")), 4, 4, 120, 120);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 8, 8, 112, 112);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), 13, 13, 102, 102);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 22, 22, 84, 84);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("F2B830")), 30, 30, 68, 68);
+        c.Fill(Paint.Star(64, 66, 26, 11, 5, -90), Paint.Hex("FFF1A8"));
+        c.G.FillEllipse(new SolidBrush(Color.FromArgb(170, 255, 255, 255)), 30, 24, 20, 12);
+        c.G.ResetTransform();
+    }
+
+    // A coin lying flat (an ellipse with its edge), centred on (cx, cy), `w` across.
+    static void FlatCoin(Canvas c, float cx, float cy, float w)
+    {
+        var h = w * 0.42f;
+        var t = w * 0.11f;
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("5A3A08")), cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + t + 4);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("B57A12")), cx - w / 2, cy - h / 2 + t, w, h);
+        c.G.FillRectangle(new SolidBrush(Paint.Hex("B57A12")), cx - w / 2, cy, w, t);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), cx - w / 2, cy - h / 2, w, h);
+        c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), cx - w * 0.36f, cy - h * 0.36f, w * 0.72f, h * 0.72f);
+        c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 255, 255)), cx - w * 0.28f, cy - h * 0.3f, w * 0.2f, h * 0.22f);
+    }
+
+    // A stack of `count` flat coins, bottom coin centred at (cx, bottomY).
+    static void CoinStack(Canvas c, float cx, float bottomY, int count, float w)
+    {
+        for (var i = 0; i < count; i++) FlatCoin(c, cx + ((i * 5) % 3 - 1) * 2f, bottomY - i * w * 0.13f, w);
+    }
+
+    // A heap of flat coins (rows, bottom widest), bottom edge at baseY.
+    static void CoinPile(Canvas c, float cx, float baseY, int rows, float w)
+    {
+        for (var r = rows - 1; r >= 0; r--)
+        {
+            var count = rows - r + 1;
+            var y = baseY - w * 0.3f - r * w * 0.24f;
+            for (var i = 0; i < count; i++)
+                FlatCoin(c, cx + (i - (count - 1) * 0.5f) * w * 0.72f, y + ((i * 13 + r * 7) % 5 - 2), w);
+        }
+        ShopCoin(c, cx + w * 0.2f, baseY - w * 0.5f - rows * w * 0.24f, w * 0.8f);
+    }
+
+    // A cloth sack (open top, rope at the neck); bottom at `bottom`.
+    static void Sack(Canvas c, float cx, float bottom, float w, float h, Color cloth)
+    {
+        var ink = Paint.Hex("3A2416");
+        var top = bottom - h;
+        c.G.FillEllipse(new SolidBrush(ink), cx - w / 2 - 5, top + h * 0.22f - 5, w + 10, h * 0.78f + 10);
+        c.G.FillEllipse(new SolidBrush(cloth), cx - w / 2, top + h * 0.22f, w, h * 0.78f);
+        c.G.FillEllipse(new SolidBrush(Paint.Darker(cloth, 0.2f)), cx - w * 0.3f, top + h * 0.55f, w * 0.75f, h * 0.42f);
+        c.G.FillEllipse(new SolidBrush(Paint.Lighter(cloth, 0.25f)), cx - w * 0.36f, top + h * 0.34f, w * 0.22f, h * 0.2f);
+        // Neck + rope.
+        c.Fill(Paint.Poly(cx - w * 0.26f, top + h * 0.3f, cx + w * 0.26f, top + h * 0.3f, cx + w * 0.36f, top + h * 0.06f,
+            cx - w * 0.36f, top + h * 0.06f), ink);
+        c.Fill(Paint.Poly(cx - w * 0.22f, top + h * 0.3f, cx + w * 0.22f, top + h * 0.3f, cx + w * 0.32f, top + h * 0.08f,
+            cx - w * 0.32f, top + h * 0.08f), cloth);
+        c.G.FillRectangle(new SolidBrush(ink), cx - w * 0.3f, top + h * 0.24f, w * 0.6f, 12);
+        c.G.FillRectangle(new SolidBrush(Paint.Hex("E8453C")), cx - w * 0.29f, top + h * 0.24f + 3, w * 0.58f, 6);
+        // Open mouth.
+        c.G.FillEllipse(new SolidBrush(ink), cx - w * 0.4f, top, w * 0.8f, h * 0.16f);
+        c.G.FillEllipse(new SolidBrush(Paint.Darker(cloth, 0.45f)), cx - w * 0.36f, top + 4, w * 0.72f, h * 0.16f - 8);
+    }
+
+    // Open chest: lid (tilted back) and the inside, drawn before what is in it.
+    static void ChestBack(Canvas c)
+    {
+        var ink = Paint.Hex("3A2416");
+        c.Fill(Paint.Poly(34, 132, 222, 132, 236, 62, 20, 62), ink);
+        c.Fill(Paint.Poly(42, 128, 214, 128, 226, 68, 30, 68), Paint.Hex("8C4F22"));
+        c.G.FillRectangle(new SolidBrush(Paint.Hex("F6C445")), 66, 68, 14, 60);
+        c.G.FillRectangle(new SolidBrush(Paint.Hex("F6C445")), 176, 68, 14, 60);
+        c.G.FillRectangle(new SolidBrush(Paint.Hex("3A2010")), 30, 124, 196, 20);
+    }
+
+    // Chest box in front of what is in it.
+    static void ChestFront(Canvas c)
+    {
+        var ink = Paint.Hex("3A2416");
+        var gold = Paint.Hex("F6C445");
+        c.Fill(Paint.RoundRect(22, 134, 212, 106, 12), ink);
+        c.Fill(Paint.RoundRect(28, 140, 200, 94, 8), Paint.Hex("A8642E"));
+        c.G.FillRectangle(new SolidBrush(Paint.Hex("C47B3C")), 28, 140, 200, 14);
+        c.G.FillRectangle(new SolidBrush(ink), 22, 134, 212, 12);
+        c.G.FillRectangle(new SolidBrush(gold), 22, 136, 212, 8);
+        c.G.FillRectangle(new SolidBrush(gold), 62, 136, 16, 100);
+        c.G.FillRectangle(new SolidBrush(gold), 178, 136, 16, 100);
+        c.Fill(Paint.RoundRect(110, 150, 36, 44, 8), ink);
+        c.Fill(Paint.RoundRect(114, 154, 28, 36, 6), gold);
+        c.G.FillEllipse(new SolidBrush(ink), 122, 162, 12, 12);
+        c.G.FillRectangle(new SolidBrush(ink), 125, 170, 6, 12);
+    }
+
     // Enhance tab + talent icons (Home > Cường hóa): own colors, not tinted.
     static void UiTalentIcons()
     {
@@ -4496,5 +5277,211 @@ static class ArtGen
             for (var ox = -1; ox <= 1; ox++)
             for (var oy = -1; oy <= 1; oy++)
                 g.FillEllipse(b, x + ox * size - rx, y + oy * size - ry, rx * 2, ry * 2);
+    }
+
+    // ---------- Loading screen background (Assets/Resources/Loading/loading_bg.png) ----------
+    // 1440x2560 (9:16), shown with "cover" scaling: a 9:20 phone sees the middle 1152 px of the width, a 3:4 iPad the
+    // middle 1920 px of the height, so everything important sits in the safe centre 1152x1920 (x 144..1296,
+    // y 320..2240). The edges only carry scenery that may be cut. The bottom is darker for the progress bar.
+    public static void RunLoading(string outputDir)
+    {
+        dir = outputDir;
+        LoadingBackground();
+    }
+
+    const int LoadW = 1440, LoadH = 2560;
+
+    // Runs a sprite drawing (which saves one or more canvases) at `scale` and returns its first picture.
+    static Bitmap Capture(float scale, Action draw)
+    {
+        Canvas.Scale = scale;
+        Canvas.Captured = new List<Bitmap>();
+        try
+        {
+            draw();
+            for (var i = 1; i < Canvas.Captured.Count; i++) Canvas.Captured[i].Dispose();
+            return Canvas.Captured[0];
+        }
+        finally
+        {
+            Canvas.Scale = 1f;
+            Canvas.Captured = null;
+        }
+    }
+
+    // Draws `bmp` centred on x with its row `footFrac` (0 top .. 1 bottom) on y.
+    static void Place(Graphics g, Bitmap bmp, float x, float y, float footFrac, bool flip)
+    {
+        if (flip) bmp.RotateFlip(RotateFlipType.RotateNoneFlipX);
+        g.DrawImage(bmp, x - bmp.Width / 2f, y - bmp.Height * footFrac, bmp.Width, bmp.Height);
+        bmp.Dispose();
+    }
+
+    static void GroundShadow(Graphics g, float x, float y, float rx, float ry)
+    {
+        using (var path = Paint.Ellipse(x, y, rx, ry))
+        using (var brush = new PathGradientBrush(path))
+        {
+            brush.CenterColor = Color.FromArgb(90, 120, 80, 30);
+            brush.SurroundColors = new[] { Color.FromArgb(0, 120, 80, 30) };
+            g.FillPath(brush, path);
+        }
+    }
+
+    static void Cloud(Canvas c, float x, float y, float s)
+    {
+        c.Add(Paint.Ellipse(x - 70 * s, y + 10 * s, 60 * s, 42 * s), Color.White);
+        c.Add(Paint.Ellipse(x, y - 18 * s, 78 * s, 62 * s), Color.White);
+        c.Add(Paint.Ellipse(x + 78 * s, y + 8 * s, 58 * s, 44 * s), Color.White);
+        c.Add(Paint.RoundRect(x - 120 * s, y + 4 * s, 250 * s, 50 * s, 25 * s), Color.White);
+        c.Flush();
+        c.Shine(x - 20 * s, y - 40 * s, 40 * s, 16 * s, 120);
+    }
+
+    static void LoadingBackground()
+    {
+        const float horizon = 1260f, shore = 1610f;
+        using (var c = new Canvas(LoadW, LoadH, 5f))
+        {
+            var g = c.G;
+            var rnd = new Random(7);
+
+            // Sky: deep blue at the top to a warm glow at the horizon.
+            using (var sky = new LinearGradientBrush(new RectangleF(0, -1, LoadW, horizon + 2), Color.Black, Color.Black, 90f))
+            {
+                var blend = new ColorBlend();
+                blend.Colors = new[] { Paint.Hex("2A5FC9"), Paint.Hex("4FA6EC"), Paint.Hex("9EDDF7"), Paint.Hex("FFE6B0") };
+                blend.Positions = new[] { 0f, 0.42f, 0.78f, 1f };
+                sky.InterpolationColors = blend;
+                g.FillRectangle(sky, 0, 0, LoadW, horizon + 1);
+            }
+
+            // Soft sun rays from behind the heroes.
+            const float rayX = LoadW / 2f, rayY = 1180f;
+            using (var ray = new SolidBrush(Color.FromArgb(26, 255, 255, 255)))
+                for (var i = 0; i < 18; i++)
+                {
+                    var a = i * 20f;
+                    using (var p = Paint.Pie(rayX, rayY, 2200, a, 9f)) g.FillPath(ray, p);
+                }
+
+            // Sun with a glow.
+            const float sunX = 1040f, sunY = 640f;
+            for (var i = 5; i >= 1; i--)
+                using (var b = new SolidBrush(Color.FromArgb(22, 255, 240, 180)))
+                    g.FillEllipse(b, sunX - 120 - i * 40, sunY - 120 - i * 40, 240 + i * 80, 240 + i * 80);
+            c.Add(Paint.Ellipse(sunX, sunY, 120, 120), Paint.Hex("FFE066"));
+            c.Flush();
+            c.Shine(sunX - 40, sunY - 45, 38, 22, 150);
+
+            // Clouds (some reach past the edges: fine to crop).
+            Cloud(c, 260, 420, 1.25f);
+            Cloud(c, 1240, 300, 0.95f);
+            Cloud(c, 620, 830, 0.7f);
+            Cloud(c, 1330, 980, 0.8f);
+            Cloud(c, 90, 1040, 0.75f);
+
+            // Distant islands on the horizon.
+            using (var far = new SolidBrush(Paint.Hex("6BBFA8")))
+            {
+                using (var p = Paint.Ellipse(250, horizon + 30, 330, 110)) g.FillPath(far, p);
+                using (var p = Paint.Ellipse(1220, horizon + 40, 300, 90)) g.FillPath(far, p);
+            }
+            using (var nearIsle = new SolidBrush(Paint.Hex("4FA88E")))
+                using (var p = Paint.Ellipse(1110, horizon + 40, 170, 70)) g.FillPath(nearIsle, p);
+
+            // Sea.
+            using (var sea = new LinearGradientBrush(new RectangleF(0, horizon - 1, LoadW, shore - horizon + 2),
+                Paint.Hex("3CC6E0"), Paint.Hex("1B8CC4"), 90f))
+                g.FillRectangle(sea, 0, horizon, LoadW, shore - horizon + 40);
+            using (var glare = new SolidBrush(Color.FromArgb(70, 255, 245, 200)))
+                for (var i = 0; i < 14; i++)
+                {
+                    var y = horizon + 18 + i * 22;
+                    var w = 260 - i * 12;
+                    g.FillEllipse(glare, sunX - w / 2f + (float)rnd.NextDouble() * 40 - 20, y, w, 7);
+                }
+            for (var i = 0; i < 26; i++)
+            {
+                var x = (float)rnd.NextDouble() * LoadW;
+                var y = horizon + 40 + (float)rnd.NextDouble() * (shore - horizon - 90);
+                var w = 40 + (float)rnd.NextDouble() * 60;
+                c.Line(Color.FromArgb(110, 255, 255, 255), 5f, x - w, y, x - w / 2, y - 8, x, y);
+            }
+
+            // Beach.
+            using (var sand = new LinearGradientBrush(new RectangleF(0, shore - 1, LoadW, LoadH - shore + 2),
+                Paint.Hex("F8E2AC"), Paint.Hex("E6BE78"), 90f))
+                g.FillRectangle(sand, 0, shore, LoadW, LoadH - shore);
+            for (var i = 0; i < 60; i++)
+            {
+                var x = (float)rnd.NextDouble() * LoadW;
+                var y = shore + 30 + (float)rnd.NextDouble() * (LoadH - shore);
+                var r = 30 + (float)rnd.NextDouble() * 70;
+                using (var b = new SolidBrush(rnd.Next(2) == 0 ? Color.FromArgb(30, 255, 255, 255) : Color.FromArgb(24, 190, 140, 70)))
+                    g.FillEllipse(b, x - r, y - r * 0.4f, r * 2, r * 0.8f);
+            }
+            for (var i = 0; i < 900; i++)
+            {
+                var x = (float)rnd.NextDouble() * LoadW;
+                var y = shore + (float)rnd.NextDouble() * (LoadH - shore);
+                var r = 1.5f + (float)rnd.NextDouble() * 3f;
+                using (var b = new SolidBrush(rnd.Next(3) == 0 ? Color.FromArgb(130, 255, 250, 235) : Color.FromArgb(90, 196, 150, 90)))
+                    g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
+            }
+
+            // Foam where the waves meet the sand.
+            var foam = new List<float>();
+            for (var x = -40; x <= LoadW + 40; x += 80)
+            {
+                foam.Add(x);
+                foam.Add(shore + (x / 80 % 2 == 0 ? -10 : 12));
+            }
+            c.Line(Color.FromArgb(235, 255, 255, 255), 26f, foam.ToArray());
+            for (var i = 1; i < foam.Count; i += 2) foam[i] += 46;
+            c.Line(Color.FromArgb(90, 255, 255, 255), 12f, foam.ToArray());
+
+            // Palms at both edges (may be cropped on tall phones), rocks at their feet.
+            Place(g, Capture(4.2f, Palm), 160, 1800, 0.94f, true); // flipped: the leaf the sprite canvas cuts goes off-screen
+            Place(g, Capture(3.6f, Palm), 1290, 1740, 0.94f, false);
+            Place(g, Capture(3f, Rock), 250, 1820, 0.84f, false);
+            Place(g, Capture(2.2f, Rock), 1220, 1760, 0.84f, true);
+
+            // Crabs scuttling in from the sides.
+            GroundShadow(g, 190, 1995, 90, 22);
+            Place(g, Capture(1.8f, () => Crab("crab", 0, 128, Paint.Hex("FF6B4A"), false)), 190, 2000, 0.9f, false);
+            GroundShadow(g, 1260, 2025, 80, 20);
+            Place(g, Capture(1.6f, () => Crab("crab", 1, 128, Paint.Hex("FF6B4A"), false)), 1260, 2030, 0.9f, true);
+
+            // The hero with two pals: the middle of the picture, inside the safe area.
+            GroundShadow(g, 405, 1805, 140, 32);
+            Place(g, Capture(4.2f, () => Monkey(0)), 405, 1810, 0.92f, false);
+            GroundShadow(g, 1045, 1805, 140, 32);
+            Place(g, Capture(4.2f, () => Otter(0)), 1045, 1810, 0.92f, true);
+            GroundShadow(g, 720, 1875, 195, 40);
+            Place(g, Capture(5.8f, () => PlayerIdle(0)), 720, 1885, 0.9f, false);
+
+            // Sparkles in the sky.
+            for (var i = 0; i < 22; i++)
+            {
+                var x = (float)rnd.NextDouble() * LoadW;
+                var y = 80 + (float)rnd.NextDouble() * 1000;
+                var r = 6 + (float)rnd.NextDouble() * 10;
+                using (var p = Paint.Star(x, y, r, r * 0.35f, 4, -90))
+                    c.Fill(p, Color.FromArgb(170, 255, 255, 240));
+            }
+
+            // Darker bottom so the progress bar and tips read well.
+            using (var shade = new LinearGradientBrush(new RectangleF(0, 1900, LoadW, 340 + 1),
+                Color.FromArgb(0, 20, 30, 50), Color.FromArgb(150, 20, 30, 50), 90f))
+            {
+                g.FillRectangle(shade, 0, 1901, LoadW, 339);
+                using (var deep = new SolidBrush(Color.FromArgb(150, 20, 30, 50))) g.FillRectangle(deep, 0, 2240, LoadW, LoadH - 2240);
+            }
+
+            var path = Path.Combine(dir, "..", "Resources", "Loading", "loading_bg.png");
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            c.Bitmap.Save(path, ImageFormat.Png);
+        }
     }
 }

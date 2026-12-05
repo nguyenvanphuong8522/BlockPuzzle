@@ -89,6 +89,7 @@ namespace Survivor
             {
                 var visible = i < count;
                 cards[i].gameObject.SetActive(visible);
+                TutorialTarget.Mark(cards[i].gameObject, TutorialTargets.LevelUpCard(i));
                 if (!visible) continue;
                 var index = i;
                 cards[i].Bind(d.Options[i], i, () => d.OnPick(index));

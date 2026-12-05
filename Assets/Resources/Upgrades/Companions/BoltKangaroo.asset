@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c7c76b44d3153847bdd82b961a269fa, type: 3}
+  m_Name: BoltKangaroo
+  m_EditorClassIdentifier: Survivor::Survivor.BoltKangarooData
+  Enabled: 1
+  DisplayName: "Chu\u1ED9t T\xFAi Tia Ch\u1EDBp"
+  Description: "H\u1EE2P TH\u1EC2 Chu\u1ED9t T\xFAi \u0110\u1EA5m B\u1ED1c + C\xFA
+    Th\u1EA7n S\u1EA5m: r\u1EDDi hero 20 gi\xE2y, ch\u1EA1y nhanh nh\u01B0 ch\u1EDBp
+    t\u1EDBi k\u1EBB \u0111\u1ECBch g\u1EA7n nh\u1EA5t, \u0111\u1EA5m li\xEAn t\u1EE5c
+    t\u1EDBi khi n\xF3 ch\u1EBFt r\u1ED3i lao sang con k\u1EBF ti\u1EBFp; h\u1EBFt
+    gi\u1EDD quay v\u1EC1."
+  LevelDescriptions: []
+  Tint: {r: 1, g: 0.45, b: 0.2, a: 1}
+  Icon: {fileID: 0}
+  SortOrder: 18
+  MaxLevel: 1
+  BodyScale: 1
+  FusionOf:
+  - {fileID: 11400000, guid: 4d5d32b6520a6514ebef6be4e37f81ba, type: 2}
+  - {fileID: 11400000, guid: 0a604865985a11640a5c082f475d2a7e, type: 2}
+  ConsumeIngredients: 1
+  RampageTime: 20
+  Cooldown: 8
+  Damage: 30
+  PunchInterval: 0.12
+  PunchReach: 0.55
+  PunchSplash: 0.7
+  Knockback: 0.6
+  RunSpeed: 17
+  ReturnSpeed: 20
+  SightRange: 9
+  Leash: 10
+  IdleOrbit: 1.6
+  TrailTime: 0.4
+  TrailStep: 0.02
+  TrailJitter: 0.28
+  TrailCoreWidth: 0.13
+  TrailGlowWidth: 0.75
+  TrailStrands: 3
+  FlickerInterval: 0.04
+  CoreColor: {r: 1, g: 1, b: 1, a: 1}
+  GlowColor: {r: 1, g: 0.5, b: 0.1, a: 0.85}
+  SparksPerPunch: 4
+  SparkLength: 0.75
+  SparkTime: 0.14
+  SparkColor: {r: 1, g: 0.75, b: 0.35, a: 1}
+  ScreenShake: 0.015

@@ -36,7 +36,10 @@ namespace Survivor
             builder.RegisterInstance(BloodSettings.LoadOrDefault());
             var home = HomeSettings.LoadOrDefault();
             builder.RegisterInstance(home);
-            var chapterService = new ChapterService(home);       // Home screen chapters (picked one = played one)
+            var save = SaveService.Shared;                       // player's progress, the same copy Home uses
+            builder.RegisterInstance(save);
+            builder.RegisterInstance(AnalyticsService.Shared); // analytics events (Firebase / DataBuckets / Console), shared with Home
+            var chapterService = new ChapterService(home, save, AnalyticsService.Shared); // Home screen chapters (picked one = played one)
             builder.RegisterInstance(chapterService);
             builder.RegisterInstance(SpawnTimeline.For(chapterService.Current)); // the played chapter's enemy timeline
             builder.Register<EnergyService>(Lifetime.Singleton);  // energy for runs
@@ -45,12 +48,19 @@ namespace Survivor
             builder.Register<PlayerProfileService>(Lifetime.Singleton);
             builder.RegisterInstance(TalentSettings.LoadOrDefault());
             builder.Register<TalentService>(Lifetime.Singleton); // Home > Cường hóa
+            builder.RegisterInstance(EquipmentSettings.LoadOrDefault());
+            builder.Register<EquipmentService>(Lifetime.Singleton); // worn gear: stats added to the hero (Player)
             builder.Register<RewardService>(Lifetime.Singleton);
             builder.Register<ChapterRewardService>(Lifetime.Singleton); // chapter rewards (debug panel)
             builder.Register<PatrolService>(Lifetime.Singleton); // patrol income (debug panel)
+            builder.RegisterInstance(ChallengeSettings.LoadOrDefault());
+            builder.Register<ChallengeService>(Lifetime.Singleton); // Boss Rush: records / rewards of a challenge run
+            builder.RegisterInstance(TutorialSettings.LoadOrDefault());
+            builder.Register<TutorialService>(Lifetime.Singleton); // first-time tutorials (Resources/TutorialSettings)
             builder.Register<AudioService>(Lifetime.Singleton);
             builder.Register<InputService>(Lifetime.Singleton);
             builder.Register<HapticsService>(Lifetime.Singleton);
+            builder.Register<MapArea>(Lifetime.Singleton); // the chapter's map walls (ChapterData > Bản đồ)
             builder.Register<GameStats>(Lifetime.Singleton);
             builder.Register<PlayerProgress>(Lifetime.Singleton);
             builder.Register<Player>(Lifetime.Singleton);
@@ -83,6 +93,7 @@ namespace Survivor
             builder.Register<CompanionContext>(Lifetime.Singleton);
             builder.Register<CompanionSystem>(Lifetime.Singleton);
             builder.Register<UpgradeService>(Lifetime.Singleton);
+            builder.Register<RunAnalytics>(Lifetime.Singleton); // the run's analytics events (GameController)
 
             builder.Register<InstancedRenderer>(Lifetime.Singleton);
             builder.RegisterComponentInNewPrefab(hudPrefab, Lifetime.Singleton);

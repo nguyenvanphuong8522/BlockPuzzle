@@ -9,31 +9,36 @@ namespace Survivor
         readonly GoldService gold;
         readonly EnergyService energy;
         readonly PlayerProfileService profile;
+        readonly EquipmentService equipment;
 
-        public RewardService(GemService gems, GoldService gold, EnergyService energy, PlayerProfileService profile)
+        public RewardService(GemService gems, GoldService gold, EnergyService energy, PlayerProfileService profile,
+            EquipmentService equipment)
         {
+            this.equipment = equipment;
             this.gems = gems;
             this.gold = gold;
             this.energy = energy;
             this.profile = profile;
         }
 
-        public void Grant(RewardItem reward)
+        // reason: where it came from (run_end, chapter_reward, patrol...), sent with the analytics events.
+        public void Grant(RewardItem reward, string reason = "reward")
         {
             if (reward == null || reward.Amount <= 0) return;
             switch (reward.Kind)
             {
-                case RewardKind.Gem: gems.Add(reward.Amount); break;
-                case RewardKind.Energy: energy.Add(reward.Amount); break;
-                case RewardKind.Gold: gold.Add(reward.Amount); break;
+                case RewardKind.Gem: gems.Add(reward.Amount, reason); break;
+                case RewardKind.Energy: energy.Add(reward.Amount, reason); break;
+                case RewardKind.Gold: gold.Add(reward.Amount, reason); break;
                 case RewardKind.Exp: profile.AddExp(reward.Amount); break;
+                case RewardKind.Equipment: equipment.AddRandom(reward.Amount); break;
             }
         }
 
-        public void Grant(IEnumerable<RewardItem> rewards)
+        public void Grant(IEnumerable<RewardItem> rewards, string reason = "reward")
         {
             if (rewards == null) return;
-            foreach (var r in rewards) Grant(r);
+            foreach (var r in rewards) Grant(r, reason);
         }
 
         // End of a run: every RunRewards step reached by `seconds`, plus WinRewards when survived, plus account EXP. Same kinds are added

@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b39df36e098def84e83a9c6f10240b8c, type: 3}
+  m_Name: EquipmentSettings
+  m_EditorClassIdentifier: Survivor::Survivor.EquipmentSettings
+  Items:
+  - {fileID: 11400000, guid: a18f6980d07fc224993a39f1a90abe0a, type: 2}
+  - {fileID: 11400000, guid: 31d0e785ecf17ed438465b6cb0435269, type: 2}
+  - {fileID: 11400000, guid: aa5ad10170b6bf54ab1266295c1859b8, type: 2}
+  - {fileID: 11400000, guid: faf77eb22da60ca4dab5b48f0727ecb3, type: 2}
+  - {fileID: 11400000, guid: 5fbd2f98b1b0c404b94f3328b3c950bf, type: 2}
+  - {fileID: 11400000, guid: 13f94c130b33e7c4c8189bc65b6cae66, type: 2}
+  Rarities:
+  - Color: {r: 0.82, g: 0.84, b: 0.88, a: 1}
+    StatMultiplier: 1
+    MaxSlotLevel: 10
+    SalvageMaterials: 1
+  - Color: {r: 0.36, g: 0.82, b: 0.36, a: 1}
+    StatMultiplier: 1.6
+    MaxSlotLevel: 20
+    SalvageMaterials: 3
+  - Color: {r: 0.3, g: 0.6, b: 1, a: 1}
+    StatMultiplier: 2.5
+    MaxSlotLevel: 30
+    SalvageMaterials: 9
+  - Color: {r: 0.72, g: 0.4, b: 0.98, a: 1}
+    StatMultiplier: 4
+    MaxSlotLevel: 40
+    SalvageMaterials: 27
+  - Color: {r: 1, g: 0.78, b: 0.2, a: 1}
+    StatMultiplier: 6.5
+    MaxSlotLevel: 50
+    SalvageMaterials: 81
+  - Color: {r: 1, g: 0.3, b: 0.28, a: 1}
+    StatMultiplier: 10
+    MaxSlotLevel: 60
+    SalvageMaterials: 243
+  MergeCount: 3
+  LevelBonus: 0.05
+  FirstGold: 100
+  GoldGrowth: 1.12
+  GoldRounding: 10
+  FirstMaterials: 1
+  MaterialsPerLevel: 0.5
+  StarterItems:
+  - {fileID: 11400000, guid: a18f6980d07fc224993a39f1a90abe0a, type: 2}

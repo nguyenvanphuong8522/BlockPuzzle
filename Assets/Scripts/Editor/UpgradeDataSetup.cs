@@ -216,6 +216,37 @@ public static class UpgradeDataSetup
             d.Cooldown = new[] { 0.7f };
             d.VolleyArrows = new[] { 5 };
         });
+        created += Make<KangarooBoxerData>("KangarooBoxer", d =>
+        {
+            Card(d, 16, "Chuột Túi Đấm Bốc",
+                "Tung cú đấm găng đỏ bay ra một đoạn ngắn vào kẻ địch gần nhất, xuyên qua và đẩy văng chúng.",
+                new Color(1f, 0.4f, 0.32f),
+                "Sát thương cao hơn, đấm nhanh hơn.", "Đấm liên hoàn 2 cú; mỗi cú xuyên thêm 1 kẻ địch.",
+                "Sát thương cao hơn, đấm nhanh hơn.", "Đấm liên hoàn 3 cú, mỗi cú xuyên 4 kẻ địch, sát thương cao nhất.");
+        });
+        created += Make<StormOwlData>("StormOwl", d =>
+        {
+            Card(d, 17, "Cú Thần Sấm",
+                "Gọi sét từ trời đánh xuống chỗ quái đông, mỗi tia một chỗ khác nhau như sét thật nhưng luôn trúng kẻ địch.",
+                new Color(0.7f, 0.65f, 1f),
+                "Thêm 1 tia sét, sét mạnh hơn.", "Sét mạnh hơn, vùng nổ to hơn.",
+                "Thêm 1 tia sét, giật nhanh hơn.", "5 tia sét mỗi đợt, sát thương cao nhất.");
+        });
+        AssetDatabase.SaveAssets();
+        created += Make<BoltKangarooData>("BoltKangaroo", d =>
+        {
+            Card(d, 18, "Chuột Túi Tia Chớp",
+                "HỢP THỂ Chuột Túi Đấm Bốc + Cú Thần Sấm: rời hero 20 giây, chạy nhanh như chớp tới kẻ địch gần nhất, " +
+                "đấm liên tục tới khi nó chết rồi lao sang con kế tiếp; hết giờ quay về.",
+                new Color(1f, 0.45f, 0.2f));
+            d.FusionOf = new CompanionData[]
+            {
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/KangarooBoxer.asset"),
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/StormOwl.asset"),
+            };
+            d.ConsumeIngredients = true;
+            d.MaxLevel = 1; // one level only: no upgrade cards
+        });
 
         var sprites = Resources.Load<SpriteCatalog>("SpriteCatalog");
         created += MakeItem("Shoes", 0, "Giày Gió", "Tăng {0}% tốc độ chạy.", sprites ? sprites.ItemShoes : null,

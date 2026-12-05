@@ -29,13 +29,17 @@ namespace Survivor
         readonly IObjectResolver resolver;
         readonly Dictionary<Type, BasePopup> instances = new Dictionary<Type, BasePopup>();
         readonly Dictionary<Type, AsyncOperationHandle<GameObject>> handles = new Dictionary<Type, AsyncOperationHandle<GameObject>>();
-        readonly Dictionary<Type, UniTask<BasePopup>> loading = new Dictionary<Type, UniTask<BasePopup>>();
+        // Loads in progress. A completion source (not a Preserve()d task): any number of callers may await it at the
+        // same time (Preserve only allows one awaiter before it completes).
+        readonly Dictionary<Type, UniTaskCompletionSource<BasePopup>> loading = new Dictionary<Type, UniTaskCompletionSource<BasePopup>>();
         readonly Dictionary<Type, BasePopup> paused = new Dictionary<Type, BasePopup>(); // popup -> the one it paused
         readonly List<BasePopup> stack = new List<BasePopup>();
         Transform root;
+        readonly AnalyticsService analytics;
 
-        public PopupController(PopupCatalog catalog, IObjectResolver resolver)
+        public PopupController(PopupCatalog catalog, IObjectResolver resolver, AnalyticsService analytics)
         {
+            this.analytics = analytics;
             this.catalog = catalog;
             this.resolver = resolver;
         }
@@ -83,6 +87,8 @@ namespace Survivor
             stack.Add(popup);
             popup.SetOrder(BaseSortingOrder + stack.Count * SortingStep);
             popup.Show(data, animated);
+            if (typeof(T) != typeof(LevelUpPopup)) // level-up cards have their own events
+                analytics?.Event("popup_open").Add("popup", typeof(T).Name).Send();
             return (T)popup;
         }
 
@@ -129,42 +135,52 @@ namespace Survivor
         UniTask<BasePopup> GetOrLoad(Type type)
         {
             if (instances.TryGetValue(type, out var existing)) return UniTask.FromResult(existing);
-            if (loading.TryGetValue(type, out var pending)) return pending;
-            var task = Load(type).Preserve(); // several callers may await the same load
-            if (!task.Status.IsCompleted()) loading[type] = task; // Load removes it again when done
-            return task;
+            if (loading.TryGetValue(type, out var pending)) return pending.Task; // several callers share one load
+            var source = new UniTaskCompletionSource<BasePopup>();
+            loading[type] = source;
+            LoadInto(type, source).Forget();
+            return source.Task;
         }
 
-        async UniTask<BasePopup> Load(Type type)
+        async UniTaskVoid LoadInto(Type type, UniTaskCompletionSource<BasePopup> source)
         {
             try
             {
-                var entry = catalog.Find(type);
-                if (entry == null || entry.Asset == null || !entry.Asset.RuntimeKeyIsValid())
-                {
-                    Debug.LogError($"PopupController: no prefab for {type.Name} in PopupCatalog. Run Survivor > Build UI Prefabs.");
-                    return null;
-                }
-
-                if (!handles.TryGetValue(type, out var handle))
-                {
-                    handle = Addressables.LoadAssetAsync<GameObject>(entry.Asset);
-                    handles[type] = handle;
-                }
-                var prefab = await handle.ToUniTask();
-
-                if (root == null) root = new GameObject("Popups").transform;
-                var go = Object.Instantiate(prefab, root);
-                resolver.InjectGameObject(go); // [Inject] methods on the popup and its children
-                var popup = go.GetComponent<BasePopup>();
-                popup.Setup(this);
-                instances[type] = popup;
-                return popup;
+                source.TrySetResult(await Load(type));
+            }
+            catch (Exception e)
+            {
+                source.TrySetException(e);
             }
             finally
             {
                 loading.Remove(type);
             }
+        }
+
+        async UniTask<BasePopup> Load(Type type)
+        {
+            var entry = catalog.Find(type);
+            if (entry == null || entry.Asset == null || !entry.Asset.RuntimeKeyIsValid())
+            {
+                Debug.LogError($"PopupController: no prefab for {type.Name} in PopupCatalog. Run Survivor > Build UI Prefabs.");
+                return null;
+            }
+
+            if (!handles.TryGetValue(type, out var handle))
+            {
+                handle = Addressables.LoadAssetAsync<GameObject>(entry.Asset);
+                handles[type] = handle;
+            }
+            var prefab = await handle.ToUniTask();
+
+            if (root == null) root = new GameObject("Popups").transform;
+            var go = Object.Instantiate(prefab, root);
+            resolver.InjectGameObject(go); // [Inject] methods on the popup and its children
+            var popup = go.GetComponent<BasePopup>();
+            popup.Setup(this);
+            instances[type] = popup;
+            return popup;
         }
 
         static Type FindType(string name)

@@ -23,6 +23,9 @@ namespace Survivor
         [InspectorName("Quả Cầu Sét")] LightningOrb,
         [InspectorName("Lính Laser")] LaserSoldier,
         [InspectorName("Chiến Giáp Đỏ (hợp thể Cầu Sét + Lính Laser)")] RedMech,
+        [InspectorName("Chuột Túi Đấm Bốc")] KangarooBoxer,
+        [InspectorName("Cú Thần Sấm")] StormOwl,
+        [InspectorName("Chuột Túi Tia Chớp (hợp thể Chuột Túi + Cú Sấm)")] BoltKangaroo,
     }
 
     [System.Serializable]

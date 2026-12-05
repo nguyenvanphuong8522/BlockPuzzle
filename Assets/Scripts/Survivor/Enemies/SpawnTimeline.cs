@@ -20,6 +20,7 @@ namespace Survivor
         [InspectorName("Bọ Ngựa")] BoNgua = 12,
         [InspectorName("Cây Ăn Thịt Con (bắn xa)")] CayAnThitCon = 15,
         [InspectorName("Nấm Con (bắn xa)")] NamCon = 16,
+        [InspectorName("Cá Kiếm (bắn đạn dài)")] CaKiem = 17,
     }
 
     public enum TimelinePattern

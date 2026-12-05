@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45f8245797b4893498b7d72cb685d106, type: 3}
+  m_Name: StormOwl
+  m_EditorClassIdentifier: Survivor::Survivor.StormOwlData
+  Enabled: 1
+  DisplayName: "C\xFA Th\u1EA7n S\u1EA5m"
+  Description: "G\u1ECDi s\xE9t t\u1EEB tr\u1EDDi \u0111\xE1nh xu\u1ED1ng ch\u1ED7
+    qu\xE1i \u0111\xF4ng, m\u1ED7i tia m\u1ED9t ch\u1ED7 kh\xE1c nhau nh\u01B0 s\xE9t
+    th\u1EADt nh\u01B0ng lu\xF4n tr\xFAng k\u1EBB \u0111\u1ECBch."
+  LevelDescriptions:
+  - "Th\xEAm 1 tia s\xE9t, s\xE9t m\u1EA1nh h\u01A1n."
+  - "S\xE9t m\u1EA1nh h\u01A1n, v\xF9ng n\u1ED5 to h\u01A1n."
+  - "Th\xEAm 1 tia s\xE9t, gi\u1EADt nhanh h\u01A1n."
+  - "5 tia s\xE9t m\u1ED7i \u0111\u1EE3t, s\xE1t th\u01B0\u01A1ng cao nh\u1EA5t."
+  Tint: {r: 0.7, g: 0.65, b: 1, a: 1}
+  Icon: {fileID: 0}
+  SortOrder: 17
+  MaxLevel: 5
+  BodyScale: 1
+  FusionOf: []
+  ConsumeIngredients: 1
+  Damage:
+  - 24
+  - 30
+  - 40
+  - 52
+  - 68
+  Cooldown:
+  - 3.2
+  - 3
+  - 2.8
+  - 2.6
+  - 2.3
+  Strikes: 0200000003000000030000000400000005000000
+  BlastRadius:
+  - 1.1
+  - 1.2
+  - 1.3
+  - 1.4
+  - 1.6
+  Range: 8.5
+  Candidates: 24
+  CrowdPreference: 1.2
+  MinSpacing: 2.6
+  StrikeGap: {x: 0.06, y: 0.2}
+  WarnTime: 0.12
+  BoltTime: 0.3
+  SkyHeight: 9
+  BoltSegments: 10
+  BoltJitter: 0.55
+  BoltWidth: 0.09
+  GlowWidth: 0.36
+  Forks: 2
+  BoltColor: {r: 1, g: 1, b: 1, a: 1}
+  GlowColor: {r: 0.65, g: 0.6, b: 1, a: 0.6}
+  BlastColor: {r: 0.75, g: 0.75, b: 1, a: 0.8}
+  ScreenShake: 0.06
+  HoverHeight: 0.3
+  BobAmount: 0.1

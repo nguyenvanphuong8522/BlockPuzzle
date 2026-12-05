@@ -61,6 +61,13 @@ namespace Survivor
         public int Count => tabs.Length;
         public bool IsLocked(int index) => index >= 0 && index < tabs.Length && tabs[index].Locked;
 
+        // Tab buttons become tutorial targets "home.tab.<index>".
+        public void MarkTutorialTargets()
+        {
+            for (var i = 0; i < tabs.Length; i++)
+                if (tabs[i].Button != null) TutorialTarget.Mark(tabs[i].Button.gameObject, TutorialTargets.HomeTab(i));
+        }
+
         void Awake()
         {
             weights = new float[tabs.Length];

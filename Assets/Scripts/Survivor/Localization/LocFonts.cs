@@ -60,6 +60,18 @@ namespace Survivor
 
         public static void ReleaseStale() => Release(stale);
 
+        // 0..1: how far the current language's fonts are loaded (1 when none are loading). For the loading screen.
+        public static float Progress
+        {
+            get
+            {
+                if (active.Count == 0) return 1f;
+                var sum = 0f;
+                foreach (var h in active) sum += !h.IsValid() || h.IsDone ? 1f : h.PercentComplete;
+                return sum / active.Count;
+            }
+        }
+
         // The loaded asset of a reference; in the editor outside Play the asset itself (preview).
         public static T Get<T>(AssetReference reference) where T : Object
         {

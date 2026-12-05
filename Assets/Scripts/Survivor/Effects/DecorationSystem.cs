@@ -12,9 +12,11 @@ namespace Survivor
 
         readonly SpriteCatalog sprites;
         readonly ChapterService chapters;
+        readonly MapArea map; // no props beyond the map walls
 
-        public DecorationSystem(SpriteCatalog sprites, ChapterService chapters)
+        public DecorationSystem(SpriteCatalog sprites, ChapterService chapters, MapArea map)
         {
+            this.map = map;
             this.sprites = sprites;
             this.chapters = chapters;
         }
@@ -35,6 +37,7 @@ namespace Survivor
             var halfH = camera.orthographicSize + 3f;
             var halfW = halfH * camera.aspect + 3f;
             var c = (Vector2)camera.transform.position;
+            var bounds = map.Bounds;
             int x0 = Mathf.FloorToInt((c.x - halfW) / CellSize), x1 = Mathf.FloorToInt((c.x + halfW) / CellSize);
             int y0 = Mathf.FloorToInt((c.y - halfH) / CellSize), y1 = Mathf.FloorToInt((c.y + halfH) / CellSize);
 
@@ -65,6 +68,7 @@ namespace Survivor
                 if (sprite == null) continue;
 
                 var pos = new Vector2((x + 0.15f + Rand(h, 2) * 0.7f) * CellSize, (y + 0.15f + Rand(h, 3) * 0.7f) * CellSize);
+                if (!bounds.Contains(pos, height * 0.3f)) continue; // beyond (or on) a wall
                 // Standing props (rocks, trees) are depth-sorted with characters by their base; flat ones lie on the ground.
                 renderer.Sprite(flat ? RenderLayer.Decorations : RenderLayer.World, sprite, pos, height, Color.white,
                     flipX: Rand(h, 4) > 0.5f, sortY: pos.y - height * 0.45f);

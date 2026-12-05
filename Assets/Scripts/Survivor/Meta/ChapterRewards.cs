@@ -11,6 +11,7 @@ namespace Survivor
         [InspectorName("Năng lượng")] Energy,
         [InspectorName("Vàng")] Gold,
         [InspectorName("Kinh nghiệm (cấp người chơi)")] Exp,
+        [InspectorName("Trang bị ngẫu nhiên (thường)")] Equipment, // Amount = how many random Common pieces
     }
 
     [Serializable]

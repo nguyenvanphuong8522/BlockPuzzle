@@ -140,7 +140,23 @@ public static class BuildScript
             options = buildOptions
         };
 
-        var report = BuildPipeline.BuildPlayer(options);
+        // Release: no stack trace for Log / Warning / Assert (collecting it is the costly part of a log; the game also
+        // drops those logs at runtime, see ReleaseLogging). Development builds keep them. Restored after the build.
+        var release = (buildOptions & BuildOptions.Development) == 0;
+        var traceTypes = new[] { LogType.Log, LogType.Warning, LogType.Assert };
+        var oldTraces = traceTypes.Select(PlayerSettings.GetStackTraceLogType).ToArray();
+        if (release)
+            foreach (var type in traceTypes) PlayerSettings.SetStackTraceLogType(type, StackTraceLogType.None);
+
+        BuildReport report;
+        try
+        {
+            report = BuildPipeline.BuildPlayer(options);
+        }
+        finally
+        {
+            for (var i = 0; i < traceTypes.Length; i++) PlayerSettings.SetStackTraceLogType(traceTypes[i], oldTraces[i]);
+        }
         Debug.Log($"Build result: {report.summary.result}, output: {output}, size: {report.summary.totalSize} bytes");
 
         if (Application.isBatchMode && report.summary.result != BuildResult.Succeeded)

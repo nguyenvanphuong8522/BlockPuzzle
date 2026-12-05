@@ -4,18 +4,20 @@ using UnityEngine;
 namespace Survivor
 {
     // Chapter milestone rewards (ChapterData.Milestones): which are reached / claimed, and claiming them (gives gems /
-    // gold / energy). Claimed flags are saved in PlayerPrefs: "chapter.<asset>.reward.<t180 | clear>".
+    // gold / energy). Claimed ones are kept in the player's save (ChapterSave.ClaimedRewards: "t180" / "clear").
     public sealed class ChapterRewardService
     {
         readonly ChapterService chapters;
         readonly RewardService rewards;
+        readonly SaveService save;
 
         public event Action Changed;
 
-        public ChapterRewardService(ChapterService chapters, RewardService rewards)
+        public ChapterRewardService(ChapterService chapters, RewardService rewards, SaveService save)
         {
             this.chapters = chapters;
             this.rewards = rewards;
+            this.save = save;
         }
 
         public ChapterMilestone[] MilestonesOf(int chapter) =>
@@ -39,7 +41,7 @@ namespace Survivor
         public bool IsClaimed(int chapter, int index)
         {
             var m = At(chapter, index);
-            return m != null && PlayerPrefs.GetInt(Key(chapter, m), 0) == 1;
+            return m != null && (chapters.Find(chapter)?.ClaimedRewards.Contains(MilestoneId(m)) ?? false);
         }
 
         public bool CanClaim(int chapter, int index) => IsReached(chapter, index) && !IsClaimed(chapter, index);
@@ -76,9 +78,9 @@ namespace Survivor
         {
             if (!CanClaim(chapter, index)) return false;
             var m = At(chapter, index);
-            PlayerPrefs.SetInt(Key(chapter, m), 1);
-            PlayerPrefs.Save();
-            rewards.Grant(m.Rewards);
+            chapters.Progress(chapter).ClaimedRewards.Add(MilestoneId(m));
+            save.Commit();
+            rewards.Grant(m.Rewards, "chapter_reward");
             Changed?.Invoke();
             return true;
         }
@@ -87,14 +89,13 @@ namespace Survivor
         public void ResetClaims()
         {
             for (var c = 0; c < chapters.Count; c++)
-                foreach (var m in MilestonesOf(c))
-                    if (m != null) PlayerPrefs.DeleteKey(Key(c, m));
-            PlayerPrefs.Save();
+                chapters.Find(c)?.ClaimedRewards.Clear();
+            save.Commit();
             Changed?.Invoke();
         }
 
-        string Key(int chapter, ChapterMilestone m) =>
-            $"chapter.{chapters.Get(chapter).name}.reward." +
-            (m.Goal == MilestoneGoal.ClearChapter ? "clear" : "t" + Mathf.RoundToInt(m.Seconds));
+        // Saved id of a milestone: "clear", or "t" + its seconds ("t180"). Never change it once released.
+        public static string MilestoneId(ChapterMilestone m) =>
+            m.Goal == MilestoneGoal.ClearChapter ? "clear" : "t" + Mathf.RoundToInt(m.Seconds);
     }
 }

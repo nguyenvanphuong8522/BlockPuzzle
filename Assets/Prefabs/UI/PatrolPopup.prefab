@@ -418,6 +418,7 @@ MonoBehaviour:
   energyIcon: {fileID: 21300000, guid: 98891b54c1c9aa540bc07ae062733c15, type: 3}
   goldIcon: {fileID: 21300000, guid: 0e08f6229de0a064d8cc4143bf099eee, type: 3}
   expIcon: {fileID: 21300000, guid: 05af311cbcd7b9b438def253f22d10dc, type: 3}
+  equipmentIcon: {fileID: 21300000, guid: 04247ffc3ff00ae479f854e979957ba7, type: 3}
 --- !u!1 &2185049212326332586
 GameObject:
   m_ObjectHideFlags: 0
@@ -1543,6 +1544,7 @@ MonoBehaviour:
   energyIcon: {fileID: 21300000, guid: 98891b54c1c9aa540bc07ae062733c15, type: 3}
   goldIcon: {fileID: 21300000, guid: 0e08f6229de0a064d8cc4143bf099eee, type: 3}
   expIcon: {fileID: 21300000, guid: 05af311cbcd7b9b438def253f22d10dc, type: 3}
+  equipmentIcon: {fileID: 21300000, guid: 04247ffc3ff00ae479f854e979957ba7, type: 3}
 --- !u!1 &5466880493308063281
 GameObject:
   m_ObjectHideFlags: 0

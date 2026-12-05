@@ -185,6 +185,10 @@ public static class ArtSetup
         catalog.LaserSoldier = new SpriteAnim { Frames = Frames("companion_lasersoldier_"), Fps = 6f };
         catalog.LaserRifle = Single("weapon_laserrifle");
         catalog.RedMech = new SpriteAnim { Frames = Frames("companion_redmech_"), Fps = 8f };
+        catalog.Kangaroo = new SpriteAnim { Frames = Frames("companion_kangaroo_"), Fps = 7f };
+        catalog.BoxingGlove = Single("projectile_boxingglove");
+        catalog.StormOwl = new SpriteAnim { Frames = Frames("companion_stormowl_"), Fps = 8f };
+        catalog.BoltKangaroo = new SpriteAnim { Frames = Frames("companion_boltkangaroo_"), Fps = 7f };
         catalog.Arrow = Single("projectile_arrow");
         catalog.FrogArcher = new SpriteAnim { Frames = Frames("companion_robinhood_"), Fps = 6f };
         catalog.Rocketeer = new SpriteAnim { Frames = Frames("companion_rocketeer_"), Fps = 5f };

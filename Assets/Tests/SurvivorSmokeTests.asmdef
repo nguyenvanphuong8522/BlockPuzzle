@@ -1,6 +1,6 @@
 {
     "name": "SurvivorSmokeTests",
-    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "Survivor", "VContainer", "Unity.Collections"],
+    "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "Survivor", "VContainer", "Unity.Collections", "Unity.Mathematics"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "overrideReferences": true,

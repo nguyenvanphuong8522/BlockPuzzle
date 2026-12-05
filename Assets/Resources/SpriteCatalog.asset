@@ -100,6 +100,10 @@ MonoBehaviour:
     - {fileID: 21300000, guid: d571e2d7ac717f840986a127a9e337cc, type: 3}
     - {fileID: 21300000, guid: b6581c0ee36e4a44fbdec26e59d42f51, type: 3}
     Fps: 5
+  - Frames:
+    - {fileID: 21300000, guid: 4b640735b1657f34483840c842bf0c17, type: 3}
+    - {fileID: 21300000, guid: 299f6ccb689c7e744ae5c86dd6045d3d, type: 3}
+    Fps: 5
   Gun: {fileID: 21300000, guid: f3e8bf44a9b0d9641b8b9191b69f9a2f, type: 3}
   MuzzleFlash:
     Frames:
@@ -229,6 +233,35 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 31da58ecc88a8d946a5c6dc486c86377, type: 3}
     - {fileID: 21300000, guid: 8f79c1edd91c0a646a3b5c82f4996fd8, type: 3}
     Fps: 8
+  Kangaroo:
+    Frames:
+    - {fileID: 21300000, guid: a24ab0ccbb5c75d4aa72114c9deb3e78, type: 3}
+    - {fileID: 21300000, guid: 88e4ef882c99eae4cbabc5ddb9507f0c, type: 3}
+    - {fileID: 21300000, guid: 1f1a2dfce78aa5e498029bb1a2b96fef, type: 3}
+    - {fileID: 21300000, guid: 3ede7cecb21322047926e3a6b73ca3ee, type: 3}
+    - {fileID: 21300000, guid: db7e48ee83464cc448afecf71172a2c6, type: 3}
+    - {fileID: 21300000, guid: f0607362db376d84e9896d87342571dc, type: 3}
+    Fps: 7
+  BoxingGlove: {fileID: 21300000, guid: e30c22dc8b1d349498210df54cf10231, type: 3}
+  StormOwl:
+    Frames:
+    - {fileID: 21300000, guid: 4167e531ecf8f654a8c7a968eef00acd, type: 3}
+    - {fileID: 21300000, guid: 881b539ff7df63f4eb5c8cd035ac0a0b, type: 3}
+    - {fileID: 21300000, guid: 0ab067875590ea64a8fc31f35eafa919, type: 3}
+    - {fileID: 21300000, guid: 125d81e1cc191f747bd408adb34ff96b, type: 3}
+    - {fileID: 21300000, guid: d591e9ee4fbfbd24eab7b8f86af911d2, type: 3}
+    - {fileID: 21300000, guid: 6cf88b4523cfab540ac0337b183b1b96, type: 3}
+    Fps: 8
+  BoltKangaroo:
+    Frames:
+    - {fileID: 21300000, guid: 738d54e5b41939041a285c7fdbab07b4, type: 3}
+    - {fileID: 21300000, guid: 93ee80a79e9016547874a93453f2501a, type: 3}
+    - {fileID: 21300000, guid: 5fd7d8c071ad24b4fba522ae935018cd, type: 3}
+    - {fileID: 21300000, guid: e72b469a58eeccd4da253344614efec5, type: 3}
+    - {fileID: 21300000, guid: b8510c4c8ddbb4a4ebf9ffdd27ea40f2, type: 3}
+    - {fileID: 21300000, guid: 51a81a4c7ca06c4498e86dd0eaa773d4, type: 3}
+    - {fileID: 21300000, guid: fe2d36076adb51545898d6f39768c87e, type: 3}
+    Fps: 7
   FrogArcher:
     Frames:
     - {fileID: 21300000, guid: 914f024b052db734883404f5e6d25470, type: 3}

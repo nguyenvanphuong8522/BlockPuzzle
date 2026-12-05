@@ -75,7 +75,13 @@ namespace Survivor
         [SerializeField] HomeTabBar tabBar;
         [Tooltip("Red dot on the Cường hóa tab: a talent can be bought.")]
         [SerializeField] GameObject talentDot;
+        [Tooltip("Red dot on the Cửa hàng tab: a free shop offer is ready.")]
+        [SerializeField] GameObject shopDot;
+        [Tooltip("Red dot on the Trang bị tab: some gear can be merged.")]
+        [SerializeField] GameObject gearDot;
 
+        ShopService shop;
+        EquipmentService equipment;
         PlayerProfileService profile;
         TalentService talents;
         PatrolService patrol;
@@ -162,6 +168,32 @@ namespace Survivor
             if (talentDot != null && talents != null) talentDot.SetActive(talents.AnyAvailable);
         }
 
+        // Shop (fifth inject method: keeps Construct as it is).
+        [Inject]
+        public void ConstructShop(ShopService shopService)
+        {
+            shop = shopService;
+            shop.Changed += RefreshShopDot;
+        }
+
+        void RefreshShopDot()
+        {
+            if (shopDot != null && shop != null) shopDot.SetActive(shop.AnyFreeReady);
+        }
+
+        // Gear (sixth inject method: keeps Construct as it is).
+        [Inject]
+        public void ConstructGear(EquipmentService equipmentService)
+        {
+            equipment = equipmentService;
+            equipment.Changed += RefreshGearDot;
+        }
+
+        void RefreshGearDot()
+        {
+            if (gearDot != null && equipment != null) gearDot.SetActive(equipment.AnyMergeable);
+        }
+
         void OnLockedTab() => ShowMessage(Loc.Get("tab.locked"));
 
         void RefreshPatrolDot()
@@ -174,6 +206,8 @@ namespace Survivor
             base.OnDestroy();
             if (patrol != null) patrol.Changed -= RefreshPatrolDot;
             if (talents != null) talents.Changed -= RefreshTalentDot;
+            if (shop != null) shop.Changed -= RefreshShopDot;
+            if (equipment != null) equipment.Changed -= RefreshGearDot;
             if (profile != null) profile.Changed -= RefreshProfile;
             Loc.Changed -= RefreshProfile;
             Loc.Changed -= Refresh;
@@ -205,12 +239,26 @@ namespace Survivor
             patrol?.Reload();
             RefreshPatrolDot();
             RefreshTalentDot();
+            RefreshShopDot();
+            RefreshGearDot();
             RefreshProfile();
             if (tabBar != null)
             {
                 tabBar.LockedTapped -= OnLockedTab;
                 tabBar.LockedTapped += OnLockedTab;
             }
+            tutorial?.Signal(TutorialSignals.HomeShown);
+        }
+
+        // First-time tutorials: the Play button and the tabs can be pointed at; Home being shown can start one.
+        TutorialService tutorial;
+
+        [Inject]
+        public void ConstructTutorial(TutorialService tutorialService)
+        {
+            tutorial = tutorialService;
+            TutorialTarget.Mark(playButton.gameObject, TutorialTargets.HomePlay);
+            if (tabBar != null) tabBar.MarkTutorialTargets();
         }
 
         void Update()
@@ -223,6 +271,8 @@ namespace Survivor
                 RefreshEnergy();
                 RefreshPatrolDot();
                 RefreshTalentDot(); // gold / level change it too
+                RefreshShopDot();   // the free offer's cooldown ends with time
+                RefreshGearDot();
             }
             if (messageTimer > 0f)
             {

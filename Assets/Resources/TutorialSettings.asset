@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbae059e4927ea74995b5e0d44d7d93d, type: 3}
+  m_Name: TutorialSettings
+  m_EditorClassIdentifier: Survivor::Survivor.TutorialSettings
+  Enabled: 1
+  Sequences:
+  - Id: first_play
+    StartOn: home.shown
+    Requires: []
+    Steps:
+    - Target: home.play
+      TextKey: tutorial.play
+      TextPlace: 0
+      Hand: 1
+      Block: 1
+      PauseGame: 0
+      CompleteOn: 0
+      Signal: 
+      Delay: 0.6
+  - Id: first_move
+    StartOn: run.started
+    Requires: []
+    Steps:
+    - Target: 
+      TextKey: tutorial.move
+      TextPlace: 3
+      Hand: 0
+      Block: 0
+      PauseGame: 0
+      CompleteOn: 2
+      Signal: player.moved
+      Delay: 0.8
+  - Id: first_levelup
+    StartOn: levelup.shown
+    Requires: []
+    Steps:
+    - Target: levelup.card0
+      TextKey: tutorial.levelup
+      TextPlace: 1
+      Hand: 1
+      Block: 1
+      PauseGame: 0
+      CompleteOn: 0
+      Signal: 
+      Delay: 0.5
+  - Id: gear_intro
+    StartOn: home.shown
+    Requires:
+    - first_play
+    Steps:
+    - Target: home.tab.1
+      TextKey: tutorial.gear
+      TextPlace: 0
+      Hand: 1
+      Block: 1
+      PauseGame: 0
+      CompleteOn: 0
+      Signal: 
+      Delay: 0.8
+    - Target: 
+      TextKey: tutorial.gear_merge
+      TextPlace: 2
+      Hand: 0
+      Block: 1
+      PauseGame: 0
+      CompleteOn: 1
+      Signal: 
+      Delay: 0.4
+  Font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  HandSprite: {fileID: 21300000, guid: 3a9bb50d1702d3e4bab7a8d586f9b485, type: 3}
+  HandTip: {x: 0.27, y: 0.9}
+  HandSize: {x: 170, y: 170}
+  HandBob: 26
+  PanelSprite: {fileID: 21300000, guid: a0796cb4d62ff5345acae817f2c3d6b9, type: 3}
+  MaskColor: {r: 0, g: 0, b: 0, a: 0.72}
+  PanelColor: {r: 0.1, g: 0.14, b: 0.26, a: 0.96}
+  TextColor: {r: 1, g: 1, b: 1, a: 1}
+  FontSize: 44
+  PanelWidth: 880
+  SortingOrder: 1000
+  TargetTimeout: 6

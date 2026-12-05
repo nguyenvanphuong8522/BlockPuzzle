@@ -164,11 +164,11 @@ namespace Survivor
             EndGroup();
 
             BeginGroup(rt, "Năng lượng / chương");
-            ActionRow(rt, "Năng lượng: hồi đầy (+60)", () => energy.Add(energy.Max));
+            ActionRow(rt, "Năng lượng: hồi đầy (+60)", () => energy.Add(energy.Max, "debug"));
             ActionRow(rt, "Gem: +100", () => currency.Add(100));
             ActionRow(rt, "Gem: về 0", () => currency.Add(-currency.Current));
-            ActionRow(rt, "Vàng: +1000", () => gold.Add(1000));
-            ActionRow(rt, "Năng lượng: về 0", () => energy.Add(-energy.Current));
+            ActionRow(rt, "Vàng: +1000", () => gold.Add(1000, "debug"));
+            ActionRow(rt, "Năng lượng: về 0", () => energy.Add(-energy.Current, "debug"));
             ActionRow(rt, "Mở khóa mọi chương", chapters.UnlockAll);
             ActionRow(rt, "Phần thưởng chương: nhận lại từ đầu", chapterRewards.ResetClaims);
             ActionRow(rt, "Tuần tra: +10 phút", () => patrol.AddTime(600f));

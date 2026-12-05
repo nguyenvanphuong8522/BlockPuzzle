@@ -92,6 +92,10 @@ namespace Survivor
                 new Color(0.45f, 0.8f, 0.35f), ranged: true),
             new EnemyDefinition("NamCon", "Nấm Con", hp: 30, speed: 1.6f, damage: 6, radius: 0.34f, xp: 2,
                 new Color(0.7f, 0.45f, 0.9f), ranged: true),
+            // Swordfish (art enemy17_swordfish, lance projectile_swordbill): chapter 3 ranged type, keeps its distance and
+            // launches its long bill as ONE lance (its Settings: Shot Shape = Lance).
+            new EnemyDefinition("CaKiem", "Cá Kiếm", hp: 28, speed: 1.9f, damage: 7, radius: 0.38f, xp: 3,
+                new Color(0.2f, 0.4f, 0.75f), ranged: true),
         };
 
         // Index of the enemy type with this Id (-1 = none).

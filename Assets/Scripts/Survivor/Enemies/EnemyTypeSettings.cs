@@ -5,6 +5,13 @@ namespace Survivor
     // How ONE enemy type behaves: Assets/Resources/Enemies/<Id>/<Id>_Settings.asset (its numbers for balancing are in
     // <Id>_Stats.asset next to it). Live-tunable in Play mode. When / how often it spawns is set in SpawnTimeline (Phases).
     // Rules shared by every type (elite schedule, swarm, knockback...) are in EnemySettings.asset.
+    // Shape of a ranged enemy's shot (EnemyBulletSystem).
+    public enum EnemyShotShape
+    {
+        [InspectorName("Viên tròn")] Ball,
+        [InspectorName("Đạn dài (giáo / kim)")] Lance,
+    }
+
     [CreateAssetMenu(menuName = "Survivor/Enemy Type Settings", fileName = "Enemy_Settings")]
     public sealed class EnemyTypeSettings : ScriptableObject
     {
@@ -100,6 +107,28 @@ namespace Survivor
         [Min(1f)] public float ShotGlowSize = 2.2f;
         [Tooltip("Bright center of the shot.")]
         public Color ShotCoreColor = new Color(1f, 0.92f, 0.75f, 1f);
+
+        [Header("Đạn dài (Shot Shape = Lance)")]
+        [Tooltip("Ball = round shot that swells at the mouth (squid). Lance = ONE long thin shot (spear, bill, needle) " +
+                 "flying straight, drawn along its direction and hurting along its whole length; before it fires a thin " +
+                 "warning line shows where it will go.")]
+        public EnemyShotShape ShotShape = EnemyShotShape.Ball;
+        [Tooltip("Length of the lance (world units).")]
+        [Min(0.2f)] public float LanceLength = 2.4f;
+        [Tooltip("Width of the lance: drawn and hit width (world units).")]
+        [Min(0.02f)] public float LanceWidth = 0.22f;
+        [Tooltip("Picture of the lance, pointing right (its width is stretched to Lance Length). Empty = drawn as a " +
+                 "glowing bar with Shot Color / Glow / Core.")]
+        public Sprite LanceSprite;
+        [Tooltip("The warning line follows the hero during the windup, then stops following for this many seconds " +
+                 "before the shot (the hero can step out of it). 0 = follows until it fires.")]
+        [Min(0f)] public float AimLockTime = 0.3f;
+        [Tooltip("Length of the warning line (world units).")]
+        [Min(0.5f)] public float TelegraphLength = 10f;
+        [Tooltip("Width of the warning line (world units).")]
+        [Min(0.01f)] public float TelegraphWidth = 0.07f;
+        [Tooltip("Color of the warning line (alpha = how strong at the end of the windup).")]
+        public Color TelegraphColor = new Color(1f, 0.15f, 0.1f, 0.6f);
 
         public static EnemyTypeSettings CreateDefault(EnemyDefinition def)
         {

@@ -7,6 +7,7 @@ namespace Survivor
 {
     public sealed class UpgradeOption
     {
+        public string Id;          // analytics: "item:<asset>", "companion:<asset>", "fusion:<asset>", "heal"...
         public string Title;
         public string Badge;       // "MỚI!" or "Cấp 3"
         public string Description;
@@ -219,6 +220,7 @@ namespace Survivor
                 var picked = item;
                 candidates.Add(new UpgradeOption
                 {
+                    Id = "item:" + item.name,
                     Title = item.LocalizedName, Badge = next == 1 ? Loc.Get("card.new") : "", Tint = item.Tint, Icon = item.Icon,
                     Description = item.FormatDescription(),
                     Stars = next, MaxStars = item.MaxPicks <= 10 ? item.MaxPicks : 0, StarIsNew = true,
@@ -264,6 +266,9 @@ namespace Survivor
                 CompanionKind.LightningOrb => sprites.LightningOrb,
                 CompanionKind.LaserSoldier => sprites.LaserSoldier,
                 CompanionKind.RedMech => sprites.RedMech,
+                CompanionKind.KangarooBoxer => sprites.Kangaroo,
+                CompanionKind.StormOwl => sprites.StormOwl,
+                CompanionKind.BoltKangaroo => sprites.BoltKangaroo,
                 _ => null
             };
             return anim != null && anim.Frames != null && anim.Frames.Length > 0 ? anim.Frames[0] : null;
@@ -320,6 +325,7 @@ namespace Survivor
 
         UpgradeOption FusionOption(CompanionData fusion) => new UpgradeOption
         {
+            Id = "fusion:" + fusion.name,
             Title = fusion.LocalizedName, Badge = Loc.Get("card.fusion"), Description = fusion.LocalizedDescription, Tint = fusion.Tint,
             Icon = IconFor(fusion), Stars = 1, MaxStars = fusion.MaxLevel, StarIsNew = true, IsFusion = true,
             Recipe = RecipeFor(fusion, null, 0),
@@ -370,6 +376,7 @@ namespace Survivor
                     weights.Add(partner && freeSlots <= tuning.PartnerBoostFreeSlots ? tuning.PartnerWeight : 1f);
                     candidates.Add(new UpgradeOption
                     {
+                        Id = "companion:" + d.name,
                         Title = d.LocalizedName, Badge = Loc.Get("card.new"), Description = d.LocalizedDescription, Tint = d.Tint, Icon = IconFor(d),
                         Stars = 1, MaxStars = d.MaxLevel, StarIsNew = true,
                         Recipe = fusion != null ? RecipeFor(fusion, d, 1) : null,
@@ -382,6 +389,7 @@ namespace Survivor
                     weights.Add(1f);
                     candidates.Add(new UpgradeOption
                     {
+                        Id = "companion:" + data.name,
                         Title = owned.Name, Badge = "", Description = owned.NextLevelDescription,
                         Tint = owned.Tint, Icon = IconFor(data), Apply = owned.LevelUp,
                         Stars = owned.Level + 1, MaxStars = data.MaxLevel, StarIsNew = true,
@@ -435,7 +443,7 @@ namespace Survivor
                 var heal = tuning.FallbackHeal;
                 result.Add(new UpgradeOption
                 {
-                    Title = Loc.Get("card.heal.title"), Badge = "",
+                    Id = "heal", Title = Loc.Get("card.heal.title"), Badge = "",
                     Description = Loc.Format("card.heal.amount", Mathf.RoundToInt(heal)),
                     Tint = new Color(1f, 0.4f, 0.4f), Icon = sprites.ItemHeart,
                     Apply = () => player.Heal(heal)
@@ -446,7 +454,7 @@ namespace Survivor
                 var percent = tuning.FallbackMightPercent;
                 result.Add(new UpgradeOption
                 {
-                    Title = Loc.Get("card.might.title"), Badge = "",
+                    Id = "might", Title = Loc.Get("card.might.title"), Badge = "",
                     Description = Loc.Format("card.might.desc", Mathf.RoundToInt(percent)),
                     Tint = new Color(1f, 0.6f, 0.25f), Icon = sprites.ItemSword,
                     Apply = () => player.Stats.Add(HeroStat.Atk, StatLayer.Run, percent / 100f)
@@ -456,7 +464,7 @@ namespace Survivor
             {
                 result.Add(new UpgradeOption
                 {
-                    Title = Loc.Get("card.magnet.title"), Badge = "", Description = Loc.Get("card.magnet.desc"),
+                    Id = "magnet", Title = Loc.Get("card.magnet.title"), Badge = "", Description = Loc.Get("card.magnet.desc"),
                     Tint = new Color(0.4f, 0.7f, 1f), Icon = sprites.ItemMagnet,
                     Apply = () => { var d = EnemyDropSettings.LoadOrDefault(); gems.AttractMagnet(d.MagnetMaxLevels, d.MagnetScreens); } // same rules as the magnet drop
                 });
@@ -465,7 +473,7 @@ namespace Survivor
             if (result.Count == 0)
                 result.Add(new UpgradeOption
                 {
-                    Title = Loc.Get("card.heal.title"), Badge = "", Description = Loc.Format("card.heal.amount", 30),
+                    Id = "heal", Title = Loc.Get("card.heal.title"), Badge = "", Description = Loc.Format("card.heal.amount", 30),
                     Tint = new Color(1f, 0.4f, 0.4f), Icon = sprites.ItemHeart, Apply = () => player.Heal(30f)
                 });
         }

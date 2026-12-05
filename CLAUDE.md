@@ -63,6 +63,8 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
 - **Builds:** the `Build/...` menus in `Assets/Scripts/Editor/BuildScript.cs`.
   - Android (CI): `-executeMethod BuildScript.BuildAndroid`, used by `codemagic.yaml` on every push to master.
   - Windows and WebGL.
+  - Release (non-Development) builds drop Log / Warning at runtime (`Core/ReleaseLogging.cs`, errors kept) and
+    `BuildScript` builds them without Log / Warning / Assert stack traces (restored after the build).
   - Before building Addressables, builds run `AddressablesDupeReport.FixBundleDuplicates` (menu "Survivor/Addressables/Fix
     Duplicates"): art shared by the popups and the Main scene goes to the "Shared Assets" group, so it is packed once.
     "Survivor/Addressables/Duplicate Report" writes `Logs/AddressablesDupeReport.txt`.
@@ -145,7 +147,17 @@ to code defaults.
   - "Survivor/Play From Home" (on by default) makes Editor Play always start from Home.unity.
   - Tests load the run with `SceneFlow.LoadGame(HomeSettings.LoadOrDefault())`.
 - `HomeSettings.asset`: max energy (60), cost per run (5), refill time, chapter list. `EnergyService` and
-  `ChapterService` save to PlayerPrefs; chapter N opens when N-1 has been survived.
+  `ChapterService` keep their state in the player save (below); chapter N opens when N-1 has been survived.
+- **Player save (`Save/`)**: all progress (gems, gold, energy, chapters + claimed rewards, patrol, profile, talents,
+  shop) is one `PlayerSaveData` (JSON, `Version` / `Revision`) held by `SaveService.Shared`, registered in both
+  lifetime scopes so Home and the run share one copy. Services read/write `save.Data` and call `save.Commit()`;
+  never PlayerPrefs. Local copy (`ILocalSaveStore`): `FileSaveStore` = `persistentDataPath/player.sav`, encrypted by
+  `SaveCodec` (AES + HMAC, edited files are refused), safe writes via `.tmp` / `.bak`; on WebGL `PrefsSaveStore`
+  (encrypted PlayerPrefs "save.player.enc"). `LegacySaveMigration` builds it once from the old per-key PlayerPrefs
+  (or the first plain-JSON "save.player"). Menu "Survivor/Save/..." logs the JSON, opens the folder, deletes it.
+  Cloud (UGS later): `SyncAsync(ISaveStore)` uploads / downloads / settles conflicts. Gems and gold change only
+  through `CurrencyService.TrySpend` / `Add` (with a reason). Device settings (audio, language, display, haptics,
+  debug) stay in plain PlayerPrefs.
 - `ChapterData` (`Resources/Chapters/`): name key, preview, survive seconds, its own `BossSchedule`, scenery (ground
   tile + look, `Decorations` drawn by `DecorationSystem`; empty = the beach), and difficulty
   scales applied in `EnemySystem.Spawn` (HP), `Player.TryHurt` (damage taken) and `EnemySpawner` (spawn rate).
@@ -154,6 +166,19 @@ to code defaults.
   from templates). Rules: `TalentService` + `Resources/TalentSettings.asset` (one round of `Cycle` nodes per player level,
   bought in order with gold; milestones on the right). Bonuses apply to every run in the `Player` constructor
   (`TalentService.ApplyTo`); ATK becomes damage x (ATK / Base Atk). Menu "Survivor/Add hero + talent pages to Home UI".
+- Gear (`Equipment/`, on the Trang bị page): six `EquipSlot`s, `Rarity` Common..Mythic. Pieces are `EquipmentData` assets
+  in `Resources/Equipment` (asset name = save id and `equip.<name>.name` key), rules in `Resources/EquipmentSettings.asset`.
+  `EquipmentService` (both scopes, save: `PlayerSaveData.Equipment`): wear, merge `MergeCount` equal pieces (same item and
+  rarity) into the next rarity, salvage into that slot's materials, upgrade the slot (gold + materials, capped by the worn
+  piece's rarity; the level stays with the slot). Worn stats go on the Permanent layer after talents (`Player`
+  constructor); `EquipmentService.Hero` = what Home shows. `RewardKind.Equipment` gives random Common pieces.
+  UI: menu "Survivor/Add equipment to hero page" (`EquipmentUiBuilder`); icons from ArtGen `UiEquipIcons`.
+- Tutorials (`Tutorial/`): `Resources/TutorialSettings.asset` (menu "Survivor/Tutorial/Setup") lists sequences:
+  StartOn signal, Requires, Steps (Target id, text key, hand, block, pause, complete on TapTarget / TapAnywhere /
+  Signal). Code only calls `TutorialService.Signal(...)` (`TutorialSignals`: home.shown, run.started, player.moved,
+  levelup.shown, `tutorial.done.<id>` to chain); targets are `TutorialTarget` components or `TutorialTarget.Mark`.
+  `TutorialOverlay` (built in code) dims the screen and lifts the target above it with an override-sorted canvas.
+  Finished ids are saved in `PlayerSaveData.Tutorial`; "Survivor/Tutorial/Reset progress" shows them all again.
 - The language is only changed in `SettingsPopup` (Home); the pause menu has Quit instead.
 - Prefabs: "Survivor/Build Home UI" (`HomeUiBuilder`, reuses the `UiPrefabBuilder` helpers).
 

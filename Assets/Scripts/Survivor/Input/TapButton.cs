@@ -12,6 +12,9 @@ namespace Survivor
     {
         public Action OnPressed;
 
+        // Any interactable button was clicked (TutorialService listens).
+        public static event Action<TapButton> AnyPressed;
+
         [Tooltip("Off = the button ignores taps (no animation, no sound, OnPressed not called).")]
         [SerializeField] bool interactable = true;
 
@@ -50,6 +53,7 @@ namespace Survivor
         {
             if (!interactable) return;
             if (playSound) AudioService.Current?.PlayAtPitch(sound, pitch, volume, 0f);
+            AnyPressed?.Invoke(this); // tutorials: "tap the highlighted button" (before OnPressed, which may change scene)
             OnPressed?.Invoke();
         }
 

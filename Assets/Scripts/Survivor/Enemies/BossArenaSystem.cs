@@ -21,6 +21,7 @@ namespace Survivor
         readonly EffectSystem effects;
         readonly CameraShake shake;
         readonly SpriteCatalog sprites;
+        readonly MapArea map;
 
         Vector2 center;
         float age;
@@ -31,12 +32,14 @@ namespace Survivor
         public Vector2 Center => center;
         // Up now, or ended this very frame / just before (the boss died): its Center is still the fight's arena.
         public bool UpOrJustEnded => Active || (fadeOut >= 0f && fadeOut < 0.25f);
-        public Vector2 Size => new Vector2(tuning.ArenaWidth, tuning.ArenaHeight);
+        // Never bigger than a walled map (ChapterData > Bản đồ), so the fence stays inside it.
+        public Vector2 Size => map.Bounds.FitSize(new Vector2(tuning.ArenaWidth, tuning.ArenaHeight));
         public Vector2 Half => Size * 0.5f;
 
         public BossArenaSystem(EnemySystem enemies, EnemySpawner spawner, Player player, BossRoster roster,
-            EffectSystem effects, CameraShake shake, SpriteCatalog sprites)
+            EffectSystem effects, CameraShake shake, SpriteCatalog sprites, MapArea map)
         {
+            this.map = map;
             this.sprites = sprites;
             this.enemies = enemies;
             this.spawner = spawner;
@@ -73,7 +76,7 @@ namespace Survivor
             Active = true;
             age = 0f;
             fadeOut = -1f;
-            center = player.Position;
+            center = map.Bounds.Fit(player.Position, Half); // around the hero, but inside the map walls
             spawner.Paused = true;
 
             // Everyone but the boss vanishes (they shatter, but give nothing).

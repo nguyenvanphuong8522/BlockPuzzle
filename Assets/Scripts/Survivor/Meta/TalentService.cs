@@ -14,29 +14,45 @@ namespace Survivor
         NoGold,
     }
 
-    // Home > Cường hóa: which talent nodes / milestones are bought (PlayerPrefs "talent.nodes" = how many nodes, in order;
-    // "talent.milestones" = bought milestone levels, comma separated) and the hero stats they give. Settings: TalentSettings.
+    // Home > Cường hóa: which talent nodes / milestones are bought (player's save, PlayerSaveData.Talents: how many nodes,
+    // in order, and the bought milestone levels) and the hero stats they give. Settings: TalentSettings.
     public sealed class TalentService
     {
-        const string NodesKey = "talent.nodes";
-        const string MilestonesKey = "talent.milestones";
-
         readonly TalentSettings settings;
         readonly PlayerProfileService profile;
         readonly GoldService gold;
         readonly PlayerTuning tuning;
-        readonly HashSet<int> milestones = new HashSet<int>();
-        int owned;
+        readonly SaveService save;
+
+        readonly AnalyticsService analytics;
 
         public event Action Changed;
 
-        public TalentService(TalentSettings settings, PlayerProfileService profile, GoldService gold, PlayerTuning tuning)
+        public TalentService(TalentSettings settings, PlayerProfileService profile, GoldService gold, PlayerTuning tuning,
+            SaveService save, AnalyticsService analytics)
         {
+            this.analytics = analytics;
             this.settings = settings;
             this.profile = profile;
             this.gold = gold;
             this.tuning = tuning;
-            Load();
+            this.save = save;
+        }
+
+        TalentSave State => save.Data.Talents;
+
+        int owned
+        {
+            get => Mathf.Max(0, State.Nodes);
+            set => State.Nodes = Mathf.Max(0, value);
+        }
+
+        List<int> milestones => State.Milestones;
+
+        void Save()
+        {
+            save.Commit();
+            Changed?.Invoke();
         }
 
         public TalentSettings Settings => settings;
@@ -76,9 +92,11 @@ namespace Survivor
         {
             var check = CheckNode(node);
             if (check != TalentUnlockResult.Ok) return check;
-            if (!gold.TrySpend(NodeCost(node))) return TalentUnlockResult.NoGold;
+            if (!gold.TrySpend(NodeCost(node), "talent_node")) return TalentUnlockResult.NoGold;
             owned++;
             Save();
+            analytics?.Event("talent_buy").Add("node", node).Add("stat", NodeStat(node).ToString())
+                .Add("talent_level", NodeLevel(node)).Add("cost", NodeCost(node)).Send();
             return TalentUnlockResult.Ok;
         }
 
@@ -109,9 +127,11 @@ namespace Survivor
         {
             var check = CheckMilestone(i);
             if (check != TalentUnlockResult.Ok) return check;
-            if (!gold.TrySpend(settings.Milestones[i].Cost)) return TalentUnlockResult.NoGold;
+            if (!gold.TrySpend(settings.Milestones[i].Cost, "talent_milestone")) return TalentUnlockResult.NoGold;
             milestones.Add(settings.Milestones[i].Level);
             Save();
+            analytics?.Event("talent_milestone").Add("milestone", settings.Milestones[i].Level)
+                .Add("cost", settings.Milestones[i].Cost).Send();
             return TalentUnlockResult.Ok;
         }
 
@@ -171,22 +191,6 @@ namespace Survivor
             owned = 0;
             milestones.Clear();
             Save();
-        }
-
-        void Load()
-        {
-            owned = Mathf.Max(0, PlayerPrefs.GetInt(NodesKey, 0));
-            milestones.Clear();
-            foreach (var part in PlayerPrefs.GetString(MilestonesKey, "").Split(','))
-                if (int.TryParse(part, out var level)) milestones.Add(level);
-        }
-
-        void Save()
-        {
-            PlayerPrefs.SetInt(NodesKey, owned);
-            PlayerPrefs.SetString(MilestonesKey, string.Join(",", milestones));
-            PlayerPrefs.Save();
-            Changed?.Invoke();
         }
     }
 }

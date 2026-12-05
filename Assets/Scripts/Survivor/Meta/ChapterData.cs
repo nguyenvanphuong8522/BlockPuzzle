@@ -62,6 +62,11 @@ namespace Survivor
         [Tooltip("How many enemies spawn per second, times this.")]
         [Min(0.1f)] public float SpawnRateScale = 1f;
 
+        [Header("Bản đồ")]
+        [Tooltip("Walls of the map: Endless (none), Rectangle, Left Right (endless up/down) or Top Bottom (endless " +
+                 "left/right). The hero and enemies can't cross them; enemies still come in from off screen.")]
+        public ChapterMap Map = new ChapterMap();
+
         [Header("Bối cảnh")]
         [Tooltip("Ground tile of this chapter (repeats endlessly). Empty = SpriteCatalog's ground (the beach sand).")]
         public Texture2D GroundTile;

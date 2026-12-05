@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d610809f5c7290d47b45b9e49651afe4, type: 3}
+  m_Name: ShopSettings
+  m_EditorClassIdentifier: Survivor::Survivor.ShopSettings
+  GemPacks:
+  - Id: gems_1
+    Gems: 80
+    FirstBuyDouble: 1
+    Price: 0.99 $
+    ProductId: com.palrush.gems_1
+    NameKey: shop.gems.1
+  - Id: gems_2
+    Gems: 500
+    FirstBuyDouble: 1
+    Price: 4.99 $
+    ProductId: com.palrush.gems_2
+    NameKey: shop.gems.2
+  - Id: gems_3
+    Gems: 1200
+    FirstBuyDouble: 1
+    Price: 9.99 $
+    ProductId: com.palrush.gems_3
+    NameKey: shop.gems.3
+  - Id: gems_4
+    Gems: 2500
+    FirstBuyDouble: 1
+    Price: 19.99 $
+    ProductId: com.palrush.gems_4
+    NameKey: shop.gems.4
+  - Id: gems_5
+    Gems: 6500
+    FirstBuyDouble: 1
+    Price: 49.99 $
+    ProductId: com.palrush.gems_5
+    NameKey: shop.gems.5
+  - Id: gems_6
+    Gems: 14000
+    FirstBuyDouble: 1
+    Price: 99.99 $
+    ProductId: com.palrush.gems_6
+    NameKey: shop.gems.6
+  GoldOffers:
+  - Id: gold_2h
+    Hours: 2
+    GemCost: 0
+    CooldownHours: 24
+  - Id: gold_6h
+    Hours: 6
+    GemCost: 90
+    CooldownHours: 0
+  - Id: gold_24h
+    Hours: 24
+    GemCost: 288
+    CooldownHours: 0

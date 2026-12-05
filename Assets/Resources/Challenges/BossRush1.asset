@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fe432d12088c0a4292c1c0bf7809b55, type: 3}
+  m_Name: BossRush1
+  m_EditorClassIdentifier: Survivor::Survivor.ChallengeData
+  NameKey: challenge.rush1.name
+  DescKey: challenge.desc
+  Preview: {fileID: 21300000, guid: d025e2ab289583843b3e41b83c758e5b, type: 3}
+  CardColor: {r: 0.45, g: 0.2, b: 0.16, a: 1}
+  Run: {fileID: 11400000, guid: 006f16b558dddd64581c1a37fdf65f65, type: 2}
+  UnlockAfterChapter: -1
+  EnergyCost: 0
+  DailyAttempts: 3
+  StartLevelUps: 6
+  PerBossRewards:
+  - Kind: 2
+    Amount: 50
+  ClearRewards:
+  - Kind: 2
+    Amount: 100
+  - Kind: 0
+    Amount: 5
+  FirstClearRewards:
+  - Kind: 0
+    Amount: 50
+  - Kind: 4
+    Amount: 1

@@ -23,6 +23,7 @@ namespace Survivor
 
         public void Start()
         {
+            ChapterService.Challenge = null; // back on Home: the next run is a chapter unless a challenge is started
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = GameController.TargetFps;
             Time.timeScale = 1f;
@@ -31,11 +32,12 @@ namespace Survivor
             var fader = ScreenFader.Get(settings.TransitionColor);
             fader.Reveal(settings.TransitionReveal);
             audio.PlayMusic();
-            popups.PreloadAsync(name => name == nameof(SettingsPopup)).Forget();
-            popups.Show<HomePopup>(new HomeData
+            // On the app's first start the loading screen waits for these (otherwise they just run).
+            LoadingScreen.Track("settings", popups.PreloadAsync(name => name == nameof(SettingsPopup)));
+            LoadingScreen.Track(LoadingScreen.HomeStep, popups.ShowAsync<HomePopup>(new HomeData
             {
                 OnPlay = () => fader.Cover(settings.TransitionCover, () => SceneFlow.LoadGame(settings))
-            });
+            }).AsUniTask(), 3f);
         }
     }
 }

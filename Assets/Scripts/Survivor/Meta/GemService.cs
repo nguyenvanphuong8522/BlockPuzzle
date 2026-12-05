@@ -3,43 +3,57 @@ using UnityEngine;
 
 namespace Survivor
 {
-    // A currency saved in PlayerPrefs (gems, gold). Start value from HomeSettings.
+    // A currency kept in the player's save (gems, gold). Start value from HomeSettings (set when the save is created).
+    // Every change goes through TrySpend / Add (nothing else writes PlayerSaveData.Gems / Gold), each with a reason:
+    // the one place to hand over to UGS Economy / Cloud Code later (server-checked spends and grants).
     public abstract class CurrencyService
     {
-        readonly string key;
-        int value;
+        protected readonly SaveService save;
+        readonly AnalyticsService analytics;
 
         public event Action Changed;
 
-        protected CurrencyService(string key, int start)
+        // Every change: amount (+ gained, - spent) and why ("talent_node", "reward", "iap:gems_1"...).
+        public event Action<int, string> Transaction;
+
+        protected CurrencyService(SaveService save, AnalyticsService analytics)
         {
-            this.key = key;
-            value = PlayerPrefs.GetInt(key, start);
+            this.save = save;
+            this.analytics = analytics;
         }
 
-        public int Current => value;
+        // Name in analytics events ("gem", "gold").
+        protected abstract string Id { get; }
 
-        public bool CanPay(int cost) => value >= cost;
+        // The field of PlayerSaveData holding this currency.
+        protected abstract int Stored { get; set; }
 
-        public bool TrySpend(int cost)
+        public int Current => Stored;
+
+        public bool CanPay(int cost) => Stored >= cost;
+
+        // Pays `cost`. False = not enough (nothing changes).
+        public bool TrySpend(int cost, string reason = "spend")
         {
-            if (cost < 0 || value < cost) return false;
-            value -= cost;
-            Save();
+            if (cost < 0 || Stored < cost) return false;
+            Apply(-cost, reason);
             return true;
         }
 
-        // Rewards / debug.
-        public void Add(int amount)
+        // Rewards, purchases, debug.
+        public void Add(int amount, string reason = "grant")
         {
-            value = Mathf.Max(0, value + amount);
-            Save();
+            Apply(Mathf.Max(-Stored, amount), reason);
         }
 
-        void Save()
+        void Apply(int delta, string reason)
         {
-            PlayerPrefs.SetInt(key, value);
-            PlayerPrefs.Save();
+            Stored += delta;
+            save.Commit();
+            if (delta != 0)
+                analytics?.Event(delta > 0 ? "resource_earn" : "resource_spend").Add("currency", Id)
+                    .Add("amount", Mathf.Abs(delta)).Add("reason", reason).Add("balance", Stored).Send();
+            Transaction?.Invoke(delta, reason);
             Changed?.Invoke();
         }
     }
@@ -50,13 +64,22 @@ namespace Survivor
     {
         readonly HomeSettings settings;
 
-        public GemService(HomeSettings settings) : base("gems.value", settings.StartGems) => this.settings = settings;
+        public GemService(HomeSettings settings, SaveService save, AnalyticsService analytics) : base(save, analytics) =>
+            this.settings = settings;
+
+        protected override string Id => "gem";
+
+        protected override int Stored
+        {
+            get => save.Data.Gems;
+            set => save.Data.Gems = value;
+        }
 
         // Energy pack: pays its gems and adds its energy (may go above the max). False = not enough gems.
         public bool TryBuyEnergy(EnergyService energy)
         {
-            if (!TrySpend(settings.EnergyPackGems)) return false;
-            energy.Add(settings.EnergyPackAmount);
+            if (!TrySpend(settings.EnergyPackGems, "energy_pack")) return false;
+            energy.Add(settings.EnergyPackAmount, "energy_pack");
             return true;
         }
     }
@@ -65,6 +88,14 @@ namespace Survivor
     // rewards.
     public sealed class GoldService : CurrencyService
     {
-        public GoldService(HomeSettings settings) : base("gold.value", settings.StartGold) { }
+        public GoldService(SaveService save, AnalyticsService analytics) : base(save, analytics) { }
+
+        protected override string Id => "gold";
+
+        protected override int Stored
+        {
+            get => save.Data.Gold;
+            set => save.Data.Gold = value;
+        }
     }
 }

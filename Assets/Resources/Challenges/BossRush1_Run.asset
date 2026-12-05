@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dad97ae3c80151d4ca6495980fd6b756, type: 3}
+  m_Name: BossRush1_Run
+  m_EditorClassIdentifier: Survivor::Survivor.ChapterData
+  NameKey: challenge.rush1.name
+  Preview: {fileID: 21300000, guid: d025e2ab289583843b3e41b83c758e5b, type: 3}
+  CardColor: {r: 0.16, g: 0.4, b: 0.55, a: 1}
+  SurviveSeconds: 70
+  Bosses: {fileID: 11400000, guid: 3613751da3b66a942b405439d6411c4e, type: 2}
+  Timeline: {fileID: 11400000, guid: 0d07320445c744442a67418fdcacb77a, type: 2}
+  EnergyCost: 0
+  Milestones: []
+  RunRewards: []
+  WinRewards: []
+  PatrolRates: []
+  EnemyHpScale: 1.2
+  DamageTakenScale: 1.1
+  SpawnRateScale: 1
+  Map:
+    Limit: 0
+    Width: 30
+    Height: 40
+    Center: {x: 0, y: 0}
+    FlyersCrossWalls: 1
+    OutsideColor: {r: 0.04, g: 0.05, b: 0.06, a: 0.92}
+    WallColor: {r: 0.95, g: 0.85, b: 0.55, a: 0.9}
+    WallThickness: 0.25
+  GroundTile: {fileID: 0}
+  GroundTileSize: 6
+  OwnGroundLook: 0
+  GroundTint: {r: 1, g: 1, b: 1, a: 1}
+  GroundSaturation: 1
+  Decorations: []
+  DecorationDensity: 0.3

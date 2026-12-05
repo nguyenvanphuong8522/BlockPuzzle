@@ -7,24 +7,29 @@ namespace Survivor
     // Patrol income (AFK): rewards pile up with real time since the last claim (also while the game is closed), up to
     // HomeSettings.PatrolMaxHours. The rate per hour is the ChapterData.PatrolRates of the highest chapter reached
     // (unlocked, or cleared: HomeSettings.PatrolByClearedChapter). A claim needs at least PatrolMinClaimMinutes.
-    // Saved in PlayerPrefs: "patrol.since" = UTC ticks of the last claim (the first launch on the first time).
+    // Kept in the player's save: PlayerSaveData.PatrolSinceTicks = UTC ticks of the last claim (when the save was
+    // created, the first time).
     public sealed class PatrolService
     {
-        public const string SinceKey = "patrol.since";
-
         readonly HomeSettings settings;
         readonly ChapterService chapters;
         readonly RewardService rewards;
-        long since;
+        readonly SaveService save;
 
         public event Action Changed;
 
-        public PatrolService(HomeSettings settings, ChapterService chapters, RewardService rewards)
+        public PatrolService(HomeSettings settings, ChapterService chapters, RewardService rewards, SaveService save)
         {
             this.settings = settings;
             this.chapters = chapters;
             this.rewards = rewards;
-            Reload();
+            this.save = save;
+        }
+
+        long since
+        {
+            get => save.Data.PatrolSinceTicks;
+            set => save.Data.PatrolSinceTicks = value;
         }
 
         static long Now => DateTime.UtcNow.Ticks;
@@ -67,20 +72,13 @@ namespace Survivor
             var items = Pending();
             since = Now;
             Save();
-            rewards.Grant(items);
+            rewards.Grant(items, "patrol");
             return true;
         }
 
-        // Reads the saved time again (e.g. after the debug panel changed it from the run scene).
-        public void Reload()
-        {
-            if (long.TryParse(PlayerPrefs.GetString(SinceKey, ""), out var t)) since = t;
-            else
-            {
-                since = Now;
-                Save();
-            }
-        }
+        // The save is shared by every scope, so a change made from the run scene is already seen here: this only
+        // tells the screens to refresh.
+        public void Reload() => Changed?.Invoke();
 
         // Debug: patrol `seconds` longer (negative = shorter, never before now).
         public void AddTime(float seconds)
@@ -98,8 +96,7 @@ namespace Survivor
 
         void Save()
         {
-            PlayerPrefs.SetString(SinceKey, since.ToString());
-            PlayerPrefs.Save();
+            save.Commit();
             Changed?.Invoke();
         }
 

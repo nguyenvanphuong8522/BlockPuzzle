@@ -61,6 +61,8 @@ namespace Survivor
 
         // Ranged enemies: seconds until the next shot (EnemyBulletSystem counts it down and fires).
         public float[] ShootTimer = new float[InitialCapacity];
+        // Lance shooters: direction of the next shot (follows the hero during the windup, then locks; EnemyBulletSystem).
+        public Vector2[] ShotAim = new Vector2[InitialCapacity];
         public bool IsRanged(int i) => keep[i] != 0f;
         // Elite: a bigger, tougher copy of a normal enemy (EliteSystem). Tinted and with its own health bar.
         public bool IsElite(int i) => elite[i] != 0;
@@ -79,6 +81,7 @@ namespace Survivor
         readonly EnemyDrawer drawer;
         readonly AudioService audio;
         readonly EnemySettings tuning; // ranged / elite look / squash / knockback rules
+        readonly MapArea map;          // the chapter's walls: spawn points inside, nobody walks out
         readonly SpatialGrid grid = new SpatialGrid(1f);
         readonly List<int> candidates = new List<int>(128);
         readonly List<int> dead = new List<int>(128);
@@ -99,8 +102,9 @@ namespace Survivor
 
         public EnemySystem(GameConfig config, Player player, IPublisher<EnemyKilledEvent> killedPublisher,
             DamageNumberSystem damageNumbers, EnemyDrawer drawer, AudioService audio, EnemyDeathSystem deaths, EnemySettings tuning,
-            BloodSystem blood, BossRoster bosses, ChapterService chapters, DebugSettings debug)
+            BloodSystem blood, BossRoster bosses, ChapterService chapters, DebugSettings debug, MapArea map)
         {
+            this.map = map;
             this.tuning = tuning;
             this.deaths = deaths;
             this.config = config;
@@ -134,11 +138,17 @@ namespace Survivor
 
         public bool IsAlive(int i) => Hp[i] > 0f;
 
-        public void Spawn(int typeIndex, Vector2 position, float hpMultiplier)
+        public void Spawn(int typeIndex, Vector2 position, float hpMultiplier) => Spawn(typeIndex, position, hpMultiplier, true);
+
+        // keepInMap = false: exactly at `position` (flyers that cross the walls).
+        void Spawn(int typeIndex, Vector2 position, float hpMultiplier, bool keepInMap)
         {
             var def = config.Enemies[typeIndex];
             if (Count >= config.MaxEnemies && !def.IsBoss) return;
             if (Count == Position.Length) Grow();
+
+            // Walled map: a point beyond a wall moves inside, still off screen (MapArea.SpawnPointFor).
+            if (keepInMap) position = map.SpawnPointFor(position, player.Position, def.Radius);
 
             var i = Count++;
             Position[i] = position;
@@ -158,6 +168,7 @@ namespace Survivor
             // Ranged: keeps its distance, circling one way or the other (random side per enemy).
             keep[i] = def.IsRanged ? def.Settings.KeepDistance * (UnityEngine.Random.value < 0.5f ? -1f : 1f) : 0f;
             ShootTimer[i] = def.IsRanged ? UnityEngine.Random.Range(0.6f, 1f) * def.Settings.ShotInterval : 0f;
+            ShotAim[i] = Vector2.down;
             elite[i] = 0;
             slowTime[i] = 0f;
             slowFactor[i] = 1f;
@@ -263,7 +274,7 @@ namespace Survivor
         public void SpawnFlyer(int typeIndex, Vector2 position, float hpMultiplier, Vector2 velocity, float life)
         {
             var before = Count;
-            Spawn(typeIndex, position, hpMultiplier);
+            Spawn(typeIndex, position, hpMultiplier, !map.FlyersCrossWalls);
             if (Count == before) return; // enemy cap reached
             var i = Count - 1;
             fly[i] = velocity;
@@ -299,6 +310,8 @@ namespace Survivor
             var visibleRadius = ringRadius - 1.5f; // half diagonal of the screen
 
             var positions = Position.Reinterpret<float2>();
+            var viewCenter = map.CameraCenter(player.Position);
+            var viewHalf = map.HalfView;
             var build = grid.ScheduleBuild(positions, Count, default);
             var move = new MoveJob
             {
@@ -333,6 +346,10 @@ namespace Survivor
                 StopAtHero = tuning.StopAtHero,
                 PlayerRadius = player.Radius,
                 Parity = frame & 1,
+                Map = map.Bounds,
+                ConfineFlyers = !map.FlyersCrossWalls,
+                ViewMin = viewCenter - viewHalf,
+                ViewMax = viewCenter + viewHalf,
             }.Schedule(Count, 64, build);
             var post = new PostJob
             {
@@ -420,6 +437,9 @@ namespace Survivor
             public bool StopAtHero;
             public float InverseStunSpeed; // while being pushed fast, the enemy stops walking toward the hero
             public int Parity;
+            public MapBounds Map;           // walls (MapArea); an endless axis never stops anyone
+            public bool ConfineFlyers;
+            public float2 ViewMin, ViewMax; // what the camera shows: enemies brought back from far away appear off it
 
             public void Execute(int i)
             {
@@ -437,7 +457,8 @@ namespace Survivor
                 if (fv.x != 0f || fv.y != 0f)
                 {
                     kb *= DecayNear;
-                    PosOut[i] = p + (fv + kb) * Dt;
+                    var next = p + (fv + kb) * Dt;
+                    PosOut[i] = ConfineFlyers ? Map.Confine(p, next, Radius[i]) : next;
                     KnockOut[i] = kb;
                     return;
                 }
@@ -448,7 +469,8 @@ namespace Survivor
                 // Too far behind: bring it back on the other side of the player instead of letting it walk forever.
                 if (distSq > DespawnSq)
                 {
-                    PosOut[i] = Player + toPlayer * (RingRadius * math.rsqrt(distSq));
+                    PosOut[i] = Map.SpawnPoint(Player + toPlayer * (RingRadius * math.rsqrt(distSq)), ViewMin, ViewMax,
+                        Radius[i] + 0.5f);
                     KnockOut[i] = float2.zero;
                     return;
                 }
@@ -494,7 +516,7 @@ namespace Survivor
                 var pushLen = math.length(push);
                 var maxPush = SeparationMaxSpeed * step;
                 if (SeparationMaxSpeed > 0f && pushLen > maxPush) push *= maxPush / pushLen;
-                PosOut[i] = p + (velocity + kb) * step + push;
+                PosOut[i] = Map.Confine(p, p + (velocity + kb) * step + push, Radius[i]); // stopped by the map walls
                 KnockOut[i] = kb;
             }
 
@@ -652,6 +674,7 @@ namespace Survivor
             keep[i] = keep[last];
             elite[i] = elite[last];
             ShootTimer[i] = ShootTimer[last];
+            ShotAim[i] = ShotAim[last];
             flyTime[i] = flyTime[last];
             slowTime[i] = slowTime[last];
             slowFactor[i] = slowFactor[last];
@@ -768,6 +791,7 @@ namespace Survivor
             Array.Resize(ref slowTime, size);
             Array.Resize(ref slowFactor, size);
             Array.Resize(ref ShootTimer, size);
+            Array.Resize(ref ShotAim, size);
             Array.Resize(ref maxHp, size);
             Array.Resize(ref speed, size);
             Array.Resize(ref xp, size);

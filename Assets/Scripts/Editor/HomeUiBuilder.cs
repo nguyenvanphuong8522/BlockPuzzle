@@ -1647,4 +1647,257 @@ public static class HomeUiBuilder
         AssetDatabase.CreateAsset(s, path);
         return s;
     }
+
+    // ---------------- Shop (Cửa hàng) ----------------
+
+    const string ShopSettingsPath = "Assets/Resources/ShopSettings.asset";
+    static readonly Color ShopInk = new Color(0.12f, 0.08f, 0.05f);
+
+    // Menu: the Shop tab's "coming soon" page becomes the real shop (gem packs + patrol gold offers) on the existing
+    // HomePopup prefab, with a red dot on the tab. Also creates ShopSettings.asset. Run again to rebuild the page.
+    [MenuItem("Survivor/Add shop page to Home UI")]
+    public static void AddShopToHome()
+    {
+        CreateUiSprites();
+        AssetDatabase.Refresh(); // new ui_shop_* pictures
+        EnsureShopSettings();
+        const string path = PrefabDir + "/HomePopup.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<HomePopup>();
+            var group = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "AnimatedGroup");
+            var shopPage = group != null ? group.Find("ShopPage") as RectTransform : null;
+            if (popup == null || shopPage == null || group.Find("TabBar") == null)
+                Debug.LogError(path + ": HomePopup / AnimatedGroup / ShopPage / TabBar not found (run \"Add tab bar to Home UI\" first).");
+            else
+            {
+                AddShopPage(popup, group, shopPage);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+                Debug.Log(path + ": shop page added.");
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
+    static void EnsureShopSettings()
+    {
+        if (File.Exists(ShopSettingsPath)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(ShopSettingsPath));
+        AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<ShopSettings>(), ShopSettingsPath);
+    }
+
+    static void AddShopPage(HomePopup popup, RectTransform group, RectTransform page)
+    {
+        var wasActive = page.gameObject.activeSelf;
+        for (var i = page.childCount - 1; i >= 0; i--) Object.DestroyImmediate(page.GetChild(i).gameObject);
+        var old = page.GetComponent<ShopPage>();
+        if (old != null) Object.DestroyImmediate(old);
+        var shop = page.gameObject.AddComponent<ShopPage>();
+
+        // Scroll area between the header (name, currencies) and the tab bar.
+        var area = Img(page, "Scroll", square, new Color(0f, 0f, 0f, 0.25f));
+        var a = area.rectTransform;
+        a.anchorMin = Vector2.zero;
+        a.anchorMax = Vector2.one;
+        a.offsetMin = new Vector2(0, 175);
+        a.offsetMax = new Vector2(0, -330);
+        area.gameObject.AddComponent<RectMask2D>();
+        var content = Rect(a, "Content");
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = new Vector2(0, 2000);
+        var layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(0, 0, 24, 60);
+        layout.spacing = 26;
+        layout.childAlignment = TextAnchor.UpperCenter;
+        layout.childControlWidth = false;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var scroll = area.gameObject.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.viewport = a;
+        scroll.content = content;
+        scroll.movementType = ScrollRect.MovementType.Elastic;
+        scroll.scrollSensitivity = 40f;
+        scroll.decelerationRate = 0.12f;
+
+        ShopBanner(content, "GemHeader", "shop.gems_title", "Ngọc");
+        var gemGrid = ShopGrid(content, "GemGrid");
+        ShopBanner(content, "GoldHeader", "shop.gold_title", "Vàng");
+        var goldGrid = ShopGrid(content, "GoldGrid");
+
+        var gemCard = ShopCard(page, "GemCardTemplate", new Color(0.36f, 0.52f, 0.98f), new Color(0.2f, 0.3f, 0.75f), true);
+        var goldCard = ShopCard(page, "GoldCardTemplate", new Color(0.98f, 0.66f, 0.18f), new Color(0.82f, 0.42f, 0.08f), false);
+        gemCard.gameObject.SetActive(false);
+        goldCard.gameObject.SetActive(false);
+
+        var message = CodeText(page, "Message", "", 42, Color.white);
+        message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 230), new Vector2(1000, 70));
+
+        Wire(shop, "scroll", scroll);
+        Wire(shop, "gemGrid", gemGrid);
+        Wire(shop, "goldGrid", goldGrid);
+        Wire(shop, "gemTemplate", gemCard);
+        Wire(shop, "goldTemplate", goldCard);
+        Wire(shop, "message", message);
+        WireArray(shop, "gemIcons", Enumerable.Range(1, 6).Select(n => (Object)Icon("ui_shop_gems_" + n)).ToArray());
+        WireArray(shop, "goldIcons", Enumerable.Range(1, 3).Select(n => (Object)Icon("ui_shop_gold_" + n)).ToArray());
+
+        // Red dot on the Shop tab (free gold ready).
+        var tab = group.Find("TabBar/ShopTab");
+        if (tab != null)
+        {
+            var oldDot = tab.Find("RedDot");
+            if (oldDot != null) Object.DestroyImmediate(oldDot.gameObject);
+            var dot = RedDot(tab, 40);
+            dot.SetActive(false);
+            Wire(popup, "shopDot", dot);
+        }
+        else Debug.LogWarning("HomePopup: TabBar/ShopTab not found, no red dot on the shop tab.");
+        page.gameObject.SetActive(wasActive);
+    }
+
+    // Section title: a yellow ribbon with folded ends.
+    static void ShopBanner(RectTransform content, string name, string key, string text)
+    {
+        var banner = Rect(content, name);
+        banner.sizeDelta = new Vector2(1000, 120);
+        banner.gameObject.AddComponent<LayoutElement>().preferredHeight = 120;
+        foreach (var side in new[] { -1f, 1f })
+        {
+            var tail = Img(banner, side < 0 ? "TailLeft" : "TailRight", square, new Color(0.88f, 0.6f, 0.08f));
+            tail.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(side * 410, -16), new Vector2(190, 78));
+            tail.raycastTarget = false;
+            Highlight(tail.gameObject, 4).enabled = true;
+            tail.GetComponent<Outline>().effectColor = ShopInk;
+        }
+        var bar = Img(banner, "Bar", square, new Color(1f, 0.83f, 0.2f));
+        bar.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 6), new Vector2(720, 98));
+        bar.raycastTarget = false;
+        Highlight(bar.gameObject, 5).enabled = true;
+        bar.GetComponent<Outline>().effectColor = ShopInk;
+        var shine = Img(bar.transform, "Shine", square, new Color(1f, 1f, 1f, 0.3f));
+        shine.rectTransform.StretchTop(-12, 20);
+        shine.rectTransform.sizeDelta = new Vector2(-24, 14);
+        shine.raycastTarget = false;
+        var label = Label(bar.transform, "Title", key, text, 62, new Color(0.3f, 0.16f, 0.04f));
+        label.rectTransform.Stretch();
+        label.fontStyle = FontStyles.Bold;
+    }
+
+    static RectTransform ShopGrid(RectTransform content, string name)
+    {
+        var grid = Rect(content, name);
+        grid.sizeDelta = new Vector2(1008, 420);
+        var g = grid.gameObject.AddComponent<GridLayoutGroup>();
+        g.cellSize = new Vector2(320, 430);
+        g.spacing = new Vector2(24, 28);
+        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        g.constraintCount = 3;
+        g.childAlignment = TextAnchor.UpperCenter;
+        return grid;
+    }
+
+    // Card template: body color (Background), darker top strip with the amount, first-buy badge (gem packs only),
+    // picture, name, price row (gem icon + price) and red dot (gold offers).
+    static ShopCardView ShopCard(RectTransform page, string name, Color body, Color strip, bool gemPack)
+    {
+        var card = Img(page, name, square, body);
+        card.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320, 430));
+        Highlight(card.gameObject, 6).enabled = true;
+        card.GetComponent<Outline>().effectColor = ShopInk;
+        var view = card.gameObject.AddComponent<ShopCardView>();
+        view.Background = card;
+
+        var light = Img(card.transform, "Light", square, new Color(1f, 1f, 1f, 0.18f));
+        light.rectTransform.anchorMin = new Vector2(0f, 0f);
+        light.rectTransform.anchorMax = new Vector2(1f, 1f);
+        light.rectTransform.offsetMin = new Vector2(14, 14);
+        light.rectTransform.offsetMax = new Vector2(-14, -96);
+        light.raycastTarget = false;
+
+        var top = Img(card.transform, "Top", square, strip);
+        top.rectTransform.StretchTop(-42, 84);
+        top.raycastTarget = false;
+        view.Amount = CodeText(top.transform, "Amount", "80", 58, Color.white);
+        view.Amount.rectTransform.Stretch();
+        view.Amount.fontStyle = FontStyles.Bold;
+
+        view.Icon = Img(card.transform, "Icon", Icon(gemPack ? "ui_shop_gems_1" : "ui_shop_gold_1"), Color.white);
+        view.Icon.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(230, 230));
+        view.Icon.preserveAspect = true;
+        view.Icon.raycastTarget = false;
+
+        if (gemPack)
+        {
+            var badge = Img(card.transform, "Badge", square, new Color(1f, 0.42f, 0.1f));
+            badge.rectTransform.Place(new Vector2(0f, 1f), new Vector2(-12, -96), new Vector2(232, 88));
+            badge.rectTransform.pivot = new Vector2(0f, 1f);
+            badge.rectTransform.localRotation = Quaternion.Euler(0, 0, 3f);
+            badge.raycastTarget = false;
+            Highlight(badge.gameObject, 3).enabled = true;
+            badge.GetComponent<Outline>().effectColor = ShopInk;
+            var title = Label(badge.transform, "Title", "shop.first_x2", "Giá trị mua x2", 26, Color.white);
+            title.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -22), new Vector2(220, 36));
+            title.fontStyle = FontStyles.Bold;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 16;
+            title.fontSizeMax = 26;
+            view.BadgeBonus = CodeText(badge.transform, "Bonus", "+80", 30, Color.white);
+            view.BadgeBonus.rectTransform.Place(new Vector2(0f, 0f), new Vector2(84, 24), new Vector2(150, 40));
+            view.BadgeBonus.alignment = TextAlignmentOptions.Right;
+            view.BadgeBonus.fontStyle = FontStyles.Bold;
+            var gem = Img(badge.transform, "Gem", Icon("ui_gem"), Color.white);
+            gem.rectTransform.Place(new Vector2(0f, 0f), new Vector2(182, 24), new Vector2(38, 38));
+            gem.preserveAspect = true;
+            gem.raycastTarget = false;
+            view.Badge = badge.gameObject;
+        }
+
+        view.Name = CodeText(card.transform, "Name", gemPack ? "Một ít ngọc" : "2 giờ Tuần Tra kiếm Vàng", 32, Color.white);
+        view.Name.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, gemPack ? 112 : 118), new Vector2(296, gemPack ? 44 : 76));
+        view.Name.textWrappingMode = TextWrappingModes.Normal;
+        view.Name.enableAutoSizing = true;
+        view.Name.fontSizeMin = 20;
+        view.Name.fontSizeMax = 32;
+        view.Name.fontStyle = FontStyles.Bold;
+
+        var row = Rect(card.transform, "PriceRow");
+        row.Place(new Vector2(0.5f, 0f), new Vector2(0, 48), new Vector2(296, 64));
+        var h = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.childAlignment = TextAnchor.MiddleCenter;
+        h.spacing = 8;
+        h.childControlWidth = true;
+        h.childControlHeight = true;
+        h.childForceExpandWidth = false;
+        h.childForceExpandHeight = false;
+        view.PriceIcon = Img(row, "Gem", Icon("ui_gem"), Color.white);
+        view.PriceIcon.preserveAspect = true;
+        view.PriceIcon.raycastTarget = false;
+        var iconSize = view.PriceIcon.gameObject.AddComponent<LayoutElement>();
+        iconSize.preferredWidth = iconSize.minWidth = 52;
+        iconSize.preferredHeight = 52;
+        view.PriceIcon.gameObject.SetActive(!gemPack);
+        view.Price = CodeText(row, "Price", gemPack ? "0.99 $" : "90", 50, Color.white);
+        view.Price.fontStyle = FontStyles.Bold;
+
+        if (!gemPack)
+        {
+            var dot = RedDot(card.transform, 54);
+            dot.SetActive(false);
+            view.Dot = dot;
+        }
+        view.Button = card.gameObject.AddComponent<TapButton>();
+        return view;
+    }
 }

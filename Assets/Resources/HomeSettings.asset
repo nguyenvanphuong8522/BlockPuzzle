@@ -20,6 +20,11 @@ MonoBehaviour:
   StartGems: 100
   EnergyPackGems: 50
   EnergyPackAmount: 60
+  ProfileFirstLevelExp: 100
+  ProfileExpGrowth: 1.2
+  ProfileMaxLevel: 99
+  ProfileExpPerMinute: 10
+  ProfileExpWinBonus: 50
   PatrolMaxHours: 24
   PatrolMinClaimMinutes: 10
   PatrolByClearedChapter: 0
@@ -37,3 +42,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 093bcc1867e636f48b43f1a49ab198a2, type: 2}
   - {fileID: 11400000, guid: 56a0c83d8b68d604f81786a2dd65309c, type: 2}
   - {fileID: 11400000, guid: 972befbd1fdf52c45a063b1ada3a82c9, type: 2}
+  - {fileID: 11400000, guid: 84e0f3258f583264dbd6d4d5a25b846c, type: 2}
+  - {fileID: 11400000, guid: 2bf2f177514ae8b4a82df0e89782ed91, type: 2}

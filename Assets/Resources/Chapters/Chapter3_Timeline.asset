@@ -74,6 +74,8 @@ MonoBehaviour:
       Weight: 4
     - Enemy: 7
       Weight: 3
+    - Enemy: 17
+      Weight: 2
     RateStart: 16.4
     RateEnd: 21.199999
     MaxAlive: 0
@@ -96,6 +98,8 @@ MonoBehaviour:
       Weight: 2
     - Enemy: 7
       Weight: 3
+    - Enemy: 17
+      Weight: 2
     RateStart: 21.199999
     RateEnd: 26
     MaxAlive: 0
@@ -118,6 +122,8 @@ MonoBehaviour:
       Weight: 2
     - Enemy: 7
       Weight: 3
+    - Enemy: 17
+      Weight: 2
     RateStart: 26
     RateEnd: 30.8
     MaxAlive: 0
@@ -140,6 +146,8 @@ MonoBehaviour:
       Weight: 2
     - Enemy: 7
       Weight: 3
+    - Enemy: 17
+      Weight: 2
     RateStart: 30.8
     RateEnd: 35.6
     MaxAlive: 0
@@ -162,6 +170,8 @@ MonoBehaviour:
       Weight: 2
     - Enemy: 7
       Weight: 3
+    - Enemy: 17
+      Weight: 2
     RateStart: 35.6
     RateEnd: 40.399998
     MaxAlive: 0
@@ -184,6 +194,8 @@ MonoBehaviour:
       Weight: 2
     - Enemy: 7
       Weight: 3
+    - Enemy: 17
+      Weight: 2
     RateStart: 40.399998
     RateEnd: 45.2
     MaxAlive: 0
@@ -206,6 +218,8 @@ MonoBehaviour:
       Weight: 2
     - Enemy: 7
       Weight: 3
+    - Enemy: 17
+      Weight: 2
     RateStart: 45.2
     RateEnd: 50
     MaxAlive: 0

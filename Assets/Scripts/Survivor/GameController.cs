@@ -26,7 +26,9 @@ namespace Survivor
         readonly ChapterService chapters;   // the chapter being played (picked on the Home screen)
         readonly EnergyService energy;
         readonly RewardService rewards;
-        readonly HomeSettings home;       // scene change timing (Chuyển cảnh)
+        readonly ChallengeService challenges; // Boss Rush: set when this run is a challenge (Home > Thử thách)
+        readonly HomeSettings home;      // scene change timing (Chuyển cảnh)
+        readonly RunAnalytics analytics; // run_start, level-up cards, run_end...
         ScreenFader fader;
         bool leaving;                     // going back to Home / restarting: the scene is about to reload
         readonly FloatingTextSystem floatingText;
@@ -54,11 +56,13 @@ namespace Survivor
         readonly CameraShake shake;
         readonly HapticsService haptics;
         readonly BossArenaSystem arena;
+        readonly MapArea map;
 
         State state;
         State pausedFrom;               // Playing or Dying: what Resume goes back to
         float deathTimer;               // seconds since the hero died (scaled, so it stops while paused)
         bool choosingForChest;
+        ChoiceKind choiceKind;
         int selectedCard;
         float menuOpenedAt;             // ignore stick / buttons briefly after a menu opens, so a held input does not pick by accident
         const float MenuInputDelay = 0.35f;
@@ -85,8 +89,12 @@ namespace Survivor
             InstancedRenderer renderer, AudioService audio, DecorationSystem decorations, SpriteCatalog sprites, CameraShake shake, HapticsService haptics,
             BossArenaSystem arena, FloatingTextSystem floatingText, BossSkillSystem bossSkills,
             EnemyBulletSystem enemyBullets, PoisonPoolSystem poison, EliteSystem elites, TimelineSystem timeline, BossRoster bossRoster, PlayerTuning tuning, BloodSystem blood,
-            ChapterService chapters, EnergyService energy, HomeSettings home, RewardService rewards)
+            ChapterService chapters, EnergyService energy, HomeSettings home, RewardService rewards, MapArea map,
+            ChallengeService challenges, RunAnalytics analytics)
         {
+            this.analytics = analytics;
+            this.challenges = challenges;
+            this.map = map;
             this.arena = arena;
             this.floatingText = floatingText;
             this.bossSkills = bossSkills;
@@ -129,6 +137,13 @@ namespace Survivor
             this.haptics = haptics;
         }
 
+        // First-time tutorials: signals at the start of a run, on the first move and on the first level-up.
+        TutorialService tutorial;
+        bool movedSignalled;
+
+        [VContainer.Inject]
+        public void ConstructTutorial(TutorialService tutorialService) => tutorial = tutorialService;
+
         public void Start()
         {
             // Lock to 60 FPS everywhere. VSync must be off: while it is on, Unity ignores targetFrameRate and follows the
@@ -162,7 +177,10 @@ namespace Survivor
         {
             upgrades.GiveStartingWeapon();
             upgrades.GiveStartingCompanions(); // "Đệ tử khởi đầu" in PlayerTuning
+            if (challenges.Active != null) progress.PendingLevelUps += challenges.Active.StartLevelUps; // Boss Rush head start
             state = State.Playing;
+            tutorial?.Signal(TutorialSignals.RunStarted);
+            analytics.RunStarted();
         }
 
         // Back to the Home screen (the run is thrown away): cover the screen, then load Home.unity.
@@ -170,6 +188,7 @@ namespace Survivor
         {
             if (leaving) return;
             leaving = true;
+            analytics.RunEnded("quit"); // ignored when the run already ended (result screen)
             fader.Cover(home.TransitionCover, () => SceneFlow.LoadHome(home));
         }
 
@@ -216,11 +235,21 @@ namespace Survivor
                 Pause();
                 return;
             }
+            if (tutorial != null)
+            {
+                if (tutorial.HoldsGame) return; // a tutorial step that stops the run is on screen
+                if (!movedSignalled && input.Move.sqrMagnitude > 0.04f)
+                {
+                    movedSignalled = true;
+                    tutorial.Signal(TutorialSignals.PlayerMoved);
+                }
+            }
 
             var start = Time.realtimeSinceStartup;
             // Cap the step after a hitch (scaled, so the x2 / x4 debug speed still works).
             var dt = Mathf.Min(Time.deltaTime, Mathf.Max(1f, Time.timeScale) / 20f);
             if (enemies.BossIndex < 0) stats.Elapsed += dt; // the clock stops during a boss fight
+            stats.RunSeconds += dt;
 
             player.Tick(input.Move, dt);
             spawner.Tick(dt);
@@ -300,7 +329,8 @@ namespace Survivor
             var start = Time.realtimeSinceStartup;
             haptics.Update();
             var offset = shake.Tick(Time.unscaledDeltaTime);
-            camera.transform.position = new Vector3(player.Position.x + offset.x, player.Position.y + offset.y, -10f);
+            var view = map.CameraCenter(player.Position); // follows the hero, not past the map walls
+            camera.transform.position = new Vector3(view.x + offset.x, view.y + offset.y, -10f);
             camera.orthographicSize = config.CameraSizeFor(camera.aspect); // follows window resizes
             renderer.SetView(camera);
 
@@ -309,6 +339,7 @@ namespace Survivor
             else renderer.SetGroundLook(tuning.GroundTint, tuning.GroundSaturation);
             renderer.DrawGround(camera);
             decorations.Draw(renderer, camera);
+            map.Draw(renderer, view); // dark ground beyond the walls + wall lines
             poison.Draw(renderer);   // on the ground, under gems and enemies
             gems.Draw(renderer);
             pickups.Draw(renderer);
@@ -352,9 +383,11 @@ namespace Survivor
             popups.Show<LevelUpPopup>(new LevelUpData
             {
                 Title = Loc.Get(forChest ? "levelup.title_chest" : items ? "levelup.title_items" : "levelup.title_companions"),
-                Kind = forChest ? ChoiceKind.Chest : items ? ChoiceKind.Item : ChoiceKind.Companion,
+                Kind = choiceKind = forChest ? ChoiceKind.Chest : items ? ChoiceKind.Item : ChoiceKind.Companion,
                 Options = options, OnPick = ChooseUpgrade
             });
+            analytics.ChoiceShown(choiceKind, options);
+            if (!forChest) tutorial?.Signal(TutorialSignals.LevelUpShown);
             selectedCard = 0;
             menuOpenedAt = Time.unscaledTime;
         }
@@ -423,6 +456,7 @@ namespace Survivor
         public void ChooseUpgrade(int index)
         {
             if (state != State.Choosing || index < 0 || index >= options.Count) return;
+            analytics.ChoiceMade(choiceKind, options, index); // before Apply: the card's level is still the offered one
             options[index].Apply();
             audio.Play(Sfx.Click, 1f, 0f, 0f);
             if (choosingForChest) progress.PendingChests--;
@@ -447,10 +481,29 @@ namespace Survivor
         void End(bool survived)
         {
             state = State.Ended;
-            chapters.RecordResult(survived, stats.Elapsed); // best time; survived = cleared (opens the next chapter)
-            // End-of-run reward (ChapterData > Thưởng cuối trận): won or lost, by how long the run lasted.
-            var runRewards = rewards.RunRewards(chapters.Current, stats.Elapsed, survived);
-            rewards.Grant(runRewards);
+            List<RewardItem> runRewards;
+            string note = null;
+            var firstClear = false;
+            var seconds = stats.Elapsed;
+            if (challenges.Active != null)
+            {
+                // Boss Rush: records + rewards by bosses beaten (ChallengeData > Phần thưởng); time = real run time.
+                var o = challenges.Finish(survived, stats.BossKills, stats.RunSeconds, stats.Elapsed);
+                runRewards = o.Rewards;
+                firstClear = o.FirstClear;
+                seconds = stats.RunSeconds;
+                note = Loc.Format("challenge.result_bosses", o.Bosses, o.BossCount) +
+                       (o.FirstClear ? "\n" + Loc.Get("challenge.first_clear") : o.NewRecord ? "\n" + Loc.Get("challenge.new_record") : "");
+            }
+            else
+            {
+                firstClear = survived && !chapters.IsCleared(chapters.SelectedIndex);
+                chapters.RecordResult(survived, stats.Elapsed); // best time; survived = cleared (opens the next chapter)
+                // End-of-run reward (ChapterData > Thưởng cuối trận): won or lost, by how long the run lasted.
+                runRewards = rewards.RunRewards(chapters.Current, stats.Elapsed, survived);
+                rewards.Grant(runRewards, "run_end");
+            }
+            analytics.RunEnded(survived ? "win" : "lose", firstClear);
             haptics.Stop();
             menuOpenedAt = Time.unscaledTime;
             audio.StopMusic();
@@ -458,8 +511,8 @@ namespace Survivor
             hud.ReleaseJoystick();
             popups.Show<ResultPopup>(new ResultData
             {
-                Survived = survived, Seconds = stats.Elapsed, Kills = stats.Kills.Value, Level = progress.Level.Value,
-                Rewards = runRewards,
+                Survived = survived, Seconds = seconds, Kills = stats.Kills.Value, Level = progress.Level.Value,
+                Rewards = runRewards, Note = note,
                 OnRestart = GoHome
             });
         }
@@ -467,8 +520,13 @@ namespace Survivor
         // Pause menu "Restart": a new run of the same chapter (pays its energy again; not enough = Home screen).
         void Restart()
         {
-            if (!energy.TryConsume(chapters.CostOf(chapters.SelectedIndex)))
+            analytics.RunEnded("restart");
+            var paid = challenges.Active != null
+                ? challenges.TryBegin(challenges.ActiveIndex) == ChallengeService.StartResult.Ok // energy + an attempt
+                : energy.TryConsume(chapters.CostOf(chapters.SelectedIndex));
+            if (!paid)
             {
+                ChapterService.Challenge = null;
                 GoHome();
                 return;
             }
