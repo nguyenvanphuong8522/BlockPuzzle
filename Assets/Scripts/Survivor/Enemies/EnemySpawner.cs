@@ -89,6 +89,21 @@ namespace Survivor
             if (bossTime >= 0f && t >= bossTime) SpawnBoss(bosses.TakeNext());
         }
 
+        // Run resume (RunSaveService).
+        public void Capture(RunSave r)
+        {
+            r.SpawnAccumulator = accumulator;
+            r.NextHorde = nextHorde;
+            r.BossesSpawned = bossesSpawned;
+        }
+
+        public void Restore(RunSave r)
+        {
+            accumulator = r.SpawnAccumulator;
+            nextHorde = r.NextHorde;
+            bossesSpawned = r.BossesSpawned;
+        }
+
         // Debug: the next boss of the schedule (without using up its turn).
         public void SpawnBoss() => SpawnBoss(bosses.Upcoming ?? bosses.Current);
 

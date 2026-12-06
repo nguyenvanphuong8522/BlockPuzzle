@@ -71,6 +71,17 @@ namespace Survivor
             KeepHeroInside();
         }
 
+        // Run resume (RunSaveService): the fight was already on (boss and its minions are back), so the wall goes up
+        // where it was, without clearing the field or moving the boss.
+        public void Resume(Vector2 at)
+        {
+            Active = true;
+            age = 1f;
+            fadeOut = -1f;
+            center = at;
+            spawner.Paused = true;
+        }
+
         void Begin()
         {
             Active = true;

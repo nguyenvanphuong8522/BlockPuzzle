@@ -40,17 +40,4 @@ namespace Survivor
         public string DisplayName => Loc.Get(NameKey, name);
         public int BossCount => Run != null && Run.Bosses != null ? Run.Bosses.Bosses.Count : 0;
     }
-
-    // The challenge list: Assets/Resources/Challenges/ChallengeSettings.asset.
-    [CreateAssetMenu(menuName = "Survivor/Challenge Settings", fileName = "ChallengeSettings")]
-    public sealed class ChallengeSettings : ScriptableObject
-    {
-        public ChallengeData[] Challenges = new ChallengeData[0];
-
-        public static ChallengeSettings LoadOrDefault()
-        {
-            var s = Resources.Load<ChallengeSettings>("Challenges/ChallengeSettings");
-            return s != null ? s : CreateInstance<ChallengeSettings>();
-        }
-    }
 }

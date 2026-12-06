@@ -29,11 +29,11 @@ MonoBehaviour:
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
-  - 12
-  - 16
-  - 20
-  - 26
-  - 34
+  - 120
+  - 160
+  - 200
+  - 260
+  - 340
   Bananas: 0100000001000000010000000100000001000000
   Cooldown:
   - 2

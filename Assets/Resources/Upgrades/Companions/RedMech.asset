@@ -29,7 +29,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4890f0ae25f258a46959edeed5f0c501, type: 2}
   ConsumeIngredients: 1
   MaxTargets: 15
-  Dps: 40
+  Dps: 400
   MaxRamp: 4
   RampTime: 2.5
   Range: 8

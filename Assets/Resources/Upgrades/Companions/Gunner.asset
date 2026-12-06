@@ -30,11 +30,11 @@ MonoBehaviour:
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
-  - 3
-  - 4
-  - 5
-  - 7
-  - 9
+  - 30
+  - 40
+  - 50
+  - 70
+  - 90
   Range:
   - 6
   - 6.5

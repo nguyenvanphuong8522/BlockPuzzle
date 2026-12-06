@@ -25,14 +25,15 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 9
   MaxLevel: 5
+  BodyScale: 1.2
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
-  - 2
-  - 5
-  - 9
-  - 11
-  - 14
+  - 20
+  - 50
+  - 90
+  - 110
+  - 140
   MaxRadius:
   - 2.7
   - 3
@@ -53,4 +54,3 @@ MonoBehaviour:
   FadePart: 0.45
   TapPitch: 1.5
   TapVolume: 0.6
-  BodyScale: 1.2

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 50e211d09eace954894c22adfd126713, type: 3}
   m_Name: CaMapBua_Stats
   m_EditorClassIdentifier: Survivor::Survivor.BossStats
-  Hp: 15000
+  Hp: 150000
   HpGrowthPerAppearance: 0.6
   Radius: 1.7
   SpriteHeight: 4.5
@@ -21,4 +21,6 @@ MonoBehaviour:
   DashDamage: 30
   SwipeDamage: 25
   BulletDamage: 18
+  OrbitDamage: 15
+  RootDamage: 20
   ArenaWallDamage: 12

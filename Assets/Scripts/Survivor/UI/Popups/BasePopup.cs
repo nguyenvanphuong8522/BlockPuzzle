@@ -28,6 +28,9 @@ namespace Survivor
             canvasGroup = GetComponent<CanvasGroup>();
             canvasGroup.alpha = 0f;
             if (animatedGroup != null) animatedGroup.localScale = Vector3.zero;
+            // Content inside the screen safe area (notch, home bar); its Background child still covers the screen.
+            if (animatedGroup != null && animatedGroup.anchorMin == Vector2.zero && animatedGroup.anchorMax == Vector2.one)
+                SafeArea.Fit(animatedGroup);
             gameObject.SetActive(false);
         }
 

@@ -98,6 +98,7 @@ namespace Survivor
             progress = playerProgress;
             gameStats = stats;
             UiEvents.Ensure(); // one EventSystem for the whole game (survives going back to Home)
+            SafeArea.WrapChildren((RectTransform)transform); // keep the HUD clear of notches and the home bar
 
             joystick.Input = input;
             pauseButton.OnPressed = () => PauseClicked?.Invoke();

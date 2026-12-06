@@ -9,7 +9,7 @@ namespace Survivor
     {
         [Header("Súng máy")]
         [Tooltip("Damage of one bullet.")]
-        [Min(0f)] public float Damage = 18f;
+        [Min(0f)] public float Damage = 180f;
         [Tooltip("Seconds between two bullets once the barrels are at full speed.")]
         [Min(0.01f)] public float FireInterval = 0.05f;
         [Min(0.5f)] public float Range = 9f;

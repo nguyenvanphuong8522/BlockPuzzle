@@ -1,23 +1,23 @@
 # ninja log v5
-65	5460	8173163711235225	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	d34c216c44d3eb20
-262	1768	8173163673712945	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	c4740695dca13fa6
-1770	2536	8173163681567931	C:/Users/ADMIN/MyData/Unity Documents/Projects/BlockPuzzle/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/2s5dn1p1/obj/arm64-v8a/libswappywrapper.so	436457707e63d218
-148	4570	8173163702239008	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	bd116f9aa65a69c7
-128	4764	8173163704254126	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	302abdb033e2de23
-173	4716	8173163703466228	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	a7f5572876f8187e
-104	4878	8173163705369128	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	7ae28e91843bbe9a
-85	4697	8173163703416381	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	ba6f4fc3a3e58b3c
-243	5202	8173163708605273	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	ab4aa68d69d5175c
-197	5245	8173163709064699	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	44bf8f5e9a346c3f
-5461	5661	8173163713269647	C:/Users/ADMIN/MyData/Unity Documents/Projects/BlockPuzzle/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/2s5dn1p1/obj/arm64-v8a/libgame.so	7861effe63c30414
+51	8211	8180209982025483	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	d34c216c44d3eb20
 222	2627	8180209926237444	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	c4740695dca13fa6
 2628	5364	8180209948635483	C:/Users/ADMIN/MyData/Unity Documents/Projects/BlockPuzzle/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/2s5dn1p1/obj/arm64-v8a/libswappywrapper.so	436457707e63d218
 109	7102	8180209970655304	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	bd116f9aa65a69c7
 68	7241	8180209971975124	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	302abdb033e2de23
-88	7373	8180209972945780	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	ba6f4fc3a3e58b3c
-142	7392	8180209973385115	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	a7f5572876f8187e
 31	7414	8180209973915697	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	7ae28e91843bbe9a
+142	7392	8180209973385115	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	a7f5572876f8187e
 190	7828	8180209978215254	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	ab4aa68d69d5175c
+88	7373	8180209972945780	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	ba6f4fc3a3e58b3c
 173	7965	8180209979687035	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	44bf8f5e9a346c3f
-51	8211	8180209982025483	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	d34c216c44d3eb20
 8212	8423	8180209984297139	C:/Users/ADMIN/MyData/Unity Documents/Projects/BlockPuzzle/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/2s5dn1p1/obj/arm64-v8a/libgame.so	7861effe63c30414
+198	1863	8181391495089389	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	c4740695dca13fa6
+1864	3989	8181391512712572	C:/Users/ADMIN/MyData/Unity Documents/Projects/BlockPuzzle/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/2s5dn1p1/obj/arm64-v8a/libswappywrapper.so	436457707e63d218
+153	5909	8181391535832633	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	bd116f9aa65a69c7
+31	5980	8181391536633196	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	302abdb033e2de23
+99	6038	8181391537163591	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	a7f5572876f8187e
+45	6043	8181391537203481	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	ba6f4fc3a3e58b3c
+81	6226	8181391539173067	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	7ae28e91843bbe9a
+179	6447	8181391541444459	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	ab4aa68d69d5175c
+117	6580	8181391542755901	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	44bf8f5e9a346c3f
+61	6718	8181391544105778	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	d34c216c44d3eb20
+6718	6913	8181391546093939	C:/Users/ADMIN/MyData/Unity Documents/Projects/BlockPuzzle/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/2s5dn1p1/obj/arm64-v8a/libgame.so	7861effe63c30414

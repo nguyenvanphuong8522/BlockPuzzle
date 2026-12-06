@@ -27,14 +27,15 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 7
   MaxLevel: 5
+  BodyScale: 1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
-  - 26
-  - 33
-  - 42
-  - 54
-  - 70
+  - 260
+  - 330
+  - 420
+  - 540
+  - 700
   Range:
   - 7
   - 7.5

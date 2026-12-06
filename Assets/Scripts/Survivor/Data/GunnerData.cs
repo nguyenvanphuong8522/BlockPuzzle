@@ -6,7 +6,7 @@ namespace Survivor
     public sealed class GunnerData : CompanionData
     {
         [Header("Chỉ số theo cấp")]
-        public float[] Damage = { 3f, 4f, 5f, 7f, 9f };
+        public float[] Damage = { 30f, 40f, 50f, 70f, 90f };
         [Tooltip("Shooting range, per level.")]
         public float[] Range = { 6f, 6.5f, 7f, 7.5f, 8f };
         [Tooltip("Enemies a bullet passes through, per level.")]

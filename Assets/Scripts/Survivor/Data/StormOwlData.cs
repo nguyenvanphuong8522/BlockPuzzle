@@ -10,7 +10,7 @@ namespace Survivor
     {
         [Header("Chỉ số theo cấp")]
         [Tooltip("Damage of one bolt to every enemy in its blast, per level.")]
-        public float[] Damage = { 24, 30, 40, 52, 68 };
+        public float[] Damage = { 240, 300, 400, 520, 680 };
         [Tooltip("Seconds between volleys, per level.")]
         public float[] Cooldown = { 3.2f, 3.0f, 2.8f, 2.6f, 2.3f };
         [Tooltip("Bolts per volley, per level.")]

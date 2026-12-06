@@ -20,7 +20,7 @@ namespace Survivor
         [Tooltip("Bolts per wave, spread evenly all around the companion (each wave is turned a little).")]
         [Min(1)] public int UltBullets = 5;
         [Tooltip("Damage of a bolt to each enemy it passes through (once per enemy per bolt).")]
-        [Min(0f)] public float UltDamage = 45f;
+        [Min(0f)] public float UltDamage = 450f;
         [Tooltip("Forward speed of a bolt (world units / second).")]
         [Min(0.5f)] public float UltSpeed = 6.5f;
         [Tooltip("How long a bolt lives (seconds): hunting, piercing and circling enemies all that time, then it fades.")]

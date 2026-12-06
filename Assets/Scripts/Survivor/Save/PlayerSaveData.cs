@@ -29,6 +29,7 @@ namespace Survivor
         public EquipmentSave Equipment = new EquipmentSave();
         public List<ChallengeSave> Challenges = new List<ChallengeSave>(); // Home > Thử thách (ChallengeService)
         public TutorialSave Tutorial = new TutorialSave(); // finished tutorial sequences (TutorialService)
+        public RunSave Run = new RunSave(); // the unfinished run to continue, Active = false when none (RunSaveService)
 
         // The form stored locally and in the cloud (UGS Cloud Save: one key with this string).
         public string ToJson() => UnityEngine.JsonUtility.ToJson(this);
@@ -166,5 +167,96 @@ namespace Survivor
     public sealed class TutorialSave
     {
         public List<string> Done = new List<string>(); // TutorialSequence ids already finished
+    }
+
+    // Snapshot of an unfinished run (RunSaveService), so a run left by closing / killing the app can be continued
+    // exactly. Active = false: no run to continue. Format = RunSaveService.Format when written: a snapshot written in
+    // another format (an older game version whose run systems differ) is thrown away instead of being continued.
+    [Serializable]
+    public sealed class RunSave
+    {
+        public bool Active;
+        public int Format;
+        public string GameVersion;       // Application.version that wrote it (information only)
+        public long SavedAtUtcTicks;
+
+        public string Chapter;           // ChapterData asset name played
+        public string Challenge;         // ChallengeData asset name, "" = a normal chapter run
+
+        // Clocks and counters
+        public float Elapsed, RunSeconds;
+        public int Kills, BossKills;
+
+        // Hero
+        public float HeroX, HeroY, FacingX = 1f, FacingY;
+        public float Hp;
+        public int Level = 1, Xp, PendingLevelUps, LevelUpsChosen, PendingChests;
+        public List<float> RunStatAdd = new List<float>();  // PlayerStats Run layer, by HeroStat
+        public List<float> RunStatMul = new List<float>();
+        public float DamageReductionCap;
+
+        // Level-up / chest screen open when saved (its cards, so quitting does not reroll them)
+        public bool Choosing, ChoosingForChest;
+        public List<string> ChoiceIds = new List<string>();
+
+        public List<RunCompanionSave> Companions = new List<RunCompanionSave>(); // in slot order
+        public List<RunItemSave> Items = new List<RunItemSave>();
+
+        // Spawning
+        public float SpawnAccumulator, NextHorde, NextElite;
+        public int BossesSpawned, BossScheduleNext;
+        public bool ArenaActive;
+        public float ArenaX, ArenaY;     // boss arena center when a boss is alive
+        public List<RunTimelineEventSave> TimelineEvents = new List<RunTimelineEventSave>();
+        public List<RunTimelineStreamSave> TimelineStreams = new List<RunTimelineStreamSave>();
+
+        // World. Enemies and gems can number in the thousands, so they are packed as binary in Base64 (exact floats,
+        // about a quarter of the size of JSON objects: the save is encrypted on every write and that cost grows with it).
+        public int EnemyCount, GemCount;
+        public List<string> EnemyTypes = new List<string>(); // enemy type ids used in EnemiesPacked (GameConfig ids)
+        public string EnemiesPacked = "";                     // EnemySystem.Capture
+        public string GemsPacked = "";                        // GemSystem.Capture
+        public List<RunPickupSave> Pickups = new List<RunPickupSave>();
+    }
+
+    [Serializable]
+    public sealed class RunCompanionSave
+    {
+        public string Id;   // CompanionData asset name
+        public int Level;
+    }
+
+    [Serializable]
+    public sealed class RunItemSave
+    {
+        public string Id;   // ItemData asset name
+        public int Picks;
+    }
+
+    [Serializable]
+    public sealed class RunPickupSave
+    {
+        public int Kind;        // PickupKind
+        public float X, Y, Age, Timer, StartX, StartY, AwayX, AwayY;
+        public byte State;
+    }
+
+    [Serializable]
+    public sealed class RunTimelineEventSave
+    {
+        public float NextTime;
+        public int Fired;
+        public bool Done, Warned;
+        public float SideX, SideY;
+    }
+
+    [Serializable]
+    public sealed class RunTimelineStreamSave
+    {
+        public int Event;       // index in SpawnTimeline.Events
+        public string Type;
+        public float Hp, VelX, VelY, Life, Timer, Interval;
+        public int Next;
+        public List<float> Offsets = new List<float>(); // x, y pairs
     }
 }

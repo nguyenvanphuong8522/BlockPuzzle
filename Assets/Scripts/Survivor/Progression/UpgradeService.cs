@@ -212,6 +212,72 @@ namespace Survivor
         // Items: permanent stat boosts, each up to its Max Picks.
         public List<UpgradeOption> RollItems(int count)
         {
+            CollectItemCandidates();
+            Shuffle(candidates);
+            var result = candidates.GetRange(0, Mathf.Min(count, candidates.Count));
+            if (result.Count == 0) return Roll(count); // every item maxed: companions instead
+            return result;
+        }
+
+        // ---- Run resume (RunSaveService) ----
+
+        public void Capture(RunSave r)
+        {
+            r.Companions.Clear();
+            foreach (var c in companions.Companions)
+                r.Companions.Add(new RunCompanionSave { Id = c.Data.name, Level = c.Level });
+            r.Items.Clear();
+            foreach (var pair in itemPicks)
+                if (pair.Value > 0) r.Items.Add(new RunItemSave { Id = pair.Key.name, Picks = pair.Value });
+        }
+
+        // Companions in their slots at their level, and how many times each item was picked. Item bonuses are NOT
+        // applied again: the Run stat layer is restored as a whole (it also holds cards and companion buffs).
+        public void Restore(RunSave r)
+        {
+            foreach (var saved in r.Companions)
+            {
+                var data = Array.Find(companionData, d => d.name == saved.Id);
+                if (data == null || !companions.HasFreeSlot) continue;
+                var c = data.Create();
+                companions.Add(c);
+                while (c.Level < saved.Level && !c.IsMaxLevel) c.LevelUp();
+            }
+            itemPicks.Clear();
+            foreach (var saved in r.Items)
+            {
+                var item = Array.Find(itemData, d => d.name == saved.Id);
+                if (item != null) itemPicks[item] = saved.Picks;
+            }
+        }
+
+        // The cards of a level-up / chest screen that was open when the run was saved, rebuilt from their ids (same
+        // order). Null when one of them is no longer possible: the caller rolls new cards instead.
+        public List<UpgradeOption> Rebuild(IList<string> ids)
+        {
+            if (ids == null || ids.Count == 0) return null;
+            var pool = new List<UpgradeOption>();
+            foreach (var data in companionData)
+                if (FusionReady(data)) pool.Add(FusionOption(data));
+            CollectCompanionCandidates();
+            pool.AddRange(candidates);
+            CollectItemCandidates();
+            pool.AddRange(candidates);
+            candidates.Clear();
+            weights.Clear();
+            AddFallbacks(pool, pool.Count + 3);
+            var result = new List<UpgradeOption>(ids.Count);
+            foreach (var id in ids)
+            {
+                var o = pool.Find(p => p.Id == id && !result.Contains(p));
+                if (o == null) return null;
+                result.Add(o);
+            }
+            return result;
+        }
+
+        void CollectItemCandidates()
+        {
             candidates.Clear();
             foreach (var item in itemData)
             {
@@ -227,10 +293,6 @@ namespace Survivor
                     Apply = () => { itemPicks[picked] = Picks(picked) + 1; picked.Apply(player); }
                 });
             }
-            Shuffle(candidates);
-            var result = candidates.GetRange(0, Mathf.Min(count, candidates.Count));
-            if (result.Count == 0) return Roll(count); // every item maxed: companions instead
-            return result;
         }
 
         static void Shuffle(List<UpgradeOption> list)
@@ -361,6 +423,17 @@ namespace Survivor
             foreach (var data in companionData)
                 if (result.Count < count && FusionReady(data)) result.Add(FusionOption(data));
 
+            CollectCompanionCandidates();
+            DrawCandidates(result, count);
+            // Not enough to recruit or level up: fill the rest with fallback cards (heal, team damage, magnet).
+            AddFallbacks(result, count);
+            return result;
+        }
+
+        // Every companion card that could be drawn now (recruit or level up), with its draw weight.
+        void CollectCompanionCandidates()
+        {
+            candidates.Clear();
             weights.Clear();
             var freeSlots = CompanionSystem.MaxSlots - companions.Companions.Count;
             foreach (var data in companionData)
@@ -397,7 +470,10 @@ namespace Survivor
                     });
                 }
             }
+        }
 
+        void DrawCandidates(List<UpgradeOption> result, int count)
+        {
             // Weighted draw without putting back (partner cards can weigh more).
             while (result.Count < count && candidates.Count > 0)
             {
@@ -416,10 +492,6 @@ namespace Survivor
                 candidates.RemoveAt(pick);
                 weights.RemoveAt(pick);
             }
-
-            // Not enough to recruit or level up: fill the rest with fallback cards (heal, team damage, magnet).
-            AddFallbacks(result, count);
-            return result;
         }
 
         // True when `data` would complete a fusion with companions you already own (every other ingredient is owned).

@@ -632,6 +632,91 @@ namespace Survivor
             }
         }
 
+        // ---- Run resume (RunSaveService) ----
+
+        // Every living enemy with what makes it itself, packed as binary (hit flash, knockback and slows are left out:
+        // they last a moment). Types are written as an index into r.EnemyTypes (their GameConfig ids).
+        public void Capture(RunSave r)
+        {
+            r.EnemyTypes.Clear();
+            var typeSlot = new Dictionary<int, int>();
+            using var stream = new System.IO.MemoryStream(Count * 56 + 16);
+            using var w = new System.IO.BinaryWriter(stream);
+            var n = 0;
+            for (var i = 0; i < Count; i++)
+            {
+                if (Hp[i] <= 0f) continue;
+                if (!typeSlot.TryGetValue(type[i], out var slot))
+                {
+                    slot = r.EnemyTypes.Count;
+                    typeSlot[type[i]] = slot;
+                    r.EnemyTypes.Add(config.Enemies[type[i]].Id);
+                }
+                w.Write((short)slot);
+                w.Write(Position[i].x); w.Write(Position[i].y);
+                w.Write(Hp[i]); w.Write(maxHp[i]); w.Write(Radius[i]);
+                w.Write(speed[i]); w.Write(damage[i]); w.Write(keep[i]);
+                w.Write(fly[i].x); w.Write(fly[i].y); w.Write(flyTime[i]); w.Write(ShootTimer[i]);
+                w.Write(xp[i]);
+                w.Write(elite[i]);
+                n++;
+            }
+            w.Flush();
+            r.EnemyCount = n;
+            r.EnemiesPacked = Convert.ToBase64String(stream.GetBuffer(), 0, (int)stream.Length);
+        }
+
+        // Puts the saved enemies back exactly (no map fitting, no random speed). Unknown types are skipped.
+        public void Restore(RunSave r)
+        {
+            if (string.IsNullOrEmpty(r.EnemiesPacked) || r.EnemyCount <= 0) return;
+            var types = new int[r.EnemyTypes.Count];
+            for (var k = 0; k < types.Length; k++) types[k] = config.TypeOf(r.EnemyTypes[k]);
+            using var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(Convert.FromBase64String(r.EnemiesPacked)));
+            for (var n = 0; n < r.EnemyCount; n++)
+            {
+                var slot = reader.ReadInt16();
+                var pos = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                float hp = reader.ReadSingle(), max = reader.ReadSingle(), radius = reader.ReadSingle();
+                float spd = reader.ReadSingle(), dmg = reader.ReadSingle(), keepAt = reader.ReadSingle();
+                var flyVelocity = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                float flyLeft = reader.ReadSingle(), shoot = reader.ReadSingle();
+                var xpValue = reader.ReadInt32();
+                var isElite = reader.ReadByte();
+
+                var t = slot >= 0 && slot < types.Length ? types[slot] : -1;
+                if (t < 0) continue;
+                var def = config.Enemies[t];
+                if (Count >= config.MaxEnemies && !def.IsBoss) continue;
+                if (Count == Position.Length) Grow();
+                var i = Count++;
+                Position[i] = pos;
+                maxHp[i] = max;
+                Hp[i] = hp;
+                Radius[i] = radius;
+                Id[i] = nextId++;
+                knockback[i] = Vector2.zero;
+                speed[i] = spd;
+                moveSpeed[i] = spd;
+                damage[i] = dmg;
+                xp[i] = xpValue;
+                type[i] = t;
+                isBoss[i] = (byte)(def.IsBoss ? 1 : 0);
+                if (def.IsBoss) BossIndex = i;
+                flash[i] = 0f;
+                squash[i] = 0f;
+                fly[i] = flyVelocity;
+                if (flyVelocity != Vector2.zero) flyerCount++;
+                flyTime[i] = flyLeft;
+                keep[i] = keepAt;
+                ShootTimer[i] = shoot;
+                ShotAim[i] = Vector2.down;
+                elite[i] = isElite;
+                slowTime[i] = 0f;
+                slowFactor[i] = 1f;
+            }
+        }
+
         // Deaths are applied after all weapons ran this frame, so indices stay valid while weapons iterate.
         public void RemoveDead()
         {

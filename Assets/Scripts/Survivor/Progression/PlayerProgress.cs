@@ -42,6 +42,17 @@ namespace Survivor
 
         int Required(int level) => tuning.XpRequired(level);
 
+        // Run resume (RunSaveService).
+        public void Restore(int level, int xp, int pendingLevelUps, int levelUpsChosen, int pendingChests)
+        {
+            Level.Value = Math.Max(1, level);
+            XpToNext.Value = Required(Level.Value);
+            Xp.Value = Math.Max(0, xp);
+            PendingLevelUps = Math.Max(0, pendingLevelUps);
+            LevelUpsChosen = Math.Max(0, levelUpsChosen);
+            PendingChests = Math.Max(0, pendingChests);
+        }
+
         // Experience needed from now to gain `levels` more levels (fractions allowed: 2.5 = two levels and half of
         // the third). Used to cap the magnet.
         public int XpForLevels(float levels)

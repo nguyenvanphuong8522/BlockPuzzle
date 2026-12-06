@@ -15,7 +15,7 @@ namespace Survivor
         [Tooltip("Seconds next to the hero before the next rampage (multiplied by the hero's Haste).")]
         [Min(0f)] public float Cooldown = 8f;
         [Tooltip("Damage of one punch.")]
-        [Min(0f)] public float Damage = 30f;
+        [Min(0f)] public float Damage = 300f;
         [Tooltip("Seconds between punches.")]
         [Min(0.02f)] public float PunchInterval = 0.12f;
         [Tooltip("It punches once this close to its enemy (world units, added to the enemy's body radius).")]

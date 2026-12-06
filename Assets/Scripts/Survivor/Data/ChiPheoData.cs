@@ -9,7 +9,7 @@ namespace Survivor
     {
         [Header("Chỉ số theo cấp")]
         [Tooltip("Damage per second to each enemy standing in the fire, per level.")]
-        public float[] FireDps = { 12, 16, 21, 27, 36 };
+        public float[] FireDps = { 120, 160, 210, 270, 360 };
         [Tooltip("Radius of the burning patch (world units), per level.")]
         public float[] FireRadius = { 1.2f, 1.35f, 1.5f, 1.7f, 2f };
         [Tooltip("How long a patch burns (seconds), per level.")]

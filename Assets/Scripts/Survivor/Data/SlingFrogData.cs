@@ -6,7 +6,7 @@ namespace Survivor
     public sealed class SlingFrogData : CompanionData
     {
         [Header("Chỉ số theo cấp")]
-        public float[] Damage = { 10f, 13f, 17f, 22f, 28f };
+        public float[] Damage = { 100f, 130f, 170f, 220f, 280f };
         [Tooltip("Seconds between shots, per level.")]
         public float[] Cooldown = { 1.3f, 1.2f, 1.1f, 1.0f, 0.85f };
         [Tooltip("After a hit the pellet jumps to the nearest enemy within this distance, per level. " +

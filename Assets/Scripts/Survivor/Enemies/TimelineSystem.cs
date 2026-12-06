@@ -259,6 +259,62 @@ namespace Survivor
             else enemies.Spawn(s.Type, pos, s.Hp);
         }
 
+        // ---- Run resume (RunSaveService) ----
+
+        public void Capture(RunSave r)
+        {
+            r.TimelineEvents.Clear();
+            foreach (var s in states)
+                r.TimelineEvents.Add(new RunTimelineEventSave
+                {
+                    NextTime = s.NextTime, Fired = s.Fired, Done = s.Done, Warned = s.Warned, SideX = s.Side.x, SideY = s.Side.y
+                });
+            r.TimelineStreams.Clear();
+            foreach (var s in streams)
+            {
+                var save = new RunTimelineStreamSave
+                {
+                    Event = timeline.Events.IndexOf(s.Event), Type = config.Enemies[s.Type].Id, Hp = s.Hp,
+                    VelX = s.Velocity.x, VelY = s.Velocity.y, Life = s.Life, Timer = s.Timer, Interval = s.Interval, Next = s.Next
+                };
+                foreach (var o in s.Offsets)
+                {
+                    save.Offsets.Add(o.x);
+                    save.Offsets.Add(o.y);
+                }
+                r.TimelineStreams.Add(save);
+            }
+        }
+
+        // Events are matched by position in SpawnTimeline.Events (the same asset, same game version).
+        public void Restore(RunSave r)
+        {
+            for (var i = 0; i < states.Count && i < r.TimelineEvents.Count; i++)
+            {
+                var s = states[i];
+                var e = r.TimelineEvents[i];
+                s.NextTime = e.NextTime;
+                s.Fired = e.Fired;
+                s.Done = e.Done;
+                s.Warned = e.Warned;
+                s.Side = new Vector2(e.SideX, e.SideY);
+            }
+            streams.Clear();
+            foreach (var save in r.TimelineStreams)
+            {
+                var type = config.TypeOf(save.Type);
+                if (save.Event < 0 || save.Event >= timeline.Events.Count || type < 0) continue;
+                var stream = new Stream
+                {
+                    Event = timeline.Events[save.Event], Type = type, Hp = save.Hp, Velocity = new Vector2(save.VelX, save.VelY),
+                    Life = save.Life, Timer = save.Timer, Interval = save.Interval, Next = save.Next
+                };
+                for (var k = 0; k + 1 < save.Offsets.Count; k += 2)
+                    stream.Offsets.Add(new Vector2(save.Offsets[k], save.Offsets[k + 1]));
+                if (stream.Next < stream.Offsets.Count) streams.Add(stream);
+            }
+        }
+
         // Debug: the next event warns now and starts after its warning. Pressing again takes the one after it
         // (events already about to start are skipped).
         public string TriggerNext()

@@ -30,11 +30,11 @@ MonoBehaviour:
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
-  - 14
-  - 18
-  - 23
-  - 29
-  - 36
+  - 140
+  - 180
+  - 230
+  - 290
+  - 360
   Cooldown:
   - 1
   - 0.9

@@ -11,7 +11,6 @@ namespace Survivor
         [Header("Chung")]
         [Tooltip("Enemy health grows over the run: +35% per minute survived at 0.35.")]
         [Min(0f)] public float HpGrowthPerMinute = 0.35f;
-
         public static EnemyStats LoadOrDefault()
         {
             var stats = Resources.Load<EnemyStats>("EnemyStats");

@@ -29,7 +29,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 07f76f774f0949c4094bbb50fa0b2c8d, type: 2}
   ConsumeIngredients: 1
   Damage:
-  - 42
+  - 420
   Cooldown:
   - 0.7
   VolleyArrows: 05000000
@@ -50,7 +50,7 @@ MonoBehaviour:
   UltWaves: 1
   UltWaveGap: 0.4
   UltBullets: 10
-  UltDamage: 45
+  UltDamage: 450
   UltSpeed: 30
   UltLifetime: 5
   UltLaunchTime: 0.3
@@ -68,6 +68,8 @@ MonoBehaviour:
   UltTrailColor: {r: 0.55, g: 1, b: 0.4, a: 0.75}
   UltTrailLifetime: 0.6
   UltTrailWidth: 0.11
+  UltTrailOutline: 0.025
+  UltTrailOutlineColor: {r: 0.08, g: 0.25, b: 0.06, a: 0.9}
   BarWidth: 0.8
   BarHeight: 0.09
   BarOffsetY: -0.12

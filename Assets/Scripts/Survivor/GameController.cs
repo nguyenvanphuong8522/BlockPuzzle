@@ -176,11 +176,64 @@ namespace Survivor
         void BeginRun()
         {
             upgrades.GiveStartingWeapon();
+            lifecycle = RunLifecycleHook.Create(SaveRunNow); // app backgrounded / quitting: save the run first
+            var resumed = runSave.Restore(); // Home said "continue": everything comes from the snapshot
+            if (resumed != null)
+            {
+                if (resumed.Choosing && resumed.ChoiceIds.Count > 0)
+                {
+                    resumeChoiceIds = new List<string>(resumed.ChoiceIds); // the same cards come back
+                    resumeChoiceForChest = resumed.ChoosingForChest;
+                }
+                state = State.Playing;
+                analytics.RunStarted();
+                // Not straight into the action: the card screen that was open, else the pause menu. Both before the
+                // first frame is simulated, so nothing moves or hits in between.
+                if (resumeChoiceIds != null) OpenChoice(resumeChoiceForChest);
+                else Pause();
+                return;
+            }
+            runSave.Clear(); // a new run: any older unfinished one is gone
             upgrades.GiveStartingCompanions(); // "Đệ tử khởi đầu" in PlayerTuning
             if (challenges.Active != null) progress.PendingLevelUps += challenges.Active.StartLevelUps; // Boss Rush head start
             state = State.Playing;
             tutorial?.Signal(TutorialSignals.RunStarted);
             analytics.RunStarted();
+        }
+
+        // ---- Unfinished run snapshot (RunSaveService) ----
+
+        RunSaveService runSave;
+        RunLifecycleHook lifecycle;
+        float autoSaveAt;
+        List<string> resumeChoiceIds; // cards of the screen that was open when the resumed run was saved
+        bool resumeChoiceForChest;
+
+        [VContainer.Inject]
+        public void ConstructRunSave(RunSaveService service) => runSave = service;
+
+        // Saves the run if it can be continued: playing, choosing a card or paused. Not while dying, after the end or
+        // while leaving (those clear the snapshot instead).
+        void SaveRunNow()
+        {
+            if (leaving || runSave == null) return;
+            if (state != State.Playing && state != State.Choosing && state != State.Paused && state != State.DebugPaused) return;
+            if (state == State.Paused && pausedFrom != State.Playing) return;
+            List<string> ids = null;
+            if (state == State.Choosing && options != null)
+            {
+                ids = new List<string>(options.Count);
+                foreach (var o in options) ids.Add(o.Id);
+            }
+            runSave.Save(ids, choosingForChest);
+            autoSaveAt = Time.unscaledTime + RunSaveService.AutoSaveInterval;
+        }
+
+        // The run is over: nothing to continue.
+        void ClearRunSave()
+        {
+            runSave?.Clear();
+            if (lifecycle != null) lifecycle.Leaving -= SaveRunNow;
         }
 
         // Back to the Home screen (the run is thrown away): cover the screen, then load Home.unity.
@@ -189,6 +242,7 @@ namespace Survivor
             if (leaving) return;
             leaving = true;
             analytics.RunEnded("quit"); // ignored when the run already ended (result screen)
+            ClearRunSave(); // quit to Home: the run is given up
             fader.Cover(home.TransitionCover, () => SceneFlow.LoadHome(home));
         }
 
@@ -203,6 +257,7 @@ namespace Survivor
         {
             if (input.DebugTogglePressed) debugPanel.Toggle(); // OnDebugToggled pauses / resumes
             if (debug.ToolsAvailable && input.WasPressed(Key.F4)) gems.SpawnTestRing(20); // test the gem pickup animation
+            if (Time.unscaledTime >= autoSaveAt && state != State.Loading) SaveRunNow(); // every few seconds
 
             switch (state)
             {
@@ -286,6 +341,7 @@ namespace Survivor
         void BeginDying()
         {
             state = State.Dying;
+            ClearRunSave(); // the hero is dead: no coming back by restarting the app
             deathTimer = 0f;
             haptics.Stop();
             input.Joystick = Vector2.zero;
@@ -377,7 +433,10 @@ namespace Survivor
             // Level-ups alternate between companions and items (every Nth one, PlayerTuning "Lên cấp: đệ tử / đồ").
             var levelUpNumber = progress.LevelUpsChosen + 1;
             var items = !forChest && upgrades.IsItemLevelUp(levelUpNumber);
-            options = forChest ? upgrades.Roll(3) : upgrades.RollLevelUp(levelUpNumber, 3);
+            options = resumeChoiceIds != null && resumeChoiceForChest == forChest ? upgrades.Rebuild(resumeChoiceIds) : null; // resumed run: same cards
+            resumeChoiceIds = null;
+            if (options != null && !forChest) items = options.Count > 0 && options[0].Id.StartsWith("item:");
+            options ??= forChest ? upgrades.Roll(3) : upgrades.RollLevelUp(levelUpNumber, 3);
             if (!forChest) audio.Play(Sfx.LevelUp, 1f, 0f);
             hud.ReleaseJoystick();
             popups.Show<LevelUpPopup>(new LevelUpData
@@ -402,6 +461,7 @@ namespace Survivor
             input.Joystick = Vector2.zero;
             hud.ReleaseJoystick();
             popups.Show<PausePopup>(new PauseData { OnResume = Resume, OnRestart = Restart, OnQuit = AskQuit });
+            SaveRunNow(); // paused: a good moment to keep the run
         }
 
         // The game stops while the debug panel is open, so you can change settings calmly.
@@ -481,6 +541,7 @@ namespace Survivor
         void End(bool survived)
         {
             state = State.Ended;
+            ClearRunSave();
             List<RewardItem> runRewards;
             string note = null;
             var firstClear = false;
@@ -521,6 +582,7 @@ namespace Survivor
         void Restart()
         {
             analytics.RunEnded("restart");
+            ClearRunSave();
             var paid = challenges.Active != null
                 ? challenges.TryBegin(challenges.ActiveIndex) == ChallengeService.StartResult.Ok // energy + an attempt
                 : energy.TryConsume(chapters.CostOf(chapters.SelectedIndex));

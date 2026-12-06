@@ -25,14 +25,15 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 5
   MaxLevel: 5
+  BodyScale: 1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
-  - 30
-  - 38
-  - 48
-  - 60
-  - 78
+  - 300
+  - 380
+  - 480
+  - 600
+  - 780
   Cooldown:
   - 2.6
   - 2.4

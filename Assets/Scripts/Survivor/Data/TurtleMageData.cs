@@ -7,9 +7,9 @@ namespace Survivor
     {
         [Header("Chỉ số theo cấp")]
         [Tooltip("Damage of the orb itself, per level.")]
-        public float[] OrbDamage = { 18, 22, 28, 34, 42 };
+        public float[] OrbDamage = { 180, 220, 280, 340, 420 };
         [Tooltip("Damage of the explosion around it, per level.")]
-        public float[] BlastDamage = { 10, 13, 17, 22, 28 };
+        public float[] BlastDamage = { 100, 130, 170, 220, 280 };
         [Tooltip("Explosion radius, per level.")]
         public float[] BlastRadius = { 1.0f, 1.3f, 1.6f, 1.9f, 2.3f };
         [Tooltip("Seconds between casts, per level.")]

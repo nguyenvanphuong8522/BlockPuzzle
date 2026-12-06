@@ -31,7 +31,7 @@ MonoBehaviour:
   ConsumeIngredients: 1
   RampageTime: 20
   Cooldown: 8
-  Damage: 30
+  Damage: 300
   PunchInterval: 0.12
   PunchReach: 0.55
   PunchSplash: 0.7

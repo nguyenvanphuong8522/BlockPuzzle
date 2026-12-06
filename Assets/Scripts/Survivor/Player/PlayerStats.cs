@@ -25,6 +25,27 @@ namespace Survivor
             mul[i] += percent;
         }
 
+        // Run resume (RunSaveService): the Run layer as it is, and back.
+        public void CaptureRun(System.Collections.Generic.List<float> adds, System.Collections.Generic.List<float> muls)
+        {
+            adds.Clear();
+            muls.Clear();
+            for (var s = 0; s < HeroStats.Count; s++)
+            {
+                adds.Add(add[HeroStats.Count + s]);
+                muls.Add(mul[HeroStats.Count + s]);
+            }
+        }
+
+        public void RestoreRun(System.Collections.Generic.List<float> adds, System.Collections.Generic.List<float> muls)
+        {
+            for (var s = 0; s < HeroStats.Count; s++)
+            {
+                add[HeroStats.Count + s] = adds != null && s < adds.Count ? adds[s] : 0f;
+                mul[HeroStats.Count + s] = muls != null && s < muls.Count ? muls[s] : 0f;
+            }
+        }
+
         public float Base(HeroStat stat) => stat switch
         {
             HeroStat.Atk => baseStats.Might,

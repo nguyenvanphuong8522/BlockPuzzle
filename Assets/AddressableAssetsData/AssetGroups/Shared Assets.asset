@@ -21,6 +21,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 04247ffc3ff00ae479f854e979957ba7
+    m_Address: Assets/Art/UI/ui_equip_weapon.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 04dd67e615d3af043be865d621fc3252
     m_Address: Assets/Art/UI/ui_hero_idle_0.png
     m_ReadOnly: 0
@@ -35,6 +41,12 @@ MonoBehaviour:
     m_FolderGuid: 
   - m_GUID: 05af311cbcd7b9b438def253f22d10dc
     m_Address: Assets/Art/UI/ui_exp.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 0d9a2f4a1d38cbb4cbad64f882b13e1c
+    m_Address: Assets/Art/UI/ui_shop_gold_2.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -87,8 +99,20 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 3a9bb50d1702d3e4bab7a8d586f9b485
+    m_Address: Assets/Art/UI/ui_tutorial_hand.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 3dffc850cf611674cbc84c040d187fc6
     m_Address: Assets/Art/UI/ui_talent_hp.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 5ce3b2ca1675ef6448c70ecc3a00b4c0
+    m_Address: Assets/Art/UI/ui_equip_necklace.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -99,8 +123,20 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 60b0ff10d4b02c546b6b7256682b8cc7
+    m_Address: Assets/Art/UI/ui_shop_gems_2.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 62b9bff532c303345a20a9e51328af27
     m_Address: Assets/Art/UI/ui_tab_shop.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 6911fae87e7e16943a120cb4ca99d7a8
+    m_Address: Assets/Art/UI/ui_shop_gems_4.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -111,8 +147,20 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 7d37c7334ed008c47a8cb81d9407c551
+    m_Address: Assets/Art/UI/ui_shop_gold_3.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 85f9d5d22ae8c7e4f8f6ce24a40f0001
     m_Address: Assets/Art/UI/ui_talent_crit.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 8ed8016028e88c640b2cd4caefc6ce22
+    m_Address: Assets/Art/UI/ui_shop_gems_5.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -129,8 +177,26 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 98d1200aa8a0c2a4ebb16faef14bfdc2
+    m_Address: Assets/Art/UI/ui_shop_gems_6.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 9a856948958cae543a5155737938a40f
     m_Address: Assets/Art/UI/ui_edit.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: a0796cb4d62ff5345acae817f2c3d6b9
+    m_Address: Assets/Art/UI/ui_tutorial_panel.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: a3c272360edf24748a05806ec417e1fc
+    m_Address: Assets/Art/UI/ui_equip_boots.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -165,6 +231,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: b42fcea9804bc0e41b0d0b04029271b5
+    m_Address: Assets/Art/UI/ui_shop_gold_1.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: b4dffa2d4322734499b4c6c8d1e3283f
     m_Address: Assets/Art/UI/ui_tab_enhance.png
     m_ReadOnly: 0
@@ -183,6 +255,30 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: bdea2f0d8d3b697498f4bbc19b0772a7
+    m_Address: Assets/Art/UI/ui_equip_helmet.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: be8a47742442728468029fde79325e24
+    m_Address: Assets/Art/UI/ui_equip_gloves.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: c09c06e192324934f97cb3a1da9d9229
+    m_Address: Assets/Art/UI/ui_tab_challenge.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: c3f05437226aa1e4384cfd79fa8f3f0d
+    m_Address: Assets/Art/UI/ui_equip_armor.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: c7ba563728e6efd4e83f78e24672d52c
     m_Address: Assets/Art/UI/ui_talent_atk.png
     m_ReadOnly: 0
@@ -195,8 +291,20 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: de2d4414a8774394a95085c3326458c8
+    m_Address: Assets/Art/UI/ui_shop_gems_1.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: e3265ab4bf004d28a9537516768c1c75
     m_Address: Assets/TextMesh Pro/Fonts/LiberationSans.ttf
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: eea80aaf2ef45184abc6bf4a40f56910
+    m_Address: Assets/Art/UI/ui_shop_gems_3.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

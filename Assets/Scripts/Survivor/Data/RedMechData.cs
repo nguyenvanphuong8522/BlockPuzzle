@@ -12,7 +12,7 @@ namespace Survivor
         [Tooltip("Enemies hit at the same time (one beam each).")]
         [Range(1, 30)] public int MaxTargets = 15;
         [Tooltip("Damage per second of one beam when it starts on an enemy.")]
-        [Min(0f)] public float Dps = 40f;
+        [Min(0f)] public float Dps = 400f;
         [Tooltip("Damage multiplier of a beam after Ramp Time on the same enemy.")]
         [Min(1f)] public float MaxRamp = 4f;
         [Tooltip("Seconds on the same enemy to reach Max Ramp.")]

@@ -6,7 +6,7 @@ namespace Survivor
     public sealed class MonkeyData : CompanionData
     {
         [Header("Chỉ số theo cấp")]
-        public float[] Damage = { 12, 16, 20, 26, 34 };
+        public float[] Damage = { 120, 160, 200, 260, 340 };
         [Tooltip("Bananas per throw, per level.")]
         public int[] Bananas = { 1, 1, 2, 2, 3 };
         [Tooltip("Seconds between throws, per level.")]

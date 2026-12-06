@@ -9,7 +9,7 @@ namespace Survivor
     {
         [Header("Chỉ số theo cấp")]
         [Tooltip("Damage of one ring, per level.")]
-        public float[] Damage = { 10, 13, 17, 22, 30 };
+        public float[] Damage = { 100, 130, 170, 220, 300 };
         [Tooltip("How big a ring grows before it fades (radius, world units), per level.")]
         public float[] MaxRadius = { 3.5f, 4f, 4.5f, 5f, 6f };
 

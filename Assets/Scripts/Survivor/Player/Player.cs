@@ -67,6 +67,14 @@ namespace Survivor
             Facing = move.normalized;
         }
 
+        // Run resume (RunSaveService): puts the hero back where and how it was.
+        public void Restore(Vector2 position, Vector2 facing, float hp)
+        {
+            Position = position;
+            if (facing.sqrMagnitude > 0.0001f) Facing = facing.normalized;
+            Hp.Value = Mathf.Clamp(hp, 1f, Stats.MaxHp);
+        }
+
         // Seconds since HP reached 0 (counted by TickDeath while GameController plays the death animation).
         public float DeathTime { get; private set; }
 

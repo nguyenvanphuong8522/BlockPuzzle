@@ -95,6 +95,13 @@ namespace Survivor
         // Play time of the next boss, -1 = none left.
         public float NextTime => Upcoming != null ? schedule.Bosses[next].Time : -1f;
 
+        // Run resume (RunSaveService): how far the schedule has gone.
+        public int ScheduleNext
+        {
+            get => next;
+            set => next = Mathf.Max(0, value);
+        }
+
         // The spawner takes the next boss when its time comes.
         public Boss TakeNext()
         {

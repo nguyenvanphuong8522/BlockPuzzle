@@ -29,7 +29,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: c3241b93666add9449eb1bc57cfc5652, type: 2}
   ConsumeIngredients: 1
   Damage:
-  - 38
+  - 380
   MaxRadius:
   - 6.5
   PulseInterval: 1
@@ -53,7 +53,7 @@ MonoBehaviour:
   WarnTime: 1
   DropTime: 0.22
   HoldTime: 0.6
-  SlamDamage: 220
+  SlamDamage: 2200
   SlamKnockback: 6
   ScreenShake: 0.8
   ShakeDuration: 0.6

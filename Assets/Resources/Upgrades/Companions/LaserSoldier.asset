@@ -32,11 +32,11 @@ MonoBehaviour:
   FusionOf: []
   ConsumeIngredients: 1
   Dps:
-  - 22
-  - 28
-  - 36
-  - 46
-  - 60
+  - 220
+  - 280
+  - 360
+  - 460
+  - 600
   MaxRamp:
   - 3
   - 3.3
@@ -57,6 +57,7 @@ MonoBehaviour:
   - 8
   TickInterval: 0.1
   KeepRampOnSwitch: 0
+  Knockback: 0.12
   RetargetDelay: 0.12
   AimTurnSpeed: 14
   CoreWidth: 0.07

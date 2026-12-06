@@ -34,6 +34,13 @@ namespace Survivor
             nextTime = tuning.EliteFirstTime;
         }
 
+        // Run resume (RunSaveService): when the next elites come.
+        public float NextTime
+        {
+            get => nextTime;
+            set => nextTime = value;
+        }
+
         public void Tick(float dt)
         {
             if (!tuning.EliteEnabled || enemies.BossIndex >= 0) return;

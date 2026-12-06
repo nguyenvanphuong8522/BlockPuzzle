@@ -9,7 +9,7 @@ namespace Survivor
         public float Elapsed { get; set; }
         public ReactiveProperty<int> Kills { get; } = new ReactiveProperty<int>(0);
 
-        public int BossKills { get; private set; }
+        public int BossKills { get; set; } // set back by run resume
         public float RunSeconds { get; set; } // real run time: keeps going during boss fights (Boss Rush best time)
 
         readonly IDisposable subscription;

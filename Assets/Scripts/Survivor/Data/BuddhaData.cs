@@ -24,7 +24,7 @@ namespace Survivor
         [Tooltip("How long the palm stays pressed on the ground after the slam before it fades (seconds).")]
         [Min(0f)] public float HoldTime = 0.6f;
         [Tooltip("Damage of the slam to every enemy under it.")]
-        [Min(0f)] public float SlamDamage = 220f;
+        [Min(0f)] public float SlamDamage = 2200f;
         [Tooltip("Pushback away from the center.")]
         [Min(0f)] public float SlamKnockback = 6f;
         [Tooltip("Screen shake when it lands: how far the camera jolts (world units, 0 = none).")]

@@ -9,7 +9,7 @@ namespace Survivor
     {
         [Header("Chỉ số theo cấp")]
         [Tooltip("Damage per second when the beam starts on an enemy, per level.")]
-        public float[] Dps = { 22, 28, 36, 46, 60 };
+        public float[] Dps = { 220, 280, 360, 460, 600 };
         [Tooltip("Damage multiplier reached after Ramp Time on the same enemy (3 = triple damage), per level.")]
         public float[] MaxRamp = { 3f, 3.3f, 3.6f, 4f, 4.5f };
         [Tooltip("Seconds on the same enemy to reach Max Ramp, per level.")]

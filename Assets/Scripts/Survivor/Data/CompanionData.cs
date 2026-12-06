@@ -59,7 +59,7 @@ namespace Survivor
     public abstract class MeleeCompanionData : CompanionData
     {
         [Header("Chỉ số theo cấp")]
-        public float[] Damage = { 22, 28, 36, 46, 60 };
+        public float[] Damage = { 220, 280, 360, 460, 600 };
         [Tooltip("Seconds between attacks, per level.")]
         public float[] Cooldown = { 2.2f, 2.0f, 1.8f, 1.5f, 1.3f };
         [Tooltip("Radius of the 120-degree arc it hits, per level.")]

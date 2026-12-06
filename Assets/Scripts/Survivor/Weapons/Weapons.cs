@@ -9,7 +9,7 @@ namespace Survivor
     // Higher levels fire several bullets as a quick burst, one after another.
     public sealed class MagicBoltWeapon : Weapon
     {
-        static readonly float[] Damage = { 10, 14, 14, 18, 24 };
+        static readonly float[] Damage = { 100, 140, 140, 180, 240 };
         static readonly int[] Bolts = { 1, 1, 2, 2, 3 };
         static readonly int[] Pierce = { 0, 0, 0, 1, 1 };
         static readonly float[] Cooldown = { 0.9f, 0.9f, 0.85f, 0.75f, 0.65f };
@@ -91,7 +91,7 @@ namespace Survivor
     public sealed class OrbitBladesWeapon : Weapon
     {
         static readonly int[] Blades = { 2, 2, 3, 4, 5 };
-        static readonly float[] Damage = { 6, 9, 11, 13, 16 };
+        static readonly float[] Damage = { 60, 90, 110, 130, 160 };
         static readonly float[] OrbitRadius = { 1.6f, 1.6f, 1.8f, 1.9f, 2.1f };
         static readonly float[] DegreesPerSecond = { 200, 220, 240, 260, 300 };
         const float BladeRadius = 0.28f;
@@ -168,7 +168,7 @@ namespace Survivor
     {
         static readonly float[] Cooldown = { 3f, 2.8f, 2.5f, 2.2f, 1.9f };
         static readonly float[] Radius = { 2.2f, 2.5f, 2.8f, 3.1f, 3.5f };
-        static readonly float[] Damage = { 12, 16, 20, 26, 34 };
+        static readonly float[] Damage = { 120, 160, 200, 260, 340 };
 
         readonly List<int> hits = new List<int>(256);
         float timer = 1f;
@@ -199,7 +199,7 @@ namespace Survivor
     {
         static readonly float[] Cooldown = { 2f, 1.8f, 1.6f, 1.4f, 1.2f };
         static readonly int[] Strikes = { 1, 2, 2, 3, 4 };
-        static readonly float[] Damage = { 20, 26, 32, 40, 50 };
+        static readonly float[] Damage = { 200, 260, 320, 400, 500 };
         const float SplashRadius = 0.8f;
         const float Range = 9f;
 

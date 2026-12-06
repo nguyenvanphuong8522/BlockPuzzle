@@ -204,6 +204,7 @@ namespace Survivor
             data.Challenges ??= new System.Collections.Generic.List<ChallengeSave>();
             data.Tutorial ??= new TutorialSave();
             data.Tutorial.Done ??= new System.Collections.Generic.List<string>();
+            data.Run ??= new RunSave(); // saves from before run resume: no run to continue (Active = false)
             if (data.Version >= PlayerSaveData.CurrentVersion) return false;
             // Version 1 is the first one: future conversions go here (if (data.Version < 2) { ... }).
             data.Version = PlayerSaveData.CurrentVersion;

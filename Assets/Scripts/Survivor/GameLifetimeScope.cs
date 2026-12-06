@@ -94,6 +94,7 @@ namespace Survivor
             builder.Register<CompanionSystem>(Lifetime.Singleton);
             builder.Register<UpgradeService>(Lifetime.Singleton);
             builder.Register<RunAnalytics>(Lifetime.Singleton); // the run's analytics events (GameController)
+            builder.Register<RunSaveService>(Lifetime.Singleton); // unfinished run snapshot (continue after the app was closed)
 
             builder.Register<InstancedRenderer>(Lifetime.Singleton);
             builder.RegisterComponentInNewPrefab(hudPrefab, Lifetime.Singleton);

@@ -10,7 +10,7 @@ namespace Survivor
     {
         [Header("Chỉ số")]
         [Tooltip("Health at the start of the run (grows over time: EnemyStats Hp Growth Per Minute).")]
-        [Min(1f)] public float Hp = 10f;
+        [Min(1f)] public float Hp = 100f;
         [Tooltip("Walking speed (world units / second).")]
         [Min(0f)] public float Speed = 1.5f;
         [Tooltip("Damage when it touches the hero.")]

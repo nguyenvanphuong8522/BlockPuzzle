@@ -8,7 +8,7 @@ namespace Survivor
     public sealed class WukongData : CompanionData
     {
         [Header("Chỉ số theo cấp")]
-        public float[] Damage = { 45, 55, 68, 82, 100 };
+        public float[] Damage = { 450, 550, 680, 820, 1000 };
         [Tooltip("Staffs per throw, per level.")]
         public int[] Staffs = { 1, 1, 2, 2, 3 };
         [Tooltip("Seconds between throws, per level (counted from the moment every staff is back in hand " +
@@ -103,7 +103,7 @@ namespace Survivor
         [Tooltip("Health a clone loses per attack (100 / 20 = 5 attacks).")]
         [Min(0f)] public float CloneAttackHpCost = 20f;
         [Tooltip("Damage of one clone attack, per level.")]
-        public float[] CloneDamage = { 18, 22, 27, 33, 40 };
+        public float[] CloneDamage = { 180, 220, 270, 330, 400 };
         [Tooltip("Seconds between a clone's attacks.")]
         [Min(0.05f)] public float CloneAttackInterval = 0.6f;
         [Tooltip("A clone attacks when an enemy is this close.")]

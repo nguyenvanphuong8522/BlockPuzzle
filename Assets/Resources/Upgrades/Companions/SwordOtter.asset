@@ -24,12 +24,16 @@ MonoBehaviour:
   Tint: {r: 0.55, g: 0.85, b: 1, a: 1}
   Icon: {fileID: 0}
   SortOrder: 1
+  MaxLevel: 5
+  BodyScale: 1
+  FusionOf: []
+  ConsumeIngredients: 1
   Damage:
-  - 22
-  - 28
-  - 36
-  - 46
-  - 60
+  - 220
+  - 280
+  - 360
+  - 460
+  - 600
   Cooldown:
   - 2.2
   - 2

@@ -143,6 +143,7 @@ common.close,,Close,Đóng,
 common.yes,,Yes,Đồng ý,
 common.no,,Cancel,Hủy,
 confirm.quit,Pause menu Quit question,Quit to Home? This run will be lost.,Về Home? Lượt chơi này sẽ bị mất.,
+home.resume_run,"Home, on start: an unfinished run can be continued (no energy). {0} = chapter or challenge name, {1} = play time mm:ss","You have an unfinished run: {0}, {1}. Continue it?\nCancel = that run is lost.","Bạn còn một trận chưa xong: {0}, {1}. Chơi tiếp?\nHủy = trận đó sẽ bị mất.",未完了のプレイがあります：{0}、{1}。続けますか？\nキャンセルするとそのプレイは失われます。
 # Announcements (floating text over the hero),,,,
 announce.elite,,ELITE INCOMING!,TINH ANH XUẤT HIỆN!,
 announce.crab_swarm,Timeline,Crab swarm!,Đàn Cua tới!,

@@ -62,6 +62,9 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
   is a smoke test of the whole game; `SurvivorProfileTest` measures system timings. Run them in Test Runner.
 - **Builds:** the `Build/...` menus in `Assets/Scripts/Editor/BuildScript.cs`.
   - Android (CI): `-executeMethod BuildScript.BuildAndroid`, used by `codemagic.yaml` on every push to master.
+  - `Tools/BuildMenu.ps1` (Desktop shortcut "Pal Rush Build", `-CreateShortcut` recreates it): a window with one button
+    per build. Editor open on the project = it invokes the `Build/...` menu there; closed = Unity batch mode, log in
+    `Logs/build-<Method>.log`.
   - Windows and WebGL.
   - Release (non-Development) builds drop Log / Warning at runtime (`Core/ReleaseLogging.cs`, errors kept) and
     `BuildScript` builds them without Log / Warning / Assert stack traces (restored after the build).
@@ -224,3 +227,5 @@ to code defaults.
   pattern; it has corrupted files before.
 - On the instanced shader, a white flash on a half-transparent sprite shows the whole quad as a rectangle.
 - `ArtGen.cs` must stay C# 5 (old `csc`).
+- Every ScriptableObject / MonoBehaviour class needs its own file named like the class. Otherwise its assets are saved
+  with `m_Script: {fileID: 0}`: they still work in the Editor, but in a build they have no script and load as null.

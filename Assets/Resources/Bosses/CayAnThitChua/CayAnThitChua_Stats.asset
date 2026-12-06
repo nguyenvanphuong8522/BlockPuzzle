@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 50e211d09eace954894c22adfd126713, type: 3}
   m_Name: CayAnThitChua_Stats
   m_EditorClassIdentifier: Survivor::Survivor.BossStats
-  Hp: 5000
+  Hp: 50000
   HpGrowthPerAppearance: 0.6
   Radius: 1.5
   SpriteHeight: 4.2

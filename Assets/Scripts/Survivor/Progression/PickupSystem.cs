@@ -71,6 +71,33 @@ namespace Survivor
             state[i] = Resting;
         }
 
+        // Run resume (RunSaveService): chests, hearts and magnets on the ground (or flying to the hero).
+        public void Capture(System.Collections.Generic.List<RunPickupSave> into)
+        {
+            into.Clear();
+            for (var i = 0; i < count; i++)
+                into.Add(new RunPickupSave
+                {
+                    Kind = (int)kind[i], X = position[i].x, Y = position[i].y, Age = age[i], State = state[i], Timer = timer[i],
+                    StartX = start[i].x, StartY = start[i].y, AwayX = away[i].x, AwayY = away[i].y
+                });
+        }
+
+        public void Restore(System.Collections.Generic.List<RunPickupSave> saved)
+        {
+            count = 0;
+            foreach (var p in saved)
+            {
+                Spawn((PickupKind)p.Kind, new Vector2(p.X, p.Y));
+                var i = count - 1;
+                age[i] = p.Age;
+                state[i] = p.State;
+                timer[i] = p.Timer;
+                start[i] = new Vector2(p.StartX, p.StartY);
+                away[i] = new Vector2(p.AwayX, p.AwayY);
+            }
+        }
+
         public void Tick(float dt)
         {
             var playerPos = player.Position;

@@ -7,7 +7,7 @@ namespace Survivor
     public sealed class BearRifleData : CompanionData
     {
         [Header("Chỉ số theo cấp")]
-        public float[] Damage = { 26, 33, 42, 54, 70 };
+        public float[] Damage = { 260, 330, 420, 540, 700 };
         [Tooltip("Shooting range, per level.")]
         public float[] Range = { 7f, 7.5f, 8f, 8.5f, 9f };
         [Tooltip("Enemies a bullet passes through, per level.")]

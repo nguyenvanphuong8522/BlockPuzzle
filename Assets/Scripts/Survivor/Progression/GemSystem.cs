@@ -77,6 +77,44 @@ namespace Survivor
             state[i] = Resting;
         }
 
+        // Run resume (RunSaveService): every gem with its animation state (flying ones keep flying to the hero).
+        // Packed as binary (Base64) like the enemies: there can be hundreds.
+        public void Capture(RunSave r)
+        {
+            using var stream = new System.IO.MemoryStream(count * 33 + 16);
+            using var w = new System.IO.BinaryWriter(stream);
+            for (var i = 0; i < count; i++)
+            {
+                w.Write(position[i].x); w.Write(position[i].y);
+                w.Write(value[i]);
+                w.Write(state[i]);
+                w.Write(timer[i]);
+                w.Write(start[i].x); w.Write(start[i].y);
+                w.Write(away[i].x); w.Write(away[i].y);
+            }
+            w.Flush();
+            r.GemCount = count;
+            r.GemsPacked = System.Convert.ToBase64String(stream.GetBuffer(), 0, (int)stream.Length);
+        }
+
+        public void Restore(RunSave r)
+        {
+            count = 0;
+            if (string.IsNullOrEmpty(r.GemsPacked) || r.GemCount <= 0) return;
+            using var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(System.Convert.FromBase64String(r.GemsPacked)));
+            for (var n = 0; n < r.GemCount; n++)
+            {
+                if (count == position.Length) Grow();
+                var i = count++;
+                position[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                value[i] = reader.ReadInt32();
+                state[i] = reader.ReadByte();
+                timer[i] = reader.ReadSingle();
+                start[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                away[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+            }
+        }
+
         // Index of the resting gem nearest to `at` within sqrt(maxSq) (skipping `except`), or -1.
         int NearestResting(Vector2 at, float maxSq, int except)
         {

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: CaKiem_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
-  Hp: 28
+  Hp: 280
   Speed: 1.9
   Damage: 7
   Radius: 0.38

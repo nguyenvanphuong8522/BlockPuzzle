@@ -9,7 +9,7 @@ namespace Survivor
     {
         [Header("Máu")]
         [Tooltip("HP of the first boss.")]
-        [Min(1f)] public float Hp = 10000f;
+        [Min(1f)] public float Hp = 100000f;
         [Tooltip("Extra HP for each later boss: 0.6 = +60% per appearance (2nd boss = 1.6x, 3rd = 2.2x).")]
         [Min(0f)] public float HpGrowthPerAppearance = 0.6f;
 

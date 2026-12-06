@@ -9,7 +9,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: 4c79ec411356fb74f8a17b506181e833, type: 3}
   m_Name: ChallengeSettings
   m_EditorClassIdentifier: Survivor:Survivor:ChallengeSettings
   Challenges:

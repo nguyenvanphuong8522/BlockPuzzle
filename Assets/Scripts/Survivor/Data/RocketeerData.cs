@@ -10,7 +10,7 @@ namespace Survivor
     {
         [Header("Chỉ số theo cấp")]
         [Tooltip("Damage of one explosion to each enemy in it, per level (a fusion has only level 1).")]
-        public float[] Damage = { 70f, 85f, 100f, 120f, 145f };
+        public float[] Damage = { 700f, 850f, 1000f, 1200f, 1450f };
         [Tooltip("Explosion radius (world units), per level.")]
         public float[] BlastRadius = { 1.8f, 1.9f, 2f, 2.2f, 2.4f };
         [Tooltip("Seconds between two volleys, per level.")]
@@ -51,7 +51,7 @@ namespace Survivor
         [Tooltip("After the blast the ground burns: every enemy standing in it loses Fire Dps per second. Off = no fire.")]
         public bool LeaveFire = true;
         [Tooltip("Damage per second to each enemy standing in the fire, per level.")]
-        public float[] FireDps = { 30f, 36f, 42f, 50f, 60f };
+        public float[] FireDps = { 300f, 360f, 420f, 500f, 600f };
         [Tooltip("Fire radius as a part of the blast radius (1 = same size as the explosion).")]
         [Range(0.2f, 1.5f)] public float FireRadiusScale = 0.85f;
         [Tooltip("How long the ground burns (seconds), per level.")]
