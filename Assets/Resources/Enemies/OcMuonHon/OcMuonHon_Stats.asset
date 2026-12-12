@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: OcMuonHon_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
   Hp: 1500
-  Speed: 1.2
+  Speed: 3
   Damage: 16
   Radius: 0.8333333
   SpriteHeight: 1.86
   EliteHpMultiplier: 15
   EliteDamageMultiplier: 1.5
-  EliteSpeedMultiplier: 1.5
+  EliteSpeedMultiplier: 0.9
   EliteSizeMultiplier: 1.8
   EliteXpMultiplier: 5
+  EliteKnockbackMultiplier: 0.005
   ShotDamage: 8

@@ -23,6 +23,17 @@ public static class BuildScript
         Build(BuildTarget.Android, AndroidOutput, BuildOptions.None);
     }
 
+    // Development APK for testing on a phone: debug panel, logs with stack traces, profiler connection. Its own file
+    // (Build/AndroidDev), so it never replaces the release APK; same package id, so it installs over the release app.
+    private const string AndroidDevOutput = "Build/AndroidDev/PalRush-dev.apk";
+
+    [MenuItem("Build/Build Android (Development)")]
+    public static void BuildAndroidDevelopment()
+    {
+        EditorUserBuildSettings.buildAppBundle = false;
+        Build(BuildTarget.Android, AndroidDevOutput, BuildOptions.Development);
+    }
+
     // Release .exe: no debug panel.
     [MenuItem("Build/Build Windows (Release)")]
     public static void BuildWindows() =>

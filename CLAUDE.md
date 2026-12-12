@@ -62,9 +62,12 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
   is a smoke test of the whole game; `SurvivorProfileTest` measures system timings. Run them in Test Runner.
 - **Builds:** the `Build/...` menus in `Assets/Scripts/Editor/BuildScript.cs`.
   - Android (CI): `-executeMethod BuildScript.BuildAndroid`, used by `codemagic.yaml` on every push to master.
+  - Android Development (`BuildAndroidDevelopment`, menu "Build/Build Android (Development)"): `Build/AndroidDev/PalRush-dev.apk`,
+    debug panel + full logs + profiler; same package id as the release app.
   - `Tools/BuildMenu.ps1` (Desktop shortcut "Pal Rush Build", `-CreateShortcut` recreates it): a window with one button
-    per build. Editor open on the project = it invokes the `Build/...` menu there; closed = Unity batch mode, log in
-    `Logs/build-<Method>.log`.
+    per platform and a "Development" box that switches them to the development builds (a platform without one is greyed
+    out). Editor open on the project = it invokes the `Build/...` menu there; closed = Unity batch mode, log in
+    `Logs/build-<Method>.log`. A new build = one entry in its `$platforms` list.
   - Windows and WebGL.
   - Release (non-Development) builds drop Log / Warning at runtime (`Core/ReleaseLogging.cs`, errors kept) and
     `BuildScript` builds them without Log / Warning / Assert stack traces (restored after the build).
@@ -137,6 +140,9 @@ to code defaults.
     phase's types) and `Events` (scripted moments
     at set seconds). A chapter can use its own (`ChapterData.Timeline`).
   - `EnemyDropSettings`, `GemPickupSettings`, `GunSettings`, `SpriteCatalog`, `AudioCatalog`.
+- **Game Config window** (menu "Survivor/Game Config", `Editor/GameConfigWindow.cs`): every config is edited there. It
+  scans every ScriptableObject in `Assets/Resources` and searches field names too. A new config type goes under
+  `Assets/Resources` and into a group of `GameConfigWindow.Rules` (otherwise it is grouped by its folder).
 
 **Home screen, chapters, energy (`Meta/`)**
 - Two scenes (`SceneFlow`, menu "Survivor/Setup Scenes"):
@@ -199,7 +205,9 @@ to code defaults.
 - `CompanionKind` (enum in `PlayerTuning.cs`) and `SpriteCatalog` must get an entry for each new one.
   `UpgradeDataSetup` creates the asset.
 - Fusions (for example Wukong = max Monkey + max Otter) use `CompanionData.FusionOf`, `MaxLevel` and
-  `ConsumeIngredients`, and are handled in `UpgradeService`.
+  `ConsumeIngredients`, and are handled in `UpgradeService`. A companion may be an ingredient of several fusions
+  (BearRifle: Cowboy and FlameBear; ChiPheo: Rocketeer and FlameBear): every ready fusion is offered, the one picked
+  takes the ingredients.
 - Items are `ItemData` assets.
 
 **Localization (`Localization/`)**

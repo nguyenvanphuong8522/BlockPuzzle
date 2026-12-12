@@ -356,16 +356,8 @@ public static class EquipmentUiBuilder
         return t;
     }
 
-    static GameObject RedDot(Transform parent, float size)
-    {
-        var dot = Img(parent, "RedDot", circle, new Color(0.95f, 0.2f, 0.2f));
-        dot.rectTransform.Place(new Vector2(1f, 1f), new Vector2(-size * 0.35f, -size * 0.35f), new Vector2(size, size));
-        dot.raycastTarget = false;
-        var ring = dot.gameObject.AddComponent<Outline>();
-        ring.effectColor = Color.white;
-        ring.effectDistance = new Vector2(3, -3);
-        return dot.gameObject;
-    }
+    // Red dot: an instance of the RedDot prefab (one look everywhere).
+    static GameObject RedDot(Transform parent, float size) => RedDotPrefab.Add(parent, size, size * 0.35f);
 
     static void Silent(TapButton button)
     {

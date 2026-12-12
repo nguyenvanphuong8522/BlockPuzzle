@@ -15,6 +15,13 @@ namespace Survivor
         [SerializeField] Sprite goldIcon;
         [SerializeField] Sprite expIcon;
         [SerializeField] Sprite equipmentIcon;
+        [Tooltip("Tint each item's own Image (its cell) by the reward kind, with the colours below.")]
+        [SerializeField] bool tintByKind;
+        [SerializeField] Color gemTint = new Color(0.55f, 0.78f, 1f);
+        [SerializeField] Color energyTint = new Color(0.8f, 0.62f, 1f);
+        [SerializeField] Color goldTint = new Color(1f, 0.82f, 0.45f);
+        [SerializeField] Color expTint = new Color(0.55f, 0.95f, 0.85f);
+        [SerializeField] Color equipmentTint = new Color(0.62f, 0.95f, 0.5f);
 
         readonly List<GameObject> items = new List<GameObject>();
 
@@ -33,10 +40,20 @@ namespace Survivor
                 item.SetActive(show);
                 if (!show) continue;
                 item.transform.Find("Icon").GetComponent<Image>().sprite = IconOf(rewards[i].Kind);
+                if (tintByKind && item.TryGetComponent<Image>(out var cell)) cell.color = TintOf(rewards[i].Kind);
                 item.transform.Find("Amount").GetComponent<TextMeshProUGUI>().text =
                     format != null ? format(rewards[i].Amount) : "x" + rewards[i].Amount;
             }
         }
+
+        Color TintOf(RewardKind kind) => kind switch
+        {
+            RewardKind.Energy => energyTint,
+            RewardKind.Gold => goldTint,
+            RewardKind.Exp => expTint,
+            RewardKind.Equipment => equipmentTint,
+            _ => gemTint,
+        };
 
         Sprite IconOf(RewardKind kind) => kind switch
         {

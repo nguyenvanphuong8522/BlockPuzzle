@@ -76,7 +76,7 @@ MonoBehaviour:
       CompleteOn: 1
       Signal: 
       Delay: 0.4
-  Font: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  Font: {fileID: 11400000, guid: 9e72c53cecd86ce49a2ee136b7fe5232, type: 2}
   HandSprite: {fileID: 21300000, guid: 3a9bb50d1702d3e4bab7a8d586f9b485, type: 3}
   HandTip: {x: 0.27, y: 0.9}
   HandSize: {x: 170, y: 170}

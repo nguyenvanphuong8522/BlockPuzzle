@@ -12,9 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75073b9755926fb47b62496d307da2c7, type: 3}
   m_Name: EnemySettings
   m_EditorClassIdentifier: Survivor::Survivor.EnemySettings
-  BaseSpawnPerSecond: 2
-  SpawnPerSecondGrowth: 0.08
-  MaxSpawnPerSecond: 80
   HordeInterval: 60
   EliteEnabled: 1
   EliteFirstTime: 75
@@ -22,7 +19,6 @@ MonoBehaviour:
   EliteIntervalJitter: 10
   EliteCount: 1
   EliteExtraEveryMinutes: 4
-  EliteKnockbackScale: 0.25
   EliteTint: {r: 1, g: 0.78, b: 0.55, a: 1}
   EliteGlow: {r: 1, g: 0.2, b: 0.05, a: 0.65}
   EliteBarWidth: 1.6
@@ -34,33 +30,33 @@ MonoBehaviour:
   EliteChestChance: 0
   EliteBonusXp: 30
   EliteBonusGems: 10
-  EliteHealChance: 0
+  EliteHealChance: 36.5
   RangedDistanceSlack: 0.8
   RangedStrafeSpeed: 0.45
   RangedRetreatSpeed: 0.8
   RangedOnlyOnScreen: 1
-  SwarmEnabled: 1
-  SwarmFirstTime: 40
-  SwarmInterval: 30
-  SwarmIntervalJitter: 8
-  SwarmWarningTime: 1.8
-  SwarmShowWarning: 0
-  SwarmEnemyType: 1
-  SwarmCount: 22
-  SwarmCountPerMinute: 4
+  OnScreenMinDistance: 3.5
+  OnScreenEdgeMargin: 0.6
+  TelegraphDelay: 1
+  TelegraphBlinkRate: 2
+  TelegraphBlinkOnOpacity: 1
+  TelegraphBlinkOffOpacity: 0.5
+  TelegraphSize: 0.7
+  TelegraphThickness: 0.12
+  TelegraphColor: {r: 0.7075472, g: 0.015793465, b: 0, a: 1}
   SwarmSpeed: 14
   SwarmWidth: 10
   SwarmDepth: 4
   SwarmAimOffset: 1
   SeparationScale: 1.022
-  SeparationStrength: 0.5
-  SeparationMaxSpeed: 3
-  FacingDeadZone: 0.5
-  CrowdSlide: 0.581
+  SeparationStrength: 0.425
+  SeparationMaxSpeed: 10
+  FacingDeadZone: 0.3
+  CrowdSlide: 1
   StopAtHero: 1
   HitSquashTime: 0.14
   HitSquashAmount: 0.12
   KnockbackStrength: 2.5
   KnockbackDecay: 7
-  KnockbackMaxSpeed: 9
-  KnockbackStunSpeed: 2
+  KnockbackMaxSpeed: 5
+  KnockbackStunSpeed: 3.5

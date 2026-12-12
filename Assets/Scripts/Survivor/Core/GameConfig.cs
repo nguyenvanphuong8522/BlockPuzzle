@@ -9,7 +9,10 @@ namespace Survivor
         // Portrait game: the camera keeps this much world WIDTH visible on every screen shape
         // (taller phones simply see more above and below). Tuned live in PlayerTuning (Camera View Width).
         public const float DefaultViewWidth = 13f;
-        public float ViewWidth => tuning != null ? Mathf.Max(4f, tuning.CameraViewWidth) : DefaultViewWidth;
+        public float BaseViewWidth => tuning != null ? Mathf.Max(4f, tuning.CameraViewWidth) : DefaultViewWidth;
+        // Visible width right now: the base width times the crowd zoom (CameraZoom, eased; 1 = no zoom).
+        public float ViewWidth => BaseViewWidth * ViewZoom;
+        public float ViewZoom = 1f;
 
         readonly PlayerTuning tuning;
         readonly EnemyStats enemyStats;

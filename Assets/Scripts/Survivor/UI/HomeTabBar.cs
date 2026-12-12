@@ -42,9 +42,17 @@ namespace Survivor
         [SerializeField] float iconRaise = 26f;
         [Tooltip("Scale of the picked icon.")]
         [SerializeField, Min(0.1f)] float iconScale = 1.35f;
+        [Tooltip("Background picture of a tab that is not picked (null = tint the current picture with Normal Color).")]
+        [SerializeField] Sprite normalSprite;
+        [Tooltip("Background picture of the picked tab (null = tint with Selected Color).")]
+        [SerializeField] Sprite selectedSprite;
+        [Tooltip("Tint of a locked tab when the pictures are set (it uses Normal Sprite).")]
+        [SerializeField] Color lockedTint = new Color(0.55f, 0.55f, 0.6f);
         [SerializeField] Color normalColor = new Color(0.16f, 0.2f, 0.3f);
         [SerializeField] Color selectedColor = new Color(1f, 0.72f, 0.15f);
         [SerializeField] Color lockedColor = new Color(0.1f, 0.12f, 0.17f);
+
+        bool UsesSprites => normalSprite != null && selectedSprite != null;
 
         public event Action<int> Selected;
         public event Action LockedTapped;
@@ -183,9 +191,24 @@ namespace Survivor
                     tab.Icon.localScale = Vector3.one * Mathf.LerpUnclamped(1f, iconScale, p);
                 }
                 if (tab.Label != null) tab.Label.alpha = Mathf.Clamp01(p);
-                if (tab.Background != null)
-                    tab.Background.color = tab.Locked ? lockedColor : Color.LerpUnclamped(normalColor, selectedColor, Mathf.Clamp01(p));
+                if (tab.Background != null) PaintBackground(tab, p);
             }
+        }
+
+        // With both pictures set, the picked tab shows Selected Sprite (from halfway through the pick animation), the
+        // others Normal Sprite; the pictures are 9-sliced so the stretching tab keeps its frame. Otherwise: colour tint.
+        void PaintBackground(Tab tab, float p)
+        {
+            var image = tab.Background;
+            if (!UsesSprites)
+            {
+                image.color = tab.Locked ? lockedColor : Color.LerpUnclamped(normalColor, selectedColor, Mathf.Clamp01(p));
+                return;
+            }
+            var sprite = !tab.Locked && p >= 0.5f ? selectedSprite : normalSprite;
+            if (image.sprite != sprite) image.sprite = sprite;
+            if (image.type != Image.Type.Sliced && sprite.border != Vector4.zero) image.type = Image.Type.Sliced;
+            image.color = tab.Locked ? lockedTint : Color.white;
         }
     }
 }

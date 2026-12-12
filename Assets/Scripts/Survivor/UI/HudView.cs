@@ -66,7 +66,7 @@ namespace Survivor
         [SerializeField] VirtualJoystick joystick;
 
         [Header("Texts")]
-        // Texts: Localization.csv (hud.level, hud.kills, hud.boss_warning_sub).
+        // Texts: Localization.csv (hud.level, hud.boss_warning_sub). Kills: a skull icon (ui_skull) + the number.
         [Tooltip("{0} = seconds left before the boss appears.")]
 
         readonly List<IDisposable> subscriptions = new List<IDisposable>();
@@ -131,7 +131,7 @@ namespace Survivor
         void RefreshTexts()
         {
             if (levelText != null) levelText.text = Loc.Format("hud.level", progress.Level.Value);
-            if (killText != null) killText.text = Loc.Format("hud.kills", gameStats.Kills.Value);
+            if (killText != null) killText.text = gameStats.Kills.Value.ToString(); // number only: the skull icon beside it says "kills"
         }
 
         void RefreshXp() =>

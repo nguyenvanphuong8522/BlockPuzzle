@@ -48,6 +48,13 @@ namespace Survivor
         [Tooltip("On = the rate comes from the highest chapter CLEARED (chapter 1 until one is cleared). " +
                  "Off = from the highest chapter UNLOCKED. Rates per hour: ChapterData > Tuần tra.")]
         public bool PatrolByClearedChapter;
+        [Tooltip("Quick Patrol: hours of patrol income it gives at once (the patrol clock is not touched).")]
+        [Min(0.1f)] public float QuickPatrolHours = 2f;
+        [Tooltip("Quick Patrols allowed per day (UTC day).")]
+        [Min(0)] public int QuickPatrolPerDay = 3;
+        [Tooltip("How many of those are free each day; the others cost Quick Patrol Gem Cost.")]
+        [Min(0)] public int QuickPatrolFreePerDay = 1;
+        [Min(0)] public int QuickPatrolGemCost = 50;
 
         [Header("Cảnh")]
         [Tooltip("The run scene (Main.unity), an Addressable: loaded when Play is pressed. Set by Survivor > Setup Scenes.")]

@@ -247,6 +247,23 @@ public static class UpgradeDataSetup
             d.ConsumeIngredients = true;
             d.MaxLevel = 1; // one level only: no upgrade cards
         });
+        created += Make<FlameBearData>("FlameBear", d =>
+        {
+            // Shares its ingredients with Cowboy (bear) and Rocketeer (Chi Pheo): whichever fusion is picked first
+            // takes them.
+            Card(d, 19, "Gấu Say Phun Lửa",
+                "HỢP THỂ Gấu Súng Săn + Chí Phèo: vác súng phun lửa, phun một luồng lửa hình nón vào đám quái gần nhất, " +
+                "con nào trong luồng lửa cũng bị thiêu.",
+                new Color(1f, 0.5f, 0.2f));
+            d.FusionOf = new CompanionData[]
+            {
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/BearRifle.asset"),
+                AssetDatabase.LoadAssetAtPath<CompanionData>($"{CompanionDir}/ChiPheo.asset"),
+            };
+            d.ConsumeIngredients = true;
+            d.MaxLevel = 1; // one level only: no upgrade cards
+            d.BodyScale = 1.15f;
+        });
 
         var sprites = Resources.Load<SpriteCatalog>("SpriteCatalog");
         created += MakeItem("Shoes", 0, "Giày Gió", "Tăng {0}% tốc độ chạy.", sprites ? sprites.ItemShoes : null,

@@ -1,0 +1,12 @@
+# ninja log v5
+293	1382	8182469697701532	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	2b73d4a73c237c23
+1385	4841	8182469728460692	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libswappywrapper.so	5bcc94ede26d963f
+89	5347	8182469738397798	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	fe22dfaeae97074c
+69	5405	8182469738923255	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	83c08d79cd7276e4
+139	5580	8182469740641500	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	7a8d9f934f9ee616
+19	5635	8182469741367476	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	8e23c399cd0db6a3
+33	5711	8182469742153390	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	2afed674b31f6984
+253	5944	8182469744528382	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	126a45e108121834
+51	6088	8182469745970362	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	8f60437260ecf2bf
+2	6268	8182469747720277	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	a01a258e0f2af18f
+6269	6442	8182469749514543	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libgame.so	a5c768570d084a7b

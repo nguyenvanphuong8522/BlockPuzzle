@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survivor
@@ -15,9 +16,11 @@ namespace Survivor
         readonly BossRoster bosses;
         readonly ChapterService chapters; // chapter difficulty: spawn rate x Spawn Rate Scale
         readonly SpawnTimeline timeline;  // Phases: which normal enemies and how many per second, by time
+        readonly SpawnTelegraphSystem telegraph; // on-screen phases: red X first, then the enemy
         float accumulator;
         float nextHorde;
         int bossesSpawned;
+        readonly List<int> phaseSpawned = new List<int>(); // by index in timeline.Phases, for Max Total
 
         // True during a boss fight: no normal enemies or hordes (boss times still count).
         public bool Paused { get; set; }
@@ -32,12 +35,13 @@ namespace Survivor
         public float NextBossTime => bosses.NextTime;
 
         public EnemySpawner(GameConfig config, EnemySystem enemies, Player player, GameStats stats, AudioService audio,
-            PlayerTuning tuning, BossRoster bosses, ChapterService chapters, SpawnTimeline timeline)
+            PlayerTuning tuning, BossRoster bosses, ChapterService chapters, SpawnTimeline timeline, SpawnTelegraphSystem telegraph)
         {
             this.tuning = tuning;
             this.bosses = bosses;
             this.chapters = chapters;
             this.timeline = timeline;
+            this.telegraph = telegraph;
             this.config = config;
             this.enemies = enemies;
             this.player = player;
@@ -58,16 +62,24 @@ namespace Survivor
                 if (t >= nextHorde) nextHorde = t + config.HordeInterval; // no horde right after the fight
                 return;
             }
-            // Normal enemies come only from the timeline's phases (no phase at all = none).
+            // Normal enemies come only from the timeline's phases (no phase at that time = none).
             var phase = timeline.PhaseAt(t);
             CurrentPhase = phase;
+            if (phase == null) accumulator = 0f; // a rest: no build-up to burst out when the next phase starts
+            var phaseIndex = phase != null ? timeline.Phases.IndexOf(phase) : -1;
             accumulator += (phase != null ? phase.RateAt(t) : 0f) * chapters.Current.SpawnRateScale * dt;
             while (accumulator >= 1f)
             {
                 accumulator -= 1f;
-                if (phase.MaxAlive > 0 && enemies.Count >= phase.MaxAlive)
+                var onScreen = phase.Area == SpawnArea.OnScreen;
+                if (phase.MaxAlive > 0 && enemies.Count + (onScreen ? telegraph.Count : 0) >= phase.MaxAlive)
                 {
                     accumulator = 0f; // full: wait, no burst once some die
+                    break;
+                }
+                if (phase.MaxTotal > 0 && SpawnedIn(phaseIndex) >= phase.MaxTotal)
+                {
+                    accumulator = 0f; // this phase has spawned all it may
                     break;
                 }
                 var type = timeline.PickType(t, config);
@@ -76,7 +88,9 @@ namespace Survivor
                     accumulator = 0f; // this phase has no enemy type
                     break;
                 }
-                SpawnOne(type, RandomRingPoint(), phase.HpMultiplier);
+                if (onScreen) telegraph.Add(type, telegraph.RandomPoint(), HpFor(phase.HpMultiplier), maxAlive: phase.MaxAlive);
+                else SpawnOne(type, RandomRingPoint(), phase.HpMultiplier);
+                CountSpawn(phaseIndex);
             }
 
             if (t >= nextHorde)
@@ -95,6 +109,7 @@ namespace Survivor
             r.SpawnAccumulator = accumulator;
             r.NextHorde = nextHorde;
             r.BossesSpawned = bossesSpawned;
+            r.PhaseSpawned = new List<int>(phaseSpawned);
         }
 
         public void Restore(RunSave r)
@@ -102,6 +117,18 @@ namespace Survivor
             accumulator = r.SpawnAccumulator;
             nextHorde = r.NextHorde;
             bossesSpawned = r.BossesSpawned;
+            phaseSpawned.Clear();
+            if (r.PhaseSpawned != null) phaseSpawned.AddRange(r.PhaseSpawned);
+        }
+
+        // Normal enemies spawned so far by the phase at `index` of timeline.Phases (Max Total).
+        int SpawnedIn(int index) => index >= 0 && index < phaseSpawned.Count ? phaseSpawned[index] : 0;
+
+        void CountSpawn(int index)
+        {
+            if (index < 0) return;
+            while (phaseSpawned.Count <= index) phaseSpawned.Add(0);
+            phaseSpawned[index]++;
         }
 
         // Debug: the next boss of the schedule (without using up its turn).
@@ -142,6 +169,8 @@ namespace Survivor
                 SpawnOne(typeIndex, player.Position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius);
             }
         }
+
+        float HpFor(float extraHp) => (1f + stats.Elapsed / 60f * config.EnemyHpGrowthPerMinute) * extraHp;
 
         void SpawnOne(int typeIndex, Vector2 position, float extraHp = 1f)
         {

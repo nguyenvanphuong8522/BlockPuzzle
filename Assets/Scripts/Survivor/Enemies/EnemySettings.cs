@@ -25,8 +25,6 @@ namespace Survivor
         [Tooltip("Elites per appearance at the start; +1 every Elite Extra Every minutes. 0 = never more.")]
         [Min(1)] public int EliteCount = 1;
         [Min(0f)] public float EliteExtraEveryMinutes = 4f;
-        [Tooltip("How much it gets pushed back by hits (0 = not at all, 1 = like a normal enemy).")]
-        [Range(0f, 1f)] public float EliteKnockbackScale = 0.25f;
         [Tooltip("Tint of the elite sprite.")]
         public Color EliteTint = new Color(1f, 0.78f, 0.55f);
         [Tooltip("Glow under its feet (pulses).")]
@@ -57,6 +55,25 @@ namespace Survivor
         [Range(0f, 2f)] public float RangedRetreatSpeed = 0.8f;
         [Tooltip("Only shoot when it is on the screen (fair: you can see who is shooting).")]
         public bool RangedOnlyOnScreen = true;
+
+        [Header("Xuất hiện trong màn hình (SpawnTimeline: Vùng xuất hiện = Trong màn hình)")]
+        [Tooltip("On-screen spawns never come closer to the hero than this (world units).")]
+        [Min(0f)] public float OnScreenMinDistance = 3.5f;
+        [Tooltip("Keep on-screen spawns this far inside the screen edge (world units).")]
+        [Min(0f)] public float OnScreenEdgeMargin = 0.6f;
+        [Tooltip("Seconds the red X blinks on the spot before the enemy appears there.")]
+        [Min(0f)] public float TelegraphDelay = 0.8f;
+        [Tooltip("Blinks per second of the red X.")]
+        [Min(0f)] public float TelegraphBlinkRate = 6f;
+        [Tooltip("Opacity of the X in the bright part of a blink (times Telegraph Color's alpha).")]
+        [Range(0f, 1f)] public float TelegraphBlinkOnOpacity = 1f;
+        [Tooltip("Opacity of the X in the dim part of a blink (times Telegraph Color's alpha). 0 = it vanishes.")]
+        [Range(0f, 1f)] public float TelegraphBlinkOffOpacity = 0.35f;
+        [Tooltip("Size of the red X (world units, corner to corner).")]
+        [Min(0.05f)] public float TelegraphSize = 0.55f;
+        [Tooltip("Thickness of the two strokes of the X (world units).")]
+        [Min(0.01f)] public float TelegraphThickness = 0.1f;
+        public Color TelegraphColor = new Color(1f, 0.12f, 0.1f, 0.95f);
 
         [Header("Đàn quái bay ngang (sự kiện Swarm trong SpawnTimeline)")]
         [Tooltip("Flight speed (world units per second).")]

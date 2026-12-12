@@ -19,9 +19,9 @@ MonoBehaviour:
   FenceGemInset: 0.4
   TrailGems: 30
   NumberColor: {r: 1, g: 1, b: 1, a: 1}
-  NumberScale: 3.5
-  NumberHeight: 0.6
-  NumberSpread: 2.5
+  NumberScale: 2.3
+  NumberHeight: 1.2
+  NumberSpread: 5
   HitFlashTime: 0.06
   HitFlashGap: 0.14
   HitFlashStrength: 0.85
@@ -78,3 +78,41 @@ MonoBehaviour:
   BulletRadius: 0.58
   BulletLifetime: 4
   BulletColor: {r: 0.90196085, g: 0.050980397, b: 0.050980397, a: 1}
+  BulletSprite: {fileID: 0}
+  BulletSpriteScale: 2.6
+  BulletSpin: 0
+  OrbitEnabled: 0
+  OrbitMinDistance: 0
+  OrbitMaxDistance: 99
+  OrbitBullets: 8
+  OrbitRadius: 2.4
+  OrbitSpinSpeed: 160
+  OrbitFormTime: 0.8
+  OrbitHoldTime: 0.6
+  OrbitFireInterval: 0.2
+  OrbitBulletSpeed: 7
+  OrbitIdleTint: {r: 1, g: 1, b: 1, a: 0.65}
+  SummonEnabled: 0
+  SummonMinDistance: 0
+  SummonMaxDistance: 99
+  SummonEnemy: 7
+  SummonCount: 3
+  SummonMaxAlive: 6
+  SummonRadius: 2.5
+  SummonCastTime: 0.8
+  SummonHpMultiplier: 1.5
+  SummonDieWithBoss: 1
+  SummonColor: {r: 0.55, g: 0.9, b: 0.35, a: 0.9}
+  RootsEnabled: 0
+  RootsMinDistance: 0
+  RootsMaxDistance: 99
+  RootWaves: 5
+  RootWaveDelay: 0.7
+  RootWarnTime: 0.8
+  RootRadius: 1.3
+  RootLingerTime: 0.5
+  RootSprite: {fileID: 0}
+  RootSize: 2.4
+  RootColor: {r: 0.45, g: 0.3, b: 0.15, a: 1}
+  RootWarnColor: {r: 1, g: 0.25, b: 0.2, a: 0.22}
+  RootFillColor: {r: 0.9, g: 0.05, b: 0.05, a: 0.45}

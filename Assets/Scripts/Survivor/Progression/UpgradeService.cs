@@ -331,6 +331,7 @@ namespace Survivor
                 CompanionKind.KangarooBoxer => sprites.Kangaroo,
                 CompanionKind.StormOwl => sprites.StormOwl,
                 CompanionKind.BoltKangaroo => sprites.BoltKangaroo,
+                CompanionKind.FlameBear => sprites.FlameBear,
                 _ => null
             };
             return anim != null && anim.Frames != null && anim.Frames.Length > 0 ? anim.Frames[0] : null;
@@ -358,12 +359,23 @@ namespace Survivor
             return false;
         }
 
-        // The first fusion that uses this companion.
+        // The fusion to show on this companion's card. A companion may be an ingredient of several fusions (Chi Pheo:
+        // Rocketeer and Flame Bear): the one whose other ingredients you own the most of wins, then list order.
         CompanionData FusionUsing(CompanionData data)
         {
+            CompanionData best = null;
+            var bestOwned = -1;
             foreach (var d in companionData)
-                if (d.IsFusion && d.Enabled && Array.IndexOf(d.FusionOf, data) >= 0) return d;
-            return null;
+            {
+                if (!d.IsFusion || !d.Enabled || Array.IndexOf(d.FusionOf, data) < 0) continue;
+                var owned = 0;
+                foreach (var part in d.FusionOf)
+                    if (part != null && part != data && Owned(part) != null) owned++;
+                if (owned <= bestOwned) continue;
+                best = d;
+                bestOwned = owned;
+            }
+            return best;
         }
 
         // "A (5 stars) + B (5 stars) = fusion" strip: the recipe, so every part shows the level it must reach

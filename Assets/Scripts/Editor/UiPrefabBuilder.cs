@@ -146,7 +146,7 @@ public static class UiPrefabBuilder
 
     // The UI font. It is outside Resources and TMP Settings has no default font (so it is packed only once, in the
     // Addressables bundles): new texts get it set here.
-    internal const string UiFontPath = "Assets/TextMesh Pro/Fonts & Materials/LiberationSans SDF.asset";
+    internal const string UiFontPath = "Assets/Art/Fonts/Baloo2-Medium SDF.asset";
 
     internal static TextMeshProUGUI Txt(Transform parent, string name, string text, float size, Color? color = null)
     {

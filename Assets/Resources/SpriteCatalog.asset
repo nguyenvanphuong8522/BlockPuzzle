@@ -272,6 +272,16 @@ MonoBehaviour:
     - {fileID: 21300000, guid: bcee2e75149db0647bc69438b5f92ba5, type: 3}
     - {fileID: 21300000, guid: e7e79d064f844a0479c376425e3c9c06, type: 3}
     Fps: 6
+  FlameBear:
+    Frames:
+    - {fileID: 21300000, guid: 8168899ec44e7af49a96f8a7caba70d0, type: 3}
+    - {fileID: 21300000, guid: 5b4634741f9c33949918af610ae2471b, type: 3}
+    - {fileID: 21300000, guid: a58f8235feb2f1f46ba0d3542ab28279, type: 3}
+    - {fileID: 21300000, guid: 7473a10be55f4b94d99043de34ed1a8a, type: 3}
+    - {fileID: 21300000, guid: 6526b88af6b7d55469c1af2e40b2142a, type: 3}
+    - {fileID: 21300000, guid: 50875136234302f40b0289cb23a5f2cf, type: 3}
+    Fps: 6
+  Flamethrower: {fileID: 21300000, guid: 76d0a05b285138444a1d2264472eaf44, type: 3}
   Rocketeer:
     Frames:
     - {fileID: 21300000, guid: 353b1ffb9239fc34dab2e6279d68808e, type: 3}

@@ -66,6 +66,7 @@ namespace Survivor
             builder.Register<Player>(Lifetime.Singleton);
             builder.Register<PlayerGun>(Lifetime.Singleton);
             builder.Register<CameraShake>(Lifetime.Singleton);
+            builder.Register<CameraZoom>(Lifetime.Singleton);
 
             builder.Register<EnemyDrawer>(Lifetime.Singleton);
             builder.Register<EnemyDeathSystem>(Lifetime.Singleton);
@@ -77,6 +78,7 @@ namespace Survivor
             builder.Register<PoisonPoolSystem>(Lifetime.Singleton);
             builder.Register<EliteSystem>(Lifetime.Singleton);
             builder.Register<TimelineSystem>(Lifetime.Singleton);
+            builder.Register<SpawnTelegraphSystem>(Lifetime.Singleton);
             builder.Register<ProjectileSystem>(Lifetime.Singleton);
             builder.Register<GemSystem>(Lifetime.Singleton);
             builder.Register<PickupSystem>(Lifetime.Singleton);

@@ -958,67 +958,278 @@ public static class HomeUiBuilder
         Wire(popup, "patrolDot", dot);
     }
 
+    // Patrol popup look (bright): blue title tab over a tan panel, framed beach banner with the hero walking, dividers,
+    // the time patrolled in a pill, rate pills, a grid of reward cells tinted per kind, "Max 24h", Quick Patrol (green)
+    // and Claim (orange) side by side, and the blue X under the panel (a tap outside closes it too).
+    static readonly Color PatrolTan = new Color(0.94f, 0.82f, 0.64f);
+    static readonly Color PatrolRim = new Color(0.62f, 0.43f, 0.26f);
+    static readonly Color PatrolBox = new Color(0.78f, 0.61f, 0.42f);
+    static readonly Color PatrolPill = new Color(0.82f, 0.66f, 0.47f);
+    static readonly Color PatrolBrown = new Color(0.55f, 0.32f, 0.13f);
+    static readonly Color PatrolGold = new Color(1f, 0.78f, 0.25f);
+
     static GameObject BuildPatrol()
     {
         var (root, group) = PopupRoot<PatrolPopup>("PatrolPopup", 0.7f);
         var popup = root.GetComponent<PatrolPopup>();
+        var round = Icon("ui_round");
+        SetSliceBorder("ui_round", 22);
+        var blueOutline = OutlineMaterial("Blue", new Color(0.09f, 0.2f, 0.45f), 0.34f);
+        var brownOutline = OutlineMaterial("Brown", new Color(0.33f, 0.19f, 0.07f), 0.34f);
 
-        var panel = Img(group, "Panel", square, PanelColor);
-        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(940, 1240));
-        var p = panel.transform;
-        Label(p, "Title", "patrol.title", "THU NHẬP TUẦN TRA", 60, Gold).rectTransform
-            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 560), new Vector2(860, 84));
-        Label(p, "Subtitle", "patrol.subtitle", "Chương càng cao, nhận càng nhiều", 34, new Color(1f, 1f, 1f, 0.8f))
-            .rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 488), new Vector2(860, 50));
+        // Everything sits in one 970 x 1640 window; children are placed from its top edge.
+        var window = Rect(group, "Window");
+        window.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(970, 1640));
+        var top = new Vector2(0.5f, 1f);
 
-        // Time patrolled, in a dark strip.
-        var timeBack = Img(p, "TimeBack", square, new Color(0f, 0f, 0f, 0.3f));
-        timeBack.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 395), new Vector2(820, 90));
-        var time = CodeText(timeBack.transform, "Time", "Thời gian tuần tra: 01 phút 57", 42);
-        time.rectTransform.Stretch();
+        Image Box(Transform parent, string name, Color color, Vector2 pos, Vector2 size, float corner = 1f)
+        {
+            var img = Img(parent, name, round, color);
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = corner;
+            img.rectTransform.Place(top, pos, size);
+            return img;
+        }
 
-        // Rates per hour of the highest chapter.
-        var rateTitle = CodeText(p, "RateTitle", "Thu nhập mỗi giờ (Chương 1)", 34, Gold);
-        rateTitle.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 295), new Vector2(820, 50));
-        var rates = RewardList(p, new Vector2(0, 190), new Vector2(820, 130), 230, 72, 36);
-        rates.name = "Rates";
+        // Panel: dark rim, tan inside.
+        var rim = Box(window, "Panel", PatrolRim, new Vector2(0, -745), new Vector2(970, 1490), 0.7f);
+        var inside = Img(rim.transform, "Inside", round, PatrolTan);
+        inside.type = Image.Type.Sliced;
+        inside.pixelsPerUnitMultiplier = 0.75f;
+        inside.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(952, 1474));
 
-        // What piled up.
-        var box = Img(p, "Collected", square, new Color(1f, 1f, 1f, 0.06f));
-        box.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(820, 300));
-        Label(box.transform, "Title", "patrol.collected", "Đã tích lũy", 36, new Color(1f, 1f, 1f, 0.85f)).rectTransform
-            .Place(new Vector2(0.5f, 1f), new Vector2(0, -35), new Vector2(760, 50));
-        var pending = RewardList(box.transform, new Vector2(0, -25), new Vector2(780, 190), 190, 100, 44);
-        var empty = Label(box.transform, "Empty", "patrol.empty", "Chưa có gì", 36, new Color(1f, 1f, 1f, 0.5f));
-        empty.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -25), new Vector2(760, 60));
+        // Framed banner with the hero walking on the beach.
+        var frame = Box(window, "BannerFrame", PatrolRim, new Vector2(0, -255), new Vector2(924, 344), 0.8f);
+        var banner = Img(frame.transform, "Banner", Icon("ui_patrol_banner"), Color.white);
+        banner.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(908, 328));
+        var walk = Enumerable.Range(0, 4).Select(i => Icon("ui_hero_walk_" + i)).Where(s => s != null).ToArray();
+        var hero = Img(banner.transform, "Hero", walk.FirstOrDefault(), Color.white);
+        hero.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -42), new Vector2(200, 200));
+        hero.preserveAspect = true;
+        hero.raycastTarget = false;
+        var anim = hero.gameObject.AddComponent<UiSpriteAnim>();
+        var animSo = new SerializedObject(anim);
+        var frames = animSo.FindProperty("frames");
+        frames.arraySize = walk.Length;
+        for (var i = 0; i < walk.Length; i++) frames.GetArrayElementAtIndex(i).objectReferenceValue = walk[i];
+        animSo.FindProperty("fps").floatValue = 8f;
+        animSo.FindProperty("lastFrameHold").floatValue = 0f; // a walk loop, no blink frame
+        animSo.ApplyModifiedPropertiesWithoutUndo();
 
-        var max = CodeText(p, "Max", "AFK tối đa 24 giờ", 32, new Color(1f, 1f, 1f, 0.65f));
-        max.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -255), new Vector2(820, 50));
+        // Title tab over the top edge.
+        var tab = Img(window, "TitleTab", Icon("ui_title_tab"), Color.white);
+        tab.rectTransform.Place(top, new Vector2(0, -40), new Vector2(620, 124));
+        var title = Label(tab.transform, "Title", "patrol.title", "Tuần Tra", 60);
+        title.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 13), new Vector2(580, 84));
+        title.fontStyle = FontStyles.Bold;
+        title.fontSharedMaterial = blueOutline;
 
-        // Claim (countdown while locked).
-        var claim = Img(p, "ClaimButton", square, new Color(0.3f, 0.75f, 0.35f));
-        claim.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -385), new Vector2(480, 130));
-        var claimLabel = CodeText(claim.transform, "Label", "Nhận", 50);
-        claimLabel.rectTransform.Stretch();
-        var claimButton = claim.gameObject.AddComponent<TapButton>();
-        var so = new SerializedObject(claimButton);
-        so.FindProperty("playSound").boolValue = false; // the popup plays the chest sound when a claim succeeds
-        so.ApplyModifiedPropertiesWithoutUndo();
+        Image Divider(string name, float y)
+        {
+            var d = Img(window, name, Icon("ui_divider"), PatrolRim);
+            d.rectTransform.Place(top, new Vector2(0, y), new Vector2(860, 24));
+            d.raycastTarget = false;
+            return d;
+        }
+        Divider("Divider1", -458);
 
-        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -540), new Vector2(360, 96),
-            new Color(0.2f, 0.6f, 1f), out var close);
+        var subtitle = Label(window, "Subtitle", "patrol.auto", "Tự động tích lũy phần thưởng", 38, PatrolBrown);
+        subtitle.rectTransform.Place(top, new Vector2(0, -512), new Vector2(880, 54));
+        subtitle.fontStyle = FontStyles.Bold;
+
+        // Time patrolled: "Đã tuần tra" + stopwatch + "03:56:17" in a darker pill.
+        // Fixed places (no layout group): the label ends left of the stopwatch, the time starts right of it.
+        var timePill = Box(window, "TimePill", PatrolBox, new Vector2(0, -578), new Vector2(540, 64));
+        var mid = new Vector2(0.5f, 0.5f);
+        var hourLabel = Label(timePill.transform, "Label", "patrol.hour", "Đã tuần tra", 36, PatrolGold);
+        hourLabel.rectTransform.Place(mid, new Vector2(-150, 2), new Vector2(220, 56));
+        hourLabel.alignment = TextAlignmentOptions.Right;
+        hourLabel.fontStyle = FontStyles.Bold;
+        hourLabel.fontSharedMaterial = brownOutline;
+        var clock = Img(timePill.transform, "Clock", Icon("ui_clock"), Color.white);
+        clock.rectTransform.Place(mid, new Vector2(-6, 0), new Vector2(50, 50));
+        clock.raycastTarget = false;
+        var time = CodeText(timePill.transform, "Time", "03:56:17", 38);
+        time.rectTransform.Place(mid, new Vector2(132, 2), new Vector2(210, 56));
+        time.alignment = TextAlignmentOptions.Left;
+        time.fontStyle = FontStyles.Bold;
+        time.fontSharedMaterial = brownOutline;
+
+        Divider("Divider2", -642);
+
+        // Rates per hour: pills from the left, the icon over their left end.
+        var ratesRect = Rect(window, "Rates");
+        ratesRect.Place(top, new Vector2(0, -708), new Vector2(900, 80));
+        var h = ratesRect.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.childAlignment = TextAnchor.MiddleLeft;
+        h.padding = new RectOffset(26, 0, 0, 0);
+        h.spacing = 26; // room for three pills (gems, energy, gold)
+        h.childControlWidth = h.childControlHeight = h.childForceExpandWidth = h.childForceExpandHeight = false;
+        var pill = Img(ratesRect, "RateTemplate", round, PatrolBox);
+        pill.type = Image.Type.Sliced;
+        pill.rectTransform.sizeDelta = new Vector2(262, 60);
+        var rateIcon = Img(pill.transform, "Icon", Icon("ui_gold"), Color.white);
+        rateIcon.rectTransform.Place(new Vector2(0f, 0.5f), new Vector2(14, 0), new Vector2(80, 80));
+        rateIcon.preserveAspect = true;
+        rateIcon.raycastTarget = false;
+        var rateAmount = CodeText(pill.transform, "Amount", "800/h", 36);
+        rateAmount.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(24, 2), new Vector2(200, 56));
+        rateAmount.fontStyle = FontStyles.Bold;
+        rateAmount.fontSharedMaterial = brownOutline;
+        pill.gameObject.SetActive(false);
+        var rates = RewardViewOn(ratesRect.gameObject, pill.gameObject);
+
+        // What piled up: a grid of cells tinted per reward kind, "x5000" at the bottom.
+        var box = Box(window, "Collected", PatrolBox, new Vector2(0, -1003), new Vector2(910, 460), 0.8f);
+        var gridRect = Rect(box.transform, "Rewards");
+        gridRect.Stretch();
+        var grid = gridRect.gameObject.AddComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(152, 152);
+        grid.spacing = new Vector2(24, 24);
+        grid.padding = new RectOffset(28, 28, 28, 28);
+        grid.childAlignment = TextAnchor.UpperLeft;
+        var cell = Img(gridRect, "RewardTemplate", Icon("ui_reward_cell"), Color.white);
+        var cellIcon = Img(cell.transform, "Icon", Icon("ui_gold"), Color.white);
+        cellIcon.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(100, 100));
+        cellIcon.preserveAspect = true;
+        cellIcon.raycastTarget = false;
+        var cellAmount = CodeText(cell.transform, "Amount", "x5000", 36);
+        cellAmount.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 30), new Vector2(148, 44));
+        cellAmount.fontStyle = FontStyles.Bold;
+        cellAmount.fontSharedMaterial = brownOutline;
+        cell.gameObject.SetActive(false);
+        var pending = RewardViewOn(gridRect.gameObject, cell.gameObject);
+        var pendingSo = new SerializedObject(pending);
+        pendingSo.FindProperty("tintByKind").boolValue = true;
+        pendingSo.ApplyModifiedPropertiesWithoutUndo();
+        var empty = Label(box.transform, "Empty", "patrol.empty", "Chưa có gì", 40, new Color(1f, 1f, 1f, 0.8f));
+        empty.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 60));
+
+        var max = CodeText(window, "Max", "Tối đa 24 giờ", 38, PatrolBrown);
+        max.rectTransform.Place(top, new Vector2(0, -1272), new Vector2(880, 54));
+        max.fontStyle = FontStyles.Bold;
+
+        // Quick Patrol (green) and Claim (orange).
+        TapButton Button(string name, string sprite, float x, out Image bg)
+        {
+            bg = Img(window, name, Icon(sprite), Color.white);
+            bg.rectTransform.Place(top, new Vector2(x, -1385), new Vector2(360, 130));
+            var b = bg.gameObject.AddComponent<TapButton>();
+            var bso = new SerializedObject(b);
+            bso.FindProperty("playSound").boolValue = false; // the popup plays the chest sound when it gives something
+            bso.ApplyModifiedPropertiesWithoutUndo();
+            return b;
+        }
+        var quick = Button("QuickButton", "ui_button_green", -205, out var quickBg);
+        var quickLabel = Label(quickBg.transform, "Label", "patrol.quick", "Tuần Tra Nhanh", 40, new Color(0.13f, 0.4f, 0.08f));
+        quickLabel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 18), new Vector2(340, 56));
+        quickLabel.fontStyle = FontStyles.Bold;
+        var costRow = Rect(quickBg.transform, "Cost");
+        costRow.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -26), new Vector2(330, 40));
+        var costLayout = costRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+        costLayout.childAlignment = TextAnchor.MiddleCenter;
+        costLayout.spacing = 4;
+        costLayout.childControlWidth = costLayout.childControlHeight = costLayout.childForceExpandWidth = costLayout.childForceExpandHeight = false;
+        var gem = Img(costRow, "Gem", Icon("ui_gem"), Color.white);
+        gem.rectTransform.sizeDelta = new Vector2(34, 34);
+        gem.preserveAspect = true;
+        gem.raycastTarget = false;
+        var cost = CodeText(costRow, "Text", "Miễn phí (1/3)", 28, new Color(0.13f, 0.4f, 0.08f));
+        cost.rectTransform.sizeDelta = new Vector2(0, 40);
+        cost.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var claim = Button("ClaimButton", "ui_button_orange", 205, out var claimBg);
+        var claimLabel = CodeText(claimBg.transform, "Label", "Nhận", 48, new Color(0.55f, 0.2f, 0.08f));
+        claimLabel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(340, 100));
+        claimLabel.fontStyle = FontStyles.Bold;
+        var dot = RedDot(claimBg.transform, 58);
+
+        // X under the panel; a tap outside the panel closes too.
+        var closeImg = Img(window, "CloseButton", Icon("ui_close"), Color.white);
+        closeImg.rectTransform.Place(top, new Vector2(0, -1580), new Vector2(116, 116));
+        var close = closeImg.gameObject.AddComponent<TapButton>();
+        var dim = root.transform.Find("Dim").gameObject.AddComponent<TapButton>();
+        var dimSo = new SerializedObject(dim);
+        dimSo.FindProperty("pressScale").floatValue = 1f; // the dim must not shrink
+        dimSo.ApplyModifiedPropertiesWithoutUndo();
 
         Wire(popup, "timeText", time);
-        Wire(popup, "rateTitle", rateTitle);
+        Wire(popup, "rateTitle", null);
         Wire(popup, "rates", rates);
         Wire(popup, "pending", pending);
         Wire(popup, "emptyText", empty);
         Wire(popup, "maxText", max);
-        Wire(popup, "claimButton", claimButton);
-        Wire(popup, "claimBackground", claim);
+        Wire(popup, "claimButton", claim);
+        Wire(popup, "claimBackground", claimBg);
         Wire(popup, "claimLabel", claimLabel);
+        Wire(popup, "claimDot", dot);
+        Wire(popup, "quickButton", quick);
+        Wire(popup, "quickBackground", quickBg);
+        Wire(popup, "quickCostText", cost);
+        Wire(popup, "quickGemIcon", gem.gameObject);
         Wire(popup, "closeButton", close);
+        Wire(popup, "closeArea", dim);
+        var look = new SerializedObject(popup);
+        look.FindProperty("claimColor").colorValue = Color.white;
+        look.FindProperty("waitColor").colorValue = new Color(0.62f, 0.62f, 0.62f);
+        look.FindProperty("timeColor").colorValue = Color.white;
+        look.FindProperty("fullColor").colorValue = new Color(1f, 0.6f, 0.25f);
+        look.FindProperty("pendingWithX").boolValue = true;
+        look.ApplyModifiedPropertiesWithoutUndo();
         return root;
+    }
+
+    // A RewardListView on `container` whose items are copies of `template` (children "Icon" and "Amount").
+    static RewardListView RewardViewOn(GameObject container, GameObject template)
+    {
+        var view = container.AddComponent<RewardListView>();
+        Wire(view, "template", template);
+        Wire(view, "gemIcon", Icon("ui_gem"));
+        Wire(view, "energyIcon", Icon("ui_energy"));
+        Wire(view, "goldIcon", Icon("ui_gold"));
+        Wire(view, "expIcon", Icon("ui_exp"));
+        Wire(view, "equipmentIcon", Icon("ui_equip_weapon"));
+        return view;
+    }
+
+    // 9-slice border (pixels on each side) of a UI picture, so a rounded box keeps its corners at any size.
+    static void SetSliceBorder(string name, int border)
+    {
+        var importer = AssetImporter.GetAtPath($"{UiDir}/{name}.png") as TextureImporter;
+        if (importer == null || importer.spriteBorder == new Vector4(border, border, border, border)) return;
+        importer.spriteBorder = new Vector4(border, border, border, border);
+        importer.SaveAndReimport();
+    }
+
+    // UI text material with a coloured outline: Assets/Art/Fonts/UiOutline<name>.mat, a copy of the UI font's material.
+    // OUTLINE_ON is a real keyword on the asset, so builds keep the outline.
+    static Material OutlineMaterial(string name, Color color, float width)
+    {
+        var path = $"Assets/Art/Fonts/UiOutline{name}.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(UiFontPath);
+            mat = new Material(font.material) { name = "UiOutline" + name };
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.EnableKeyword("OUTLINE_ON");
+        mat.SetColor("_OutlineColor", color);
+        mat.SetFloat("_OutlineWidth", width);
+        mat.SetFloat("_FaceDilate", width * 0.3f);
+        EditorUtility.SetDirty(mat);
+        AssetDatabase.SaveAssets();
+        return mat;
+    }
+
+    // Menu: rebuilds the patrol popup prefab with the current layout (keeps its asset id, so PopupCatalog still finds it).
+    [MenuItem("Survivor/Rebuild patrol popup")]
+    public static void RebuildPatrolPopup()
+    {
+        CreateUiSprites();
+        AddToCatalog(Save("PatrolPopup", BuildPatrol, true));
+        AssetDatabase.SaveAssets();
+        Debug.Log("PatrolPopup rebuilt.");
     }
 
     // Menu: the patrol income popup (built when missing, added to PopupCatalog) and its button on the existing
@@ -1064,17 +1275,8 @@ public static class HomeUiBuilder
 
     // ---------------- Chapter rewards ----------------
 
-    // Red dot ("something new") at the top right corner of a button.
-    static GameObject RedDot(Transform parent, float size)
-    {
-        var ring = Img(parent, "RedDot", circle, Color.white);
-        ring.rectTransform.Place(new Vector2(1f, 1f), new Vector2(-size * 0.3f, -size * 0.3f), new Vector2(size, size));
-        ring.raycastTarget = false;
-        var dot = Img(ring.transform, "Dot", circle, new Color(0.92f, 0.16f, 0.18f));
-        dot.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.8f, size * 0.8f));
-        dot.raycastTarget = false;
-        return ring.gameObject;
-    }
+    // Red dot ("something new") at the top right corner of a button: an instance of the RedDot prefab.
+    static GameObject RedDot(Transform parent, float size) => RedDotPrefab.Add(parent, size, size * 0.3f);
 
     // Chest above Play (opens ChapterRewardPopup) with its red dot; the message line moves under Play to make room.
     static void AddRewardButton(HomePopup popup, RectTransform group)
@@ -1425,21 +1627,23 @@ public static class HomeUiBuilder
         var arrow = Icon("ui_arrow");
 
         var panel = Img(group, "Panel", square, PanelColor);
-        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 960));
+        panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 1080));
         var p = panel.transform;
         Label(p, "Title", "settings.title", "CÀI ĐẶT", 72, Gold).rectTransform
-            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 380), new Vector2(700, 100));
+            .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 440), new Vector2(700, 100));
 
-        var (_, musicSlider, musicPercent) = SliderRow(p, "MusicRow", "Nhạc nền", 240);
-        var (_, sfxSlider, sfxPercent) = SliderRow(p, "SfxRow", "Âm thanh hiệu ứng", 110);
-        var (_, companionSlider, companionPercent) = SliderRow(p, "CompanionRow", "Độ rõ đệ tử", -20);
+        var (_, musicSlider, musicPercent) = SliderRow(p, "MusicRow", "Nhạc nền", 300);
+        var (_, sfxSlider, sfxPercent) = SliderRow(p, "SfxRow", "Âm thanh hiệu ứng", 170);
+        var (_, companionSlider, companionPercent) = SliderRow(p, "CompanionRow", "Độ rõ đệ tử", 40);
         Retag(p.Find("MusicRow/Label"), "pause.music");
         Retag(p.Find("SfxRow/Label"), "pause.sfx");
         Retag(p.Find("CompanionRow/Label"), "settings.companion_opacity");
+        var fpsRow = FpsToggleRow(p, popup);
+        fpsRow.anchoredPosition = new Vector2(0, -80);
 
         // Language row: "Ngôn ngữ" + < Tiếng Việt >
         var row = Img(p, "LanguageRow", square, new Color(1f, 1f, 1f, 0.04f));
-        row.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(820, 130));
+        row.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -220), new Vector2(820, 130));
         Label(row.transform, "Label", "settings.language", "Ngôn ngữ", 34).rectTransform
             .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 34), new Vector2(640, 46));
         var langButton = Img(row.transform, "LanguageButton", square, new Color(0.25f, 0.45f, 0.35f));
@@ -1450,7 +1654,7 @@ public static class HomeUiBuilder
         previous.transform.Find("Icon").localRotation = Quaternion.Euler(0, 0, 180);
         var next = RoundButton(row.transform, "Next", new Vector2(0.5f, 0.5f), new Vector2(280, -24), 70, arrow, 0.55f);
 
-        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -370), new Vector2(420, 100),
+        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -430), new Vector2(420, 100),
             new Color(0.2f, 0.6f, 1f), out var close);
 
         Wire(popup, "musicSlider", musicSlider);
@@ -1534,6 +1738,69 @@ public static class HomeUiBuilder
             }
             PrefabUtility.SaveAsPrefabAsset(root, path);
             Debug.Log(path + ": companion opacity row added.");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    // "Hiện FPS" row of the Settings popup: the label on the left, an On / Off switch on the right (green = on).
+    // Wired to the popup; the caller places it.
+    static RectTransform FpsToggleRow(Transform panel, SettingsPopup popup)
+    {
+        const float rowHeight = 100f;
+        var row = Img(panel, "FpsRow", square, new Color(1f, 1f, 1f, 0.04f));
+        row.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820, rowHeight));
+        var label = Label(row.transform, "Label", "settings.show_fps", "Hiện FPS", 34);
+        label.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(-130, 0), new Vector2(500, 46));
+        label.alignment = TextAlignmentOptions.Left;
+
+        var bg = Img(row.transform, "Switch", square, new Color(0.25f, 0.7f, 0.35f));
+        bg.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(270, 0), new Vector2(200, 68));
+        var value = CodeText(bg.transform, "Value", "BẬT", 34);
+        value.rectTransform.Stretch();
+        value.raycastTarget = false;
+
+        Wire(popup, "fpsToggle", bg.gameObject.AddComponent<TapButton>());
+        Wire(popup, "fpsToggleBackground", bg);
+        Wire(popup, "fpsToggleLabel", value);
+        return row.rectTransform;
+    }
+
+    // Menu: adds the "Hiện FPS" switch row to the existing Settings prefab without rebuilding it: placed under the
+    // companion opacity row (or the sound-effects row), the rows below move down and the panel grows. Safe to run twice.
+    [MenuItem("Survivor/Add FPS toggle row (Settings)")]
+    public static void AddFpsToggleRow()
+    {
+        const string path = "Assets/Prefabs/UI/SettingsPopup.prefab";
+        const float step = 120f;
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<SettingsPopup>();
+            var panel = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "Panel");
+            var above = panel != null ? (panel.Find("CompanionRow") ?? panel.Find("SfxRow")) as RectTransform : null;
+            if (popup == null || above == null)
+            {
+                Debug.LogError(path + ": Panel/CompanionRow not found.");
+                return;
+            }
+            if (panel.Find("FpsRow") != null)
+            {
+                Debug.Log(path + ": already has the FPS row.");
+                return;
+            }
+            var aboveY = above.anchoredPosition.y;
+            foreach (RectTransform child in panel)
+                child.anchoredPosition += new Vector2(0f, child.anchoredPosition.y < aboveY ? -step * 0.5f : step * 0.5f);
+            panel.sizeDelta += new Vector2(0f, step);
+
+            var row = FpsToggleRow(panel, popup);
+            row.SetSiblingIndex(above.GetSiblingIndex() + 1);
+            row.anchoredPosition = above.anchoredPosition - new Vector2(0f, step);
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            Debug.Log(path + ": FPS row added.");
         }
         finally
         {

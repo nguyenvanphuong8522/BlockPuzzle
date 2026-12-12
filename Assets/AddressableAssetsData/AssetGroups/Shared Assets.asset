@@ -63,20 +63,26 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 1d86b75e2d2b3dc4f832c63c66852a23
+    m_Address: Assets/Art/UI/MainUI_ChatperBox_Unreach.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 1dcf4971420af024287e4102157a26d2
     m_Address: Assets/Art/UI/ui_hero_idle_4.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
-  - m_GUID: 25d7ae6163bd8f64ea6c0e5c2d7c6e7d
-    m_Address: Assets/Art/UI/ui_talent_regen.png
+  - m_GUID: 2287047a1ffe7ce49afa3f5b0d9304a7
+    m_Address: Assets/Art/UI/ui_round.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
-  - m_GUID: 2e498d1c8094910479dc3e1b768306a4
-    m_Address: Assets/TextMesh Pro/Fonts & Materials/LiberationSans SDF - Fallback.asset
+  - m_GUID: 25d7ae6163bd8f64ea6c0e5c2d7c6e7d
+    m_Address: Assets/Art/UI/ui_talent_regen.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -111,14 +117,26 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 401fb65410d00324993923bcd9508c87
+    m_Address: Assets/Art/UI/ui_close.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 4d2a3bd3ebb0b0d49a8ebbd8cad6a617
+    m_Address: Assets/Art/UI/ui_hero_walk_0.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 5ce3b2ca1675ef6448c70ecc3a00b4c0
     m_Address: Assets/Art/UI/ui_equip_necklace.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
-  - m_GUID: 5f920361b7e857945912f06c65690d03
-    m_Address: Assets/Art/UI/ui_chest.png
+  - m_GUID: 5f28fe108fc2ba347a22a926060b71e4
+    m_Address: Assets/Art/UI/ui_clock.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -147,8 +165,50 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 6b3cb3777967d4245a9d1ede8a482b78
+    m_Address: Assets/Art/UI/UICommon_Button_Gray2.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 6c5264d5de7c2d949976b6e544898caf
+    m_Address: Assets/Art/UI/ui_skull.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 746c1d789798dff4eb96ce98e215a22e
+    m_Address: Assets/Art/UI/UICommon_SideButton_BG2.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 7635fa25ddbb9c44aa82d23756fd47b5
+    m_Address: Assets/Art/UI/ui_reward_cell.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 79cef3eafd6584247984febaa51b3832
+    m_Address: Assets/Art/UI/ui_hero_walk_3.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 7d37c7334ed008c47a8cb81d9407c551
     m_Address: Assets/Art/UI/ui_shop_gold_3.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 81b5850626faa704f9a32d476b396938
+    m_Address: Assets/Art/UI/UICommon_Button_Yellow3.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 8378a57ecf7bf594b923d19a05dfbd04
+    m_Address: Assets/Art/UI/ui_title_tab.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -159,14 +219,26 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 86e85e20ccd11e6479d2369b9f5a7d08
+    m_Address: Assets/Art/UI/ui_patrol_banner.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 8c97f569576c0ef498f63faa08a8ecee
+    m_Address: Assets/Art/UI/ui_button_green.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 8ed8016028e88c640b2cd4caefc6ce22
     m_Address: Assets/Art/UI/ui_shop_gems_5.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
-  - m_GUID: 8f586378b4e144a9851e7b34d9b748ee
-    m_Address: Assets/TextMesh Pro/Fonts & Materials/LiberationSans SDF.asset
+  - m_GUID: 96af09ca9f4d9504c99fa3f315a71d24
+    m_Address: Assets/Art/UI/ui_hero_walk_2.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -183,8 +255,20 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 998747d7528b8b749b070730d761f145
+    m_Address: Assets/Art/UI/ui_divider.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 9a856948958cae543a5155737938a40f
     m_Address: Assets/Art/UI/ui_edit.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 9e72c53cecd86ce49a2ee136b7fe5232
+    m_Address: Assets/Art/Fonts/Baloo2-Medium SDF.asset
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -219,6 +303,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: af6a5b6f63d1b0a419215e7b37f248cf
+    m_Address: Assets/Art/UI/UICommon_ButtonIcon_All.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: b126abfa47e44c54ba23e72cd77efbb3
     m_Address: Assets/Art/UI/ui_arrow.png
     m_ReadOnly: 0
@@ -227,6 +317,12 @@ MonoBehaviour:
     m_FolderGuid: 
   - m_GUID: b1e2d157d7b66d540bddc228e83d7bd9
     m_Address: Assets/Art/UiSprites.spriteatlasv2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: b274428b88b5cfd43951ba2c88783a56
+    m_Address: Assets/Art/UI/UICommon_Button_Yellow.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -273,6 +369,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: c17a6653e2c5c78498cc4d059ca2f7ae
+    m_Address: Assets/Art/UI/ui_button_orange.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: c3f05437226aa1e4384cfd79fa8f3f0d
     m_Address: Assets/Art/UI/ui_equip_armor.png
     m_ReadOnly: 0
@@ -291,14 +393,20 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: cafb0a330fe5da248ae63600f1ddecf9
+    m_Address: Assets/Art/UI/ui_hero_walk_1.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: de2d4414a8774394a95085c3326458c8
     m_Address: Assets/Art/UI/ui_shop_gems_1.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
-  - m_GUID: e3265ab4bf004d28a9537516768c1c75
-    m_Address: Assets/TextMesh Pro/Fonts/LiberationSans.ttf
+  - m_GUID: e652012c34c194f4eaa05b226e16198a
+    m_Address: Assets/Art/UI/MainUI_Currency_Add.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

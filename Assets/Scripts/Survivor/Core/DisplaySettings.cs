@@ -25,5 +25,23 @@ namespace Survivor
                 PlayerPrefs.SetFloat(CompanionOpacityKey, companionOpacity);
             }
         }
+
+        const string ShowFpsKey = "display.showFps";
+        static int showFps = -1; // -1 = not read yet
+
+        // The FPS counter in the top corner of a run (on by default).
+        public static bool ShowFps
+        {
+            get
+            {
+                if (showFps < 0) showFps = PlayerPrefs.GetInt(ShowFpsKey, 1) != 0 ? 1 : 0;
+                return showFps == 1;
+            }
+            set
+            {
+                showFps = value ? 1 : 0;
+                PlayerPrefs.SetInt(ShowFpsKey, showFps);
+            }
+        }
     }
 }

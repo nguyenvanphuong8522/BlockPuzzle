@@ -18,9 +18,28 @@ MonoBehaviour:
   Might: 1
   Haste: 1
   Area: 1
+  CritChance: 0.05
+  CritDamage: 1.5
+  CritNumberColor: {r: 1, g: 0.78, b: 0.15, a: 1}
+  CritNumberScale: 1.45
   CameraViewWidth: 18
+  CrowdZoom: 1
+  CrowdZoomMax: 1.25
+  CrowdZoomRadius: 1
+  CrowdZoomStartCount: 40
+  CrowdZoomFullCount: 180
+  CrowdZoomOutTime: 2.5
+  CrowdZoomInTime: 4
   GroundTint: {r: 0.62, g: 0.6, b: 0.57, a: 1}
   GroundSaturation: 0.75
+  MoveArrow: 1
+  MoveArrowDistance: 2.5
+  MoveArrowSize: 0.65
+  MoveArrowCenterY: 0
+  MoveArrowColor: {r: 0.28773582, g: 0.90503156, b: 1, a: 0.85}
+  MoveArrowTurnSharpness: 114
+  MoveArrowFadeTime: 0.1
+  MoveArrowOnTop: 1
   HpBarWidth: 0.95
   HpBarHeight: 0.14
   HpBarOutline: 0.03
@@ -52,9 +71,11 @@ MonoBehaviour:
   FallbackHeal: 30
   FallbackMightPercent: 5
   FallbackMagnet: 1
+  DeathDuration: 1.2
+  GameOverDelay: 0.6
   MarkerSize: 0.5
   MarkerHeight: 1.2
-  MarkerTint: {r: 1, g: 1, b: 1, a: 1}
+  MarkerTint: {r: 0.3537736, g: 1, b: 0.8954129, a: 1}
   FloatTextSize: 60
   FloatTextDuration: 1.4
   FloatTextRise: 1.1
@@ -65,9 +86,9 @@ MonoBehaviour:
   FloatTextThickness: 0.15
   NumberBaseHeight: 0.32
   EnemyNumberColor: {r: 1, g: 1, b: 1, a: 1}
-  EnemyNumberScale: 2.3
+  EnemyNumberScale: 1.6
   HurtNumberColor: {r: 1, g: 0.024509802, b: 0, a: 1}
-  HurtNumberScale: 3
+  HurtNumberScale: 2.3
   NumberLifetime: 0.6
   NumberSpawnRadius: 0.35
   NumberSpreadDegrees: 180

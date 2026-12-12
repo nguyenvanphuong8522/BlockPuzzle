@@ -5,7 +5,7 @@ using VContainer;
 
 namespace Survivor
 {
-    // Settings from the Home screen: music / sound-effect volume and the language (only changed here, not in a run).
+    // Settings from the Home screen: music / sound-effect volume, companion opacity, the FPS counter and the language (only changed here, not in a run).
     public sealed class SettingsPopup : BasePopup
     {
         [SerializeField] Slider musicSlider;
@@ -15,6 +15,12 @@ namespace Survivor
         [Tooltip("How solid the companions look in a run (lower = see-through). Optional row.")]
         [SerializeField] Slider companionSlider;
         [SerializeField] TextMeshProUGUI companionPercent;
+        [Tooltip("Show FPS row: tap the switch to turn the FPS counter of a run on / off. Optional row.")]
+        [SerializeField] TapButton fpsToggle;
+        [SerializeField] Image fpsToggleBackground;
+        [SerializeField] TextMeshProUGUI fpsToggleLabel;
+        [SerializeField] Color toggleOnColor = new Color(0.25f, 0.7f, 0.35f);
+        [SerializeField] Color toggleOffColor = new Color(0.4f, 0.4f, 0.45f);
         [Tooltip("Language row: tap = next language; the arrows step back / forward.")]
         [SerializeField] TapButton languageButton;
         [SerializeField] TextMeshProUGUI languageLabel;
@@ -49,6 +55,12 @@ namespace Survivor
                     if (companionPercent != null) companionPercent.text = Percent(v);
                 });
             }
+            if (fpsToggle != null)
+                fpsToggle.OnPressed = () =>
+                {
+                    DisplaySettings.ShowFps = !DisplaySettings.ShowFps;
+                    RefreshFps();
+                };
             languageButton.OnPressed = () => Loc.CycleLanguage();
             if (languagePrevious != null) languagePrevious.OnPressed = () => Loc.CycleLanguage(-1);
             if (languageNext != null) languageNext.OnPressed = () => Loc.CycleLanguage();
@@ -82,6 +94,14 @@ namespace Survivor
         {
             var language = Loc.CurrentLanguage;
             if (languageLabel != null && language != null) languageLabel.text = language.NativeName;
+            RefreshFps(); // its On / Off word follows the language too
+        }
+
+        void RefreshFps()
+        {
+            var on = DisplaySettings.ShowFps;
+            if (fpsToggleBackground != null) fpsToggleBackground.color = on ? toggleOnColor : toggleOffColor;
+            if (fpsToggleLabel != null) fpsToggleLabel.text = Loc.Get(on ? "common.on" : "common.off");
         }
 
         static string Percent(float v) => $"{Mathf.RoundToInt(v * 100)}%";

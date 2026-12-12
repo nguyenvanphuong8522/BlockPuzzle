@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Survivor
@@ -32,6 +33,14 @@ namespace Survivor
         [InspectorName("Đàn bay ngang qua (xuyên màn hình)")] Swarm,
     }
 
+    // Where enemies appear: just outside the screen (they walk in), or right on the screen at a spot marked by a
+    // blinking red X first (SpawnTelegraphSystem; distance and timing: EnemySettings "Xuất hiện trong màn hình").
+    public enum SpawnArea
+    {
+        [InspectorName("Ngoài màn hình")] OffScreen,
+        [InspectorName("Trong màn hình (có dấu X báo trước)")] OnScreen,
+    }
+
     public enum TimelineSide
     {
         [InspectorName("Ngẫu nhiên")] Random,
@@ -60,17 +69,29 @@ namespace Survivor
         public TimelineEnemy Enemy = TimelineEnemy.CuaCon;
         [Tooltip("How many enemies (for a wall: per row).")]
         [Min(1)] public int Count = 20;
-        [Tooltip("Wall: how many rows deep.")]
-        [Min(1)] public int Rows = 1;
         [Tooltip("Where they come from (wall / cluster / swarm). Ignored by Encircle and Scatter.")]
+        [ShowIf(nameof(HasSide))]
         public TimelineSide Side = TimelineSide.Random;
         [Tooltip("Distance from the hero where they appear. 0 = just outside the screen.")]
+        [HideIf(nameof(IsSwarm))]
         [Min(0f)] public float Distance = 0f;
+        [Tooltip("On screen: each enemy appears inside the view (not too close to the hero) after a red X blinks at its spot. " +
+                 "Only for patterns that do not march across the screen (Swarm and marching wall / cluster stay off screen).")]
+        [ShowIf(nameof(CanBeOnScreen))]
+        public SpawnArea Area = SpawnArea.OffScreen;
+
+        // Shown only for Wall / Cluster (the only patterns that use them), under a title naming the pattern.
         [Tooltip("Gap between two enemies (wall) / how tight the group is (cluster).")]
+        [Title("$" + nameof(ShapeTitle)), ShowIf(nameof(IsWallOrCluster))]
         [Min(0.2f)] public float Spacing = 0.8f;
+        [Tooltip("Wall: how many rows deep.")]
+        [ShowIf(nameof(IsWall))]
+        [Min(1)] public int Rows = 1;
         [Tooltip("Wall / cluster: march straight across the screen (like the flying swarm) instead of chasing the hero.")]
+        [ShowIf(nameof(IsWallOrCluster))]
         public bool March;
         [Tooltip("Marching speed (world units / second).")]
+        [ShowIf(nameof(ShowMarchSpeed))]
         [Min(0.2f)] public float MarchSpeed = 2.2f;
         [Tooltip("Health multiplier on top of the normal growth over time.")]
         [Min(0.05f)] public float HpMultiplier = 1f;
@@ -91,6 +112,17 @@ namespace Survivor
         [Tooltip("Text shown at the warning: a key from Localization.csv (announce.*) or plain text. Empty = no text.")]
         public string Announce = "";
         public Color AnnounceColor = new Color(1f, 0.55f, 0.3f);
+
+        // Inspector only (Odin ShowIf / Title): which fields the chosen Pattern uses.
+        bool IsWall => Pattern == TimelinePattern.Wall;
+        bool IsSwarm => Pattern == TimelinePattern.Swarm;
+        bool IsWallOrCluster => Pattern == TimelinePattern.Wall || Pattern == TimelinePattern.Cluster;
+        bool HasSide => Pattern != TimelinePattern.Encircle && Pattern != TimelinePattern.Scatter;
+        bool ShowMarchSpeed => IsWallOrCluster && March;
+        bool CanBeOnScreen => !IsSwarm && !(IsWallOrCluster && March);
+        // This event really spawns on screen (its pattern allows it).
+        public bool SpawnsOnScreen => Area == SpawnArea.OnScreen && CanBeOnScreen;
+        string ShapeTitle => IsWall ? "Bức tường" : "Cụm đông một hướng";
     }
 
     // One enemy type of a phase and how often it comes compared to the others of that phase.
@@ -111,21 +143,32 @@ namespace Survivor
         public string Note = "Giai đoạn";
         [Tooltip("Start (game seconds, the clock stops during boss fights).")]
         [Min(0f)] public float From;
-        [Tooltip("End (game seconds). The next phase usually starts here.")]
+        [Tooltip("End (game seconds): no more normal enemies from this phase after it. 0 = never ends (until the run ends).")]
         [Min(0f)] public float To = 60f;
         [Tooltip("Enemy types that come in this phase. Empty = no normal enemies during this phase.")]
         public List<PhaseEnemy> Enemies = new List<PhaseEnemy> { new PhaseEnemy() };
-        [Tooltip("Enemies per second at the start of the phase (times the chapter's Spawn Rate Scale).")]
+        [Tooltip("Enemies per second at the start of the phase (times the chapter's Spawn Rate Scale). " +
+                 "With To = 0 (never ends) it is the rate for the whole phase.")]
         [Min(0f)] public float RateStart = 2f;
         [Tooltip("Enemies per second at the end of the phase (it goes smoothly from start to end).")]
+        [HideIf(nameof(Endless))]
         [Min(0f)] public float RateEnd = 4f;
         [Tooltip("No new normal enemies while this many are alive (0 = no limit). Events / swarms / bosses ignore it.")]
         [Min(0)] public int MaxAlive;
+        [Tooltip("Most normal enemies this phase spawns in total (0 = no limit). Once reached, no more normal enemies " +
+                 "from it, even before To. Events / swarms / bosses are not counted.")]
+        [Min(0)] public int MaxTotal;
+        [Tooltip("On screen: the normal enemies of this phase appear inside the view (not too close to the hero) after a red X " +
+                 "blinks at their spot. Off screen: just outside it.")]
+        public SpawnArea Area = SpawnArea.OffScreen;
         [Tooltip("Health multiplier on top of the normal growth over time.")]
         [Min(0.05f)] public float HpMultiplier = 1f;
 
-        public bool Covers(float t) => t >= From && t < To;
-        public float RateAt(float t) => Mathf.Lerp(RateStart, RateEnd, To > From ? Mathf.Clamp01((t - From) / (To - From)) : 0f);
+        // To = 0: the phase never ends.
+        public bool Endless => To <= 0f;
+        public bool Covers(float t) => t >= From && (Endless || t < To);
+        public float RateAt(float t) =>
+            Endless ? RateStart : Mathf.Lerp(RateStart, RateEnd, To > From ? Mathf.Clamp01((t - From) / (To - From)) : 0f);
     }
 
     // The scripted enemy timeline: Assets/Resources/SpawnTimeline.asset (a chapter can use its own, ChapterData.Timeline).
@@ -138,8 +181,8 @@ namespace Survivor
 
         [Header("Quái thường theo giai đoạn")]
         [Tooltip("The only source of normal enemies: which types come and how many per second, by time. " +
-                 "A gap between two phases keeps the phase before it; after the last phase ends, the last phase goes on " +
-                 "(at its Rate End). Right-click the asset > 'Kiểm tra giai đoạn' lists gaps / empty phases.")]
+                 "A phase stops at its To (To = 0: never stops); no phase at that time = no normal enemies. " +
+                 "Right-click the asset > 'Kiểm tra giai đoạn' lists gaps / empty phases.")]
         public List<SpawnPhase> Phases = DefaultPhases();
 
         [Header("Sự kiện")]
@@ -193,10 +236,20 @@ namespace Survivor
             },
         };
 
-        // The phase in force at second t. A gap between phases keeps the one before it, and after the last phase
-        // ends the last one goes on (RateAt then stays at its Rate End). Before the first phase: the first one.
-        // Null only when there are no phases at all.
+        // The phase that spawns normal enemies at second t: the first in the list that covers t (From <= t < To,
+        // or To = 0). Null in a gap, before the first phase and after the last one ends: no normal enemies then.
         public SpawnPhase PhaseAt(float t)
+        {
+            if (Phases == null) return null;
+            foreach (var p in Phases)
+                if (p != null && p.Covers(t)) return p;
+            return null;
+        }
+
+        // The phase whose enemy TYPES are used at second t (elites, 'Auto' events, hordes): the one in force, or in
+        // a gap / after the end the latest one started, or before the first phase the first one. So those still
+        // pick fitting types while no normal enemies come. Null only when there are no phases at all.
+        SpawnPhase TypesPhaseAt(float t)
         {
             if (Phases == null) return null;
             SpawnPhase started = null, first = null;
@@ -219,7 +272,7 @@ namespace Survivor
         // A random type of the phase at second t, by weight. -1 = this phase has none.
         public int PickType(float t, GameConfig config)
         {
-            var phase = PhaseAt(t);
+            var phase = TypesPhaseAt(t);
             if (phase == null || phase.Enemies == null) return -1;
             var total = 0f;
             foreach (var e in phase.Enemies)
@@ -241,7 +294,7 @@ namespace Survivor
         public void TypesAt(float t, GameConfig config, List<int> into)
         {
             into.Clear();
-            var phase = PhaseAt(t);
+            var phase = TypesPhaseAt(t);
             if (phase == null || phase.Enemies == null) return;
             foreach (var e in phase.Enemies)
                 if (CanSpawn(e, config) && !into.Contains((int)e.Enemy)) into.Add((int)e.Enemy);
@@ -251,7 +304,7 @@ namespace Survivor
         // type, then to type 0).
         public int NewestMelee(float t, GameConfig config)
         {
-            var phase = PhaseAt(t);
+            var phase = TypesPhaseAt(t);
             int melee = -1, any = -1;
             if (phase != null && phase.Enemies != null)
                 foreach (var e in phase.Enemies)
@@ -264,8 +317,10 @@ namespace Survivor
             return melee >= 0 ? melee : any >= 0 ? any : 0;
         }
 
-        // Gaps, overlaps, empty phases, 'Auto' entries, and how far the phases reach compared to `surviveSeconds`.
-        public List<string> Problems(float surviveSeconds)
+        // Mistakes: overlaps, To before From, empty phases, 'Auto' entries. With `withRests` also the stretches with
+        // no normal enemies (gaps, before the first phase, after the last one ends, compared to `surviveSeconds`):
+        // those can be on purpose, so the run start does not warn about them, only 'Kiểm tra giai đoạn' lists them.
+        public List<string> Problems(float surviveSeconds, bool withRests = false)
         {
             var list = new List<string>();
             if (Phases == null || Phases.Count == 0)
@@ -281,13 +336,14 @@ namespace Survivor
                 return list;
             }
             sorted.Sort((a, b) => a.From.CompareTo(b.From));
-            if (sorted[0].From > 0f) list.Add($"Nothing starts at 0: '{sorted[0].Note}' (from {sorted[0].From}s) is used until then.");
-            var end = 0f;
+            if (withRests && sorted[0].From > 0f) list.Add($"No normal enemies 0s - {sorted[0].From}s (before '{sorted[0].Note}').");
+            var end = 0f; // where the phases stop covering the run (infinity once one never ends)
             for (var i = 0; i < sorted.Count; i++)
             {
                 var p = sorted[i];
-                end = Mathf.Max(end, p.To);
-                if (p.To <= p.From) list.Add($"'{p.Note}': To ({p.To}) is not after From ({p.From}).");
+                var pEnd = p.Endless ? float.PositiveInfinity : p.To;
+                end = Mathf.Max(end, pEnd);
+                if (!p.Endless && p.To <= p.From) list.Add($"'{p.Note}': To ({p.To}) is not after From ({p.From}): it never spawns.");
                 var valid = 0;
                 if (p.Enemies != null)
                     foreach (var e in p.Enemies)
@@ -299,12 +355,15 @@ namespace Survivor
                 if (i + 1 < sorted.Count)
                 {
                     var next = sorted[i + 1];
-                    if (next.From > p.To) list.Add($"Gap {p.To}s - {next.From}s: '{p.Note}' goes on there.");
-                    else if (next.From < p.To) list.Add($"'{p.Note}' and '{next.Note}' overlap ({next.From}s - {p.To}s): the first in the list wins.");
+                    // Against everything covered so far (`end`), so a long or endless phase also catches later ones.
+                    if (next.From < end)
+                        list.Add($"'{p.Note}' and '{next.Note}' overlap (from {next.From}s): the first in the list wins.");
+                    else if (withRests && next.From > end)
+                        list.Add($"No normal enemies {end}s - {next.From}s (gap before '{next.Note}').");
                 }
             }
-            if (surviveSeconds > 0f && end < surviveSeconds)
-                list.Add($"Phases end at {end}s but the chapter lasts {surviveSeconds}s: the last phase goes on at its Rate End.");
+            if (withRests && surviveSeconds > 0f && end < surviveSeconds)
+                list.Add($"Phases end at {end}s but the chapter lasts {surviveSeconds}s: no normal enemies after that.");
             return list;
         }
 
@@ -360,7 +419,7 @@ namespace Survivor
         [ContextMenu("Kiểm tra giai đoạn")]
         void CheckPhases()
         {
-            var problems = Problems(600f);
+            var problems = Problems(600f, withRests: true);
             if (problems.Count == 0) Debug.Log($"{name}: phases OK (0 - 600 s covered).", this);
             else Debug.LogWarning($"{name}: {problems.Count} problem(s)\n- " + string.Join("\n- ", problems), this);
         }

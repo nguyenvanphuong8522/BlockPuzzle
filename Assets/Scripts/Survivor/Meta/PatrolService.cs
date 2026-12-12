@@ -15,15 +15,18 @@ namespace Survivor
         readonly ChapterService chapters;
         readonly RewardService rewards;
         readonly SaveService save;
+        readonly GemService gems;
 
         public event Action Changed;
 
-        public PatrolService(HomeSettings settings, ChapterService chapters, RewardService rewards, SaveService save)
+        public PatrolService(HomeSettings settings, ChapterService chapters, RewardService rewards, SaveService save,
+            GemService gems)
         {
             this.settings = settings;
             this.chapters = chapters;
             this.rewards = rewards;
             this.save = save;
+            this.gems = gems;
         }
 
         long since
@@ -73,6 +76,38 @@ namespace Survivor
             since = Now;
             Save();
             rewards.Grant(items, "patrol");
+            return true;
+        }
+
+        // ---- Quick Patrol: HomeSettings.QuickPatrolHours of income at once, a few times a day (the first ones free,
+        // then gems). Counted per UTC day in PlayerSaveData.QuickPatrolDay / QuickPatrolUsed.
+
+        static int Today => (int)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerDay);
+
+        int QuickUsedToday => save.Data.QuickPatrolDay == Today ? save.Data.QuickPatrolUsed : 0;
+
+        public int QuickPerDay => settings.QuickPatrolPerDay;
+        public int QuickLeft => Mathf.Max(0, settings.QuickPatrolPerDay - QuickUsedToday);
+
+        // Gems the next Quick Patrol costs (0 = free).
+        public int QuickCost => QuickUsedToday < settings.QuickPatrolFreePerDay ? 0 : settings.QuickPatrolGemCost;
+
+        public List<RewardItem> QuickRewards() =>
+            Combine(chapters.Get(RateChapter).PatrolRates, settings.QuickPatrolHours);
+
+        public bool CanQuick => QuickLeft > 0 && gems.CanPay(QuickCost) && QuickRewards().Count > 0;
+
+        // Pays (if not free) and gives the Quick Patrol rewards. False = no use left, not enough gems or nothing to give.
+        public bool QuickPatrol()
+        {
+            if (!CanQuick) return false;
+            var cost = QuickCost;
+            if (cost > 0 && !gems.TrySpend(cost, "quick_patrol")) return false;
+            var used = QuickUsedToday + 1;
+            save.Data.QuickPatrolDay = Today;
+            save.Data.QuickPatrolUsed = used;
+            Save();
+            rewards.Grant(QuickRewards(), "quick_patrol");
             return true;
         }
 

@@ -85,6 +85,10 @@ namespace Survivor
         public SpriteAnim BoltKangaroo = new SpriteAnim();
         [Tooltip("Robin Hood (fusion of frog + archer): 0-3 idle, 4 shooting, 5 blink, 6 ultimate (bow raised, glowing)")]
         public SpriteAnim FrogArcher = new SpriteAnim();
+        [Tooltip("Drunken flame bear (fusion of bear + Chi Pheo): 0-3 idle, 4 blink, 5 firing")]
+        public SpriteAnim FlameBear = new SpriteAnim();
+        [Tooltip("Flamethrower (nozzle to the right)")]
+        public Sprite Flamethrower;
         [Tooltip("Rocketeer (fusion of turtle + Chi Pheo): 0-3 idle, 4 firing, 5 blink")]
         public SpriteAnim Rocketeer = new SpriteAnim();
         [Tooltip("Rocket (points right)")]

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8055b46c2691b73479d3a57706f77d23, type: 3}
+  m_Name: FlameBear
+  m_EditorClassIdentifier: Survivor::Survivor.FlameBearData
+  Enabled: 1
+  DisplayName: "G\u1EA5u Say Phun L\u1EEDa"
+  Description: "H\u1EE2P TH\u1EC2 G\u1EA5u S\xFAng S\u0103n + Ch\xED Ph\xE8o: v\xE1c
+    s\xFAng phun l\u1EEDa, phun m\u1ED9t lu\u1ED3ng l\u1EEDa h\xECnh n\xF3n v\xE0o
+    \u0111\xE1m qu\xE1i g\u1EA7n nh\u1EA5t, con n\xE0o trong lu\u1ED3ng l\u1EEDa
+    c\u0169ng b\u1ECB thi\xEAu."
+  LevelDescriptions: []
+  Tint: {r: 1, g: 0.5, b: 0.2, a: 1}
+  Icon: {fileID: 0}
+  SortOrder: 19
+  MaxLevel: 1
+  BodyScale: 1.15
+  FusionOf:
+  - {fileID: 11400000, guid: a2cb306c9f77aca4f9e146e02ca81c07, type: 2}
+  - {fileID: 11400000, guid: bfdac861572add342b54e2f1bc3b3f98, type: 2}
+  ConsumeIngredients: 1
+  Dps: 1200
+  TickInterval: 0.1
+  Range: 5.5
+  ConeAngle: 75
+  IgniteTime: 0.2
+  AimTurnSpeed: 240
+  Knockback: 0.6
+  GunSize: 0.36
+  FlamesPerSecond: 130
+  FlameSize: {x: 0.5, y: 2.2}
+  FlameTint: {r: 1, g: 0.75, b: 0.45, a: 0.95}
+  SoundEvery: 0.28
+  SoundPitch: 0.55

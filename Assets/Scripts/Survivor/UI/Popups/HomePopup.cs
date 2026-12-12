@@ -36,8 +36,6 @@ namespace Survivor
         [SerializeField] TextMeshProUGUI chapterInfo;
         [SerializeField] TextMeshProUGUI pageText;
         [SerializeField] GameObject lockOverlay;
-        [SerializeField] TapButton previousButton;
-        [SerializeField] TapButton nextButton;
         [SerializeField] SwipeArea swipe;
 
         [Header("Chơi")]
@@ -110,8 +108,6 @@ namespace Survivor
             audio = audioService;
             // Buttons play their own click (TapButton > Sound); only the swipe needs one from here.
             settingsButton.OnPressed = () => Controller.Show<SettingsPopup>();
-            previousButton.OnPressed = () => Step(-1);
-            nextButton.OnPressed = () => Step(1);
             if (swipe != null)
                 swipe.Swiped = direction =>
                 {
@@ -361,9 +357,7 @@ namespace Survivor
                 : chapters.IsCleared(index) ? Loc.Get("home.cleared") + (best > 0f ? "\n" + Loc.Format("home.best", Clock(best)) : "")
                 : best > 0f ? Loc.Format("home.best", Clock(best)) : Loc.Get("home.best_none");
             pageText.text = $"{index + 1} / {Mathf.Max(1, chapters.Count)}";
-            previousButton.gameObject.SetActive(index > 0);
-            nextButton.gameObject.SetActive(index < chapters.Count - 1);
-            playCost.text = chapters.CostOf(index).ToString();
+            playCost.text = "x" +chapters.CostOf(index).ToString();
             RefreshEnergy();
         }
 

@@ -22,4 +22,5 @@ MonoBehaviour:
   EliteSpeedMultiplier: 0.9
   EliteSizeMultiplier: 1.8
   EliteXpMultiplier: 5
+  EliteKnockbackMultiplier: 0.005
   ShotDamage: 12

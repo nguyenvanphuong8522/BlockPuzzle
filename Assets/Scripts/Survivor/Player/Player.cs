@@ -61,10 +61,39 @@ namespace Survivor
             if (Stats.HpRegen > 0f && !IsDead && Hp.Value < Stats.MaxHp)
                 Hp.Value = Mathf.Min(Stats.MaxHp, Hp.Value + Stats.HpRegen * dt);
             IsMoving = move.sqrMagnitude >= 0.0001f;
+            TickMoveArrow(move, dt);
             if (!IsMoving) return;
             if (move.sqrMagnitude > 1f) move.Normalize();
             Position = map.Bounds.Confine(Position, Position + move * Stats.MoveSpeed * dt, Radius); // map walls
             Facing = move.normalized;
+        }
+
+        // Direction arrow (PlayerTuning > Mũi tên hướng đi): eases toward the walking direction, fades in / out.
+        float arrowAngle; // degrees, 0 = right
+        float arrowAlpha;
+
+        void TickMoveArrow(Vector2 move, float dt)
+        {
+            if (dt <= 0f) return;
+            var fade = dt / Mathf.Max(0.01f, tuning.MoveArrowFadeTime);
+            arrowAlpha = Mathf.MoveTowards(arrowAlpha, IsMoving ? 1f : 0f, fade);
+            if (!IsMoving) return;
+            var target = Mathf.Atan2(move.y, move.x) * Mathf.Rad2Deg;
+            arrowAngle = arrowAlpha <= fade + 0.001f
+                ? target // was hidden: appear already pointing the right way
+                : Mathf.LerpAngle(arrowAngle, target, 1f - Mathf.Exp(-tuning.MoveArrowTurnSharpness * dt));
+        }
+
+        void DrawMoveArrow(InstancedRenderer renderer)
+        {
+            if (!tuning.MoveArrow || arrowAlpha <= 0.01f || sprites.UiArrow == null) return;
+            var rad = arrowAngle * Mathf.Deg2Rad;
+            var dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            var center = Position + new Vector2(0f, tuning.MoveArrowCenterY);
+            var color = tuning.MoveArrowColor;
+            color.a *= arrowAlpha;
+            renderer.SpriteRotated(tuning.MoveArrowOnTop ? RenderLayer.Overlay : RenderLayer.Shadows, sprites.UiArrow,
+                center + dir * tuning.MoveArrowDistance, tuning.MoveArrowSize, rad, color);
         }
 
         // Run resume (RunSaveService): puts the hero back where and how it was.
@@ -231,6 +260,7 @@ namespace Survivor
             var flash = HurtFlash > 0f ? 1f : 0f;
             renderer.Ellipse(RenderLayer.Shadows, Position + new Vector2(0f, -Radius * 0.9f), new Vector2(Radius * 1.8f, Radius * 0.6f),
                 new Color(0f, 0f, 0f, 0.25f));
+            DrawMoveArrow(renderer);
             if (sprites.Player != null && !sprites.Player.IsEmpty)
             {
                 // Walk cycle while moving, breathing idle loop (with a blink now and then) when standing still.
@@ -282,7 +312,7 @@ namespace Survivor
             if (sprites.HeroMarker != null)
                 renderer.Sprite(RenderLayer.Overlay, sprites.HeroMarker, at, tuning.MarkerSize, tuning.MarkerTint);
             else
-                renderer.Circle(RenderLayer.Overlay, at, tuning.MarkerSize * 0.4f, new Color(0.2f, 0.55f, 1f) * tuning.MarkerTint);
+                renderer.Circle(RenderLayer.Overlay, at, tuning.MarkerSize * 0.4f, tuning.MarkerTint);
         }
 
         public void Dispose() => Hp.Dispose();

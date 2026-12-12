@@ -14,307 +14,311 @@ MonoBehaviour:
   m_EditorClassIdentifier: Survivor::Survivor.SpawnTimeline
   Enabled: 1
   Phases:
-  - Note: 0:00 - 1:00
+  - Note: "0:00-0:40 ch\u1EC9 cua (m\u1EABu 0-1p)"
     From: 0
+    To: 40
+    Enemies:
+    - Enemy: 0
+      Weight: 10
+    RateStart: 2
+    RateEnd: 6
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "0:40-1:00 cua + \u0111\u1EE3t m\u1EF1c (m\u1EABu 1p-1p30)"
+    From: 40
     To: 60
     Enemies:
     - Enemy: 0
       Weight: 10
-    RateStart: 2
-    RateEnd: 6.7999997
+    RateStart: 6
+    RateEnd: 8
     MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
     HpMultiplier: 1
-  - Note: 1:00 - 1:30
+  - Note: "1:00-1:20 to\xE0n c\xE1 bay (m\u1EABu 1p30-2p)"
     From: 60
-    To: 90
+    To: 80
     Enemies:
-    - Enemy: 0
-      Weight: 5
-    - Enemy: 7
-      Weight: 5
-    RateStart: 2
-    RateEnd: 5
+    - Enemy: 1
+      Weight: 10
+    RateStart: 10
+    RateEnd: 18
     MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
     HpMultiplier: 1
-  - Note: 1:30 - 2:00
-    From: 90
+  - Note: "1:20-2:00 cua \u0111\xF4ng (m\u1EABu 2p-3p)"
+    From: 80
     To: 120
     Enemies:
     - Enemy: 0
-      Weight: 7
-    - Enemy: 1
-      Weight: 3
-    RateStart: 6.7999997
-    RateEnd: 11.599999
+      Weight: 10
+    RateStart: 8
+    RateEnd: 14
     MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
     HpMultiplier: 1
-  - Note: 2:00 - 3:00
+  - Note: "2:00-2:40 cua + m\u1EF1c (m\u1EABu 3p-4p)"
     From: 120
+    To: 160
+    Enemies:
+    - Enemy: 0
+      Weight: 8
+    - Enemy: 7
+      Weight: 3
+    RateStart: 10
+    RateEnd: 15
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "2:40-3:00 to\xE0n c\xE1 bay, \u0111\xF4ng (m\u1EABu 4p-4p30)"
+    From: 160
     To: 180
     Enemies:
+    - Enemy: 1
+      Weight: 10
+    RateStart: 20
+    RateEnd: 30
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "3:00-3:20 cua nh\u1EB9 tr\u01B0\u1EDBc boss (m\u1EABu 4p30-5p)"
+    From: 180
+    To: 200
+    Enemies:
     - Enemy: 0
       Weight: 10
-    RateStart: 11.599999
-    RateEnd: 16.4
+    RateStart: 5
+    RateEnd: 7
     MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
     HpMultiplier: 1
-  - Note: 3:00 - 4:00
-    From: 180
+  - Note: "3:20-4:00 sao bi\u1EC3n sau boss 1 (m\u1EABu 5p-6p)"
+    From: 200
     To: 240
     Enemies:
-    - Enemy: 0
+    - Enemy: 3
       Weight: 10
-    - Enemy: 7
-      Weight: 3
-    - Enemy: 1
-      Weight: 10
-    RateStart: 16.4
-    RateEnd: 21.199999
+    RateStart: 8
+    RateEnd: 12
     MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
     HpMultiplier: 1
-  - Note: 4:00 - 5:00
+  - Note: "4:00-4:20 cua nhi\u1EC1u + sao bi\u1EC3n (m\u1EABu 6p-6p30)"
     From: 240
-    To: 300
+    To: 260
     Enemies:
     - Enemy: 0
+      Weight: 7
+    - Enemy: 3
       Weight: 3
-    - Enemy: 1
-      Weight: 10
-    RateStart: 21.199999
-    RateEnd: 26
+    RateStart: 14
+    RateEnd: 18
     MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
     HpMultiplier: 1
-  - Note: 5:00 - 6:00
-    From: 300
-    To: 360
-    Enemies:
-    - Enemy: 2
-      Weight: 6
-    RateStart: 26
-    RateEnd: 30.8
-    MaxAlive: 0
-    HpMultiplier: 1
-  - Note: 6:00 - 6:30
-    From: 360
-    To: 390
-    Enemies:
-    - Enemy: 0
-      Weight: 10
-    - Enemy: 2
-      Weight: 6
-    RateStart: 30.8
-    RateEnd: 35.6
-    MaxAlive: 0
-    HpMultiplier: 1
-  - Note: 6:30 - 7:00
-    From: 390
-    To: 420
-    Enemies:
-    - Enemy: 0
-      Weight: 10
-    - Enemy: 2
-      Weight: 6
-    - Enemy: 7
-      Weight: 3
-    RateStart: 30.8
-    RateEnd: 35.6
-    MaxAlive: 0
-    HpMultiplier: 1
-  - Note: 7:00 - 8:00
-    From: 420
-    To: 480
-    Enemies:
-    - Enemy: 2
-      Weight: 6
-    - Enemy: 7
-      Weight: 3
-    RateStart: 35.6
-    RateEnd: 40.399998
-    MaxAlive: 0
-    HpMultiplier: 1
-  - Note: 8:00 - 9:00
-    From: 480
-    To: 540
+  - Note: "4:20-4:40 to\xE0n sao bi\u1EC3n (m\u1EABu 6p30-7p)"
+    From: 260
+    To: 280
     Enemies:
     - Enemy: 3
-      Weight: 5
-    - Enemy: 4
-      Weight: 4
-    RateStart: 40.399998
-    RateEnd: 45.2
+      Weight: 10
+    RateStart: 14
+    RateEnd: 18
     MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
     HpMultiplier: 1
-  - Note: 9:00 - 10:00
-    From: 540
-    To: 600
+  - Note: "4:40-5:20 sao bi\u1EC3n + m\u1EF1c (m\u1EABu 7p-8p)"
+    From: 280
+    To: 320
+    Enemies:
+    - Enemy: 3
+      Weight: 6
+    - Enemy: 7
+      Weight: 4
+    RateStart: 16
+    RateEnd: 22
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "5:20-6:00 to\xE0n c\xE1 bay (m\u1EABu 8p-9p)"
+    From: 320
+    To: 360
+    Enemies:
+    - Enemy: 1
+      Weight: 10
+    RateStart: 25
+    RateEnd: 35
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "6:00-6:40 to\xE0n m\u1EF1c (m\u1EABu 9p-10p)"
+    From: 360
+    To: 400
+    Enemies:
+    - Enemy: 7
+      Weight: 10
+    RateStart: 8
+    RateEnd: 12
+    MaxAlive: 150
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "6:40-7:20 s\u1EE9a xu\u1EA5t hi\u1EC7n (demo) (m\u1EABu 10p-11p)"
+    From: 400
+    To: 440
+    Enemies:
+    - Enemy: 0
+      Weight: 7
+    - Enemy: 2
+      Weight: 3
+    RateStart: 10
+    RateEnd: 14
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "7:20-7:40 s\u1EE9a \u0111\xF4ng (m\u1EABu 11p-11p30)"
+    From: 440
+    To: 460
+    Enemies:
+    - Enemy: 2
+      Weight: 10
+    RateStart: 20
+    RateEnd: 26
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1
+  - Note: "7:40-8:40 sao bi\u1EC3n v\xE0ng (m\xE1u x1.5) (m\u1EABu 11p30-13p)"
+    From: 460
+    To: 520
+    Enemies:
+    - Enemy: 3
+      Weight: 10
+    RateStart: 16
+    RateEnd: 22
+    MaxAlive: 0
+    MaxTotal: 0
+    Area: 1
+    HpMultiplier: 1.5
+  - Note: "8:40-9:20 b\u1EA1ch tu\u1ED9c (m\u1EABu 13p-14p)"
+    From: 520
+    To: 560
     Enemies:
     - Enemy: 4
-      Weight: 2
+      Weight: 10
+    RateStart: 18
+    RateEnd: 25
+    MaxAlive: 0
+    MaxTotal: 1000
+    Area: 1
+    HpMultiplier: 1
+  - Note: "9:20-10:00 b\u1EA1ch tu\u1ED9c + c\xE1 bay (m\u1EABu 14p-15p)"
+    From: 560
+    To: 600
+    Enemies:
     - Enemy: 5
+      Weight: 6
+    - Enemy: 1
       Weight: 4
-    RateStart: 45.2
+    RateStart: 30
     RateEnd: 50
     MaxAlive: 0
+    MaxTotal: 2000
+    Area: 1
     HpMultiplier: 1
   ReplaceAutoHordes: 1
-  ShowWarnings: 0
+  ShowWarnings: 1
   Events:
-  - Note: "0:30 \u0111\xE0n cua"
-    Time: 30
-    Pattern: 4
-    Enemy: 10
-    Count: 28
-    Rows: 0
-    Side: 3
-    Distance: 0
-    Spacing: 0.7
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 5
-    RepeatTimes: 30
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.crab_swarm
-    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "0:30 \u0111\xE0n cua"
-    Time: 30
-    Pattern: 4
-    Enemy: 10
-    Count: 28
-    Rows: 0
-    Side: 1
-    Distance: 0
-    Spacing: 0.7
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.crab_swarm
-    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "0:30 \u0111\xE0n cua"
-    Time: 30
-    Pattern: 4
-    Enemy: 10
-    Count: 28
-    Rows: 0
-    Side: 4
-    Distance: 0
-    Spacing: 0.7
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.crab_swarm
-    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "1:00 v\xF2ng v\xE2y s\u1EE9a"
-    Time: 60
-    Pattern: 1
-    Enemy: 2
-    Count: 36
-    Rows: 1
-    Side: 0
-    Distance: 0
-    Spacing: 0.8
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.jelly_ring
-    AnnounceColor: {r: 0.8, g: 0.5, b: 1, a: 1}
-  - Note: "1:30 t\u01B0\u1EDDng b\u1EA1ch tu\u1ED9c"
-    Time: 90
-    Pattern: 2
-    Enemy: 4
-    Count: 14
-    Rows: 2
-    Side: 5
-    Distance: 0
-    Spacing: 1
-    March: 1
-    MarchSpeed: 1.8
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.octopus_wall
-    AnnounceColor: {r: 1, g: 0.4, b: 0.6, a: 1}
-  - Note: "2:00 t\u01B0\u1EDDng sao bi\u1EC3n"
-    Time: 120
-    Pattern: 2
-    Enemy: 3
-    Count: 16
-    Rows: 1
-    Side: 6
-    Distance: 0
-    Spacing: 0.8
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.starfish
-    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "2:30 v\xF2ng v\xE2y c\xE1 bay"
-    Time: 150
-    Pattern: 1
-    Enemy: 1
-    Count: 48
-    Rows: 1
-    Side: 0
-    Distance: 0
-    Spacing: 0.8
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.surrounded
-    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "3:30 \u1ED1c tinh anh"
-    Time: 210
+  - Note: "0:40 m\u1EF1c b\u1EAFn xa (3 \u0111\u1EE3t)"
+    Time: 40
     Pattern: 3
-    Enemy: 5
-    Count: 2
-    Rows: 1
+    Enemy: 7
+    Count: 4
     Side: 0
     Distance: 0
+    Area: 1
+    Spacing: 1.2
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 7
+    RepeatTimes: 2
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "1:20 C\u1EA2NH B\xC1O v\xF2ng v\xE2y cua"
+    Time: 80
+    Pattern: 0
+    Enemy: 0
+    Count: 50
+    Side: 0
+    Distance: 0
+    Area: 1
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 1
+    RepeatTimes: 20
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: announce.crab_swarm
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "1:40 v\xF2ng v\xE2y cua (th\xEAm)"
+    Time: 100
+    Pattern: 1
+    Enemy: 0
+    Count: 40
+    Side: 0
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 0
+    RepeatTimes: 0
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "2:00 tinh anh sao bi\u1EC3n"
+    Time: 120
+    Pattern: 3
+    Enemy: 3
+    Count: 1
+    Side: 0
+    Distance: 0
+    Area: 1
     Spacing: 1.6
+    Rows: 1
     March: 0
     MarchSpeed: 2.2
     HpMultiplier: 1
@@ -325,17 +329,128 @@ MonoBehaviour:
     WarningTime: 2
     ShowWarningUI: 1
     WarningSound: 1
-    Announce: announce.giant_hermit
+    Announce: announce.elite
     AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "4:00 m\u1EF1c bao quanh"
-    Time: 240
+  - Note: "2:40 C\u1EA2NH B\xC1O v\xF2ng v\xE2y c\xE1 bay"
+    Time: 160
     Pattern: 0
-    Enemy: 7
-    Count: 10
-    Rows: 1
+    Enemy: 1
+    Count: 40
     Side: 0
     Distance: 0
+    Area: 1
     Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 0.7
+    RepeatTimes: 20
+    WarningTime: 3
+    ShowWarningUI: 1
+    WarningSound: 1
+    Announce: announce.surrounded
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "4:01 h\u1EA3i \xE2u b\xEAn tr\xE1i (x2)"
+    Time: 241
+    Pattern: 4
+    Enemy: 10
+    Count: 14
+    Side: 3
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2
+    RepeatTimes: 4
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "4:01 h\u1EA3i \xE2u b\xEAn tr\xE1i (x2)"
+    Time: 241
+    Pattern: 4
+    Enemy: 10
+    Count: 14
+    Side: 7
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2
+    RepeatTimes: 4
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "4:01 h\u1EA3i \xE2u b\xEAn tr\xE1i (x2)"
+    Time: 241
+    Pattern: 4
+    Enemy: 10
+    Count: 14
+    Side: 10
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2
+    RepeatTimes: 4
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "5:20 tinh anh \u1ED1c m\u01B0\u1EE3n h\u1ED3n (l\u1EA7n \u0111\u1EA7u)"
+    Time: 320
+    Pattern: 3
+    Enemy: 5
+    Count: 1
+    Side: 0
+    Distance: 0
+    Area: 1
+    Spacing: 1.6
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 1
+    SpawnOverSeconds: 0
+    RepeatEvery: 0
+    RepeatTimes: 0
+    WarningTime: 3
+    ShowWarningUI: 1
+    WarningSound: 1
+    Announce: announce.giant_hermit
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "6:00 m\u1EF1c bao quanh"
+    Time: 360
+    Pattern: 0
+    Enemy: 7
+    Count: 12
+    Side: 0
+    Distance: 0
+    Area: 1
+    Spacing: 0.8
+    Rows: 1
     March: 0
     MarchSpeed: 2.2
     HpMultiplier: 1
@@ -348,45 +463,202 @@ MonoBehaviour:
     WarningSound: 1
     Announce: announce.squid
     AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "t\u1EEB 4:30 v\xF2ng v\xE2y m\u1ED7i 60s"
-    Time: 270
+  - Note: "6:40 MINI-BOSS: 3 b\u1EA1ch tu\u1ED9c tinh anh (thay boss ph\xFAt 10 c\u1EE7a
+      m\u1EABu)"
+    Time: 400
     Pattern: 1
-    Enemy: -1
-    Count: 50
-    Rows: 1
+    Enemy: 4
+    Count: 3
     Side: 0
     Distance: 0
-    Spacing: 0.8
+    Area: 1
+    Spacing: 1.6
+    Rows: 1
     March: 0
     MarchSpeed: 2.2
     HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 60
-    RepeatTimes: 0
-    WarningTime: 2
-    ShowWarningUI: 1
-    WarningSound: 1
-    Announce: announce.surrounded
-    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "S\u1EF1 ki\u1EC7n"
-    Time: 30
-    Pattern: 3
-    Enemy: 0
-    Count: 20
-    Rows: 1
-    Side: 0
-    Distance: 0
-    Spacing: 0.8
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
+    Elite: 1
     SpawnOverSeconds: 0
     RepeatEvery: 0
     RepeatTimes: 0
+    WarningTime: 3
+    ShowWarningUI: 1
+    WarningSound: 1
+    Announce: announce.elite
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "7:21 8 \u0111\xE0n h\u1EA3i \xE2u"
+    Time: 441
+    Pattern: 4
+    Enemy: 10
+    Count: 12
+    Side: 9
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2.5
+    RepeatTimes: 7
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "7:21 8 \u0111\xE0n h\u1EA3i \xE2u"
+    Time: 441
+    Pattern: 4
+    Enemy: 10
+    Count: 12
+    Side: 10
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2.5
+    RepeatTimes: 7
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "7:21 8 \u0111\xE0n h\u1EA3i \xE2u"
+    Time: 441
+    Pattern: 4
+    Enemy: 10
+    Count: 12
+    Side: 2
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2.5
+    RepeatTimes: 7
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "7:50 sao bi\u1EC3n tinh anh v\xE0ng (x3 \u0111\u1EE3t)"
+    Time: 470
+    Pattern: 3
+    Enemy: 3
+    Count: 2
+    Side: 0
+    Distance: 0
+    Area: 1
+    Spacing: 1.6
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 1
+    SpawnOverSeconds: 0
+    RepeatEvery: 20
+    RepeatTimes: 2
     WarningTime: 2
     ShowWarningUI: 1
     WarningSound: 1
+    Announce: announce.elite
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "8:00 th\u1EC9nh tho\u1EA3ng \u1ED1c tinh anh (x2)"
+    Time: 480
+    Pattern: 3
+    Enemy: 5
+    Count: 1
+    Side: 0
+    Distance: 0
+    Area: 1
+    Spacing: 1.6
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 1
+    SpawnOverSeconds: 0
+    RepeatEvery: 35
+    RepeatTimes: 1
+    WarningTime: 3
+    ShowWarningUI: 1
+    WarningSound: 1
+    Announce: announce.giant_hermit
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "8:42 h\u1EA3i \xE2u g\xF3c tr\xEAn tr\xE1i (x3)"
+    Time: 522
+    Pattern: 4
+    Enemy: 10
+    Count: 12
+    Side: 7
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2
+    RepeatTimes: 8
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "8:42 h\u1EA3i \xE2u g\xF3c tr\xEAn ph\u1EA3i (x3)"
+    Time: 522
+    Pattern: 4
+    Enemy: 10
+    Count: 12
+    Side: 8
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2
+    RepeatTimes: 8
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
+    Announce: 
+    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
+  - Note: "8:42 h\u1EA3i \xE2u g\xF3c d\u01B0\u1EDBi tr\xE1i (x3)"
+    Time: 522
+    Pattern: 4
+    Enemy: 10
+    Count: 12
+    Side: 9
+    Distance: 0
+    Area: 0
+    Spacing: 0.8
+    Rows: 1
+    March: 0
+    MarchSpeed: 2.2
+    HpMultiplier: 1
+    Elite: 0
+    SpawnOverSeconds: 0
+    RepeatEvery: 2
+    RepeatTimes: 8
+    WarningTime: 0
+    ShowWarningUI: 0
+    WarningSound: 0
     Announce: 
     AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}

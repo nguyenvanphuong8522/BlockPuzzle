@@ -177,6 +177,8 @@ public static class ArtSetup
         catalog.Rifle = Single("weapon_rifle");
         catalog.Cowboy = new SpriteAnim { Frames = Frames("companion_cowboy_"), Fps = 6f };
         catalog.Gatling = new SpriteAnim { Frames = Frames("weapon_gatling_"), Fps = 30f };
+        catalog.FlameBear = new SpriteAnim { Frames = Frames("companion_flamebear_"), Fps = 6f };
+        catalog.Flamethrower = Single("weapon_flamethrower");
         catalog.Monk = new SpriteAnim { Frames = Frames("companion_monk_"), Fps = 3f };
         catalog.Drunk = new SpriteAnim { Frames = Frames("companion_drunk_"), Fps = 4f };
         catalog.FireBottle = Single("projectile_firebottle");

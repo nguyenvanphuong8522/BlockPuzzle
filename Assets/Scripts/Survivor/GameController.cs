@@ -37,6 +37,7 @@ namespace Survivor
         readonly PoisonPoolSystem poison;
         readonly EliteSystem elites;
         readonly TimelineSystem timeline;
+        readonly SpawnTelegraphSystem telegraph; // on-screen spawns: blinking red X, then the enemy
         readonly BossRoster bossRoster;
         readonly PlayerTuning tuning;
         readonly WeaponSystem weapons;
@@ -90,9 +91,10 @@ namespace Survivor
             BossArenaSystem arena, FloatingTextSystem floatingText, BossSkillSystem bossSkills,
             EnemyBulletSystem enemyBullets, PoisonPoolSystem poison, EliteSystem elites, TimelineSystem timeline, BossRoster bossRoster, PlayerTuning tuning, BloodSystem blood,
             ChapterService chapters, EnergyService energy, HomeSettings home, RewardService rewards, MapArea map,
-            ChallengeService challenges, RunAnalytics analytics)
+            ChallengeService challenges, RunAnalytics analytics, SpawnTelegraphSystem telegraph)
         {
             this.analytics = analytics;
+            this.telegraph = telegraph;
             this.challenges = challenges;
             this.map = map;
             this.arena = arena;
@@ -143,6 +145,12 @@ namespace Survivor
 
         [VContainer.Inject]
         public void ConstructTutorial(TutorialService tutorialService) => tutorial = tutorialService;
+
+        // Crowd zoom: the camera eases out when many enemies are around the hero (PlayerTuning > Camera).
+        CameraZoom zoom;
+
+        [VContainer.Inject]
+        public void ConstructZoom(CameraZoom cameraZoom) => zoom = cameraZoom;
 
         public void Start()
         {
@@ -310,6 +318,7 @@ namespace Survivor
             spawner.Tick(dt);
             elites.Tick(dt);         // elite enemies: big tough copies now and then
             timeline.Tick(dt);       // scripted moments (SpawnTimeline.asset): circles, walls, groups at set seconds
+            telegraph.Tick(dt);      // on-screen spawns whose red X has finished blinking
             enemies.Tick(dt);
             bossSkills.Tick(dt);     // boss dash / bullet burst (before the arena, so the wall stops a dash)
             enemyBullets.Tick(dt);   // ranged enemies (ink squid): windup, shots, blobs hitting the hero
@@ -384,6 +393,7 @@ namespace Survivor
             if (state == State.Loading) return; // not started yet
             var start = Time.realtimeSinceStartup;
             haptics.Update();
+            zoom?.Tick(Time.deltaTime); // before the view: HalfView / camera size use the zoomed width
             var offset = shake.Tick(Time.unscaledDeltaTime);
             var view = map.CameraCenter(player.Position); // follows the hero, not past the map walls
             camera.transform.position = new Vector3(view.x + offset.x, view.y + offset.y, -10f);
@@ -397,6 +407,7 @@ namespace Survivor
             decorations.Draw(renderer, camera);
             map.Draw(renderer, view); // dark ground beyond the walls + wall lines
             poison.Draw(renderer);   // on the ground, under gems and enemies
+            telegraph.Draw(renderer); // red X where an enemy is about to appear (ground)
             gems.Draw(renderer);
             pickups.Draw(renderer);
             enemies.Draw(renderer);
@@ -603,15 +614,16 @@ namespace Survivor
             fpsTimer += Time.unscaledDeltaTime;
             if (fpsTimer < 0.5f) return;
             var fps = fpsFrames / fpsTimer;
-            // Release builds: only FPS (time and kills have their own HUD labels).
-            // Editor and Development builds: the full stats line, toggled in the debug panel.
+            // FPS only, if switched on in Settings (time and kills have their own HUD labels).
+            // Editor and Development builds: the full stats line instead, when on in the debug panel.
+            var fpsOnly = DisplaySettings.ShowFps ? $"FPS {fps:0}" : "";
             if (!Debug.isDebugBuild)
-                hud.SetDebug($"FPS {fps:0}");
+                hud.SetDebug(fpsOnly);
             else
                 hud.SetDebug(debug.ShowStats
                     ? $"FPS {fps:0}  ·  Quái {enemies.Count}  ·  Ngọc {gems.Count}/{gems.Max}  ·  Logic {simulationMs:0.0}ms  ·  Vẽ {renderMs:0.0}ms  ·  Draw call {renderer.LastFrameDrawCalls}" +
                       $"\nTầm hút {player.Stats.MagnetRadius:0.00}  ·  Giai đoạn: {spawner.CurrentPhase?.Note ?? "không có"}"
-                    : "");
+                    : fpsOnly);
             fpsFrames = 0;
             fpsTimer = 0f;
         }

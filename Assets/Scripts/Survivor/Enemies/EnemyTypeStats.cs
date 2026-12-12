@@ -30,6 +30,9 @@ namespace Survivor
         [Min(0.5f)] public float EliteSizeMultiplier = 1.8f;
         [Tooltip("Experience × this.")]
         [Min(1f)] public float EliteXpMultiplier = 5f;
+        [Tooltip("How much it gets pushed back by hits, times the normal one (0 = not at all, 1 = like a normal " +
+                 "enemy of this type). Stacks with Knockback Scale in _Settings.")]
+        [Range(0f, 2f)] public float EliteKnockbackMultiplier = 0.25f;
 
         [Header("Bắn xa (chỉ dùng nếu loại này bắn xa)")]
         [Tooltip("Damage of one shot.")]

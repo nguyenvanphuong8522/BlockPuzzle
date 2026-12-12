@@ -26,6 +26,7 @@ namespace Survivor
         [InspectorName("Chuột Túi Đấm Bốc")] KangarooBoxer,
         [InspectorName("Cú Thần Sấm")] StormOwl,
         [InspectorName("Chuột Túi Tia Chớp (hợp thể Chuột Túi + Cú Sấm)")] BoltKangaroo,
+        [InspectorName("Gấu Say Phun Lửa (hợp thể Gấu Súng Săn + Chí Phèo)")] FlameBear,
     }
 
     [System.Serializable]
@@ -65,12 +66,45 @@ namespace Survivor
         [Tooltip("How much of the world is visible across the screen (world units). Bigger = camera further out, " +
                  "you see more. The height follows the screen shape. Enemies keep spawning just outside the view.")]
         [Min(4f)] public float CameraViewWidth = GameConfig.DefaultViewWidth;
+        [Tooltip("When many enemies are around the hero, the camera slowly pulls back to show more, and comes back in " +
+                 "when the crowd thins. Slow and eased so the player barely notices.")]
+        public bool CrowdZoom = true;
+        [Tooltip("Furthest zoom out, times Camera View Width (1.25 = 25% more world visible across the screen).")]
+        [Range(1f, 2f)] public float CrowdZoomMax = 1.25f;
+        [Tooltip("Enemies are counted inside a circle around the hero: this times the half-diagonal of the normal view " +
+                 "(1 = just the screen, corners included).")]
+        [Range(0.3f, 2f)] public float CrowdZoomRadius = 1f;
+        [Tooltip("At or below this many enemies in the circle there is no zoom.")]
+        [Min(0)] public int CrowdZoomStartCount = 40;
+        [Tooltip("At this many enemies in the circle the zoom reaches Crowd Zoom Max (eased in between).")]
+        [Min(1)] public int CrowdZoomFullCount = 180;
+        [Tooltip("Seconds (about) to ease out when the crowd grows. Bigger = slower, harder to notice.")]
+        [Min(0.05f)] public float CrowdZoomOutTime = 2.5f;
+        [Tooltip("Seconds (about) to ease back in when the crowd thins. Usually slower than zooming out.")]
+        [Min(0.05f)] public float CrowdZoomInTime = 4f;
 
         [Header("Nền")]
         [Tooltip("Multiplies the ground picture: lower = darker ground, so characters, enemies and gems stand out. White = original.")]
         public Color GroundTint = new Color(0.62f, 0.6f, 0.57f);
         [Tooltip("Color strength of the ground: 0 = gray, 1 = original colors.")]
         [Range(0f, 1.5f)] public float GroundSaturation = 0.75f;
+
+        [Header("Mũi tên hướng đi")]
+        [Tooltip("While moving, an arrow circles the hero and points where it is walking.")]
+        public bool MoveArrow = true;
+        [Tooltip("Distance from the hero's center to the arrow (world units).")]
+        [Min(0f)] public float MoveArrowDistance = 0.95f;
+        [Tooltip("Height of the arrow (world units).")]
+        [Min(0.05f)] public float MoveArrowSize = 0.38f;
+        [Tooltip("Moves the circle's center up (+) or down (-) from the hero's position (world units).")]
+        public float MoveArrowCenterY = 0f;
+        public Color MoveArrowColor = new Color(1f, 1f, 1f, 0.85f);
+        [Tooltip("How fast the arrow turns to the new direction. Bigger = snappier, smaller = smoother.")]
+        [Min(1f)] public float MoveArrowTurnSharpness = 18f;
+        [Tooltip("Seconds to fade in when starting to move / out when stopping.")]
+        [Min(0.01f)] public float MoveArrowFadeTime = 0.15f;
+        [Tooltip("Off = drawn on the ground (under the hero and enemies). On = drawn above everything.")]
+        public bool MoveArrowOnTop;
 
         [Header("Thanh máu hero")]
         [Tooltip("Width of the HP bar under the hero (world units).")]
@@ -179,12 +213,12 @@ namespace Survivor
         [Min(0f)] public float GameOverDelay = 0.6f;
 
         [Header("Dấu hiệu hero")]
-        [Tooltip("Size of the blue triangle over the hero's head (world units).")]
+        [Tooltip("Size of the triangle over the hero's head (world units).")]
         [Min(0f)] public float MarkerSize = 0.3f;
         [Tooltip("Height of the triangle above the hero's center (the head top is at ~0.85).")]
         public float MarkerHeight = 1.02f;
-        [Tooltip("Tint for the triangle. White = the original blue art.")]
-        public Color MarkerTint = Color.white;
+        [Tooltip("Color of the triangle over the hero's head (the art is white, so this is the exact color).")]
+        public Color MarkerTint = new Color(0.18f, 0.545f, 1f); // #2E8BFF
 
         [Header("Chữ bay trên đầu hero")]
         [Tooltip("Font size of the texts that float up over the hero (e.g. the pig's gift). In UI pixels on a 1080-wide screen.")]

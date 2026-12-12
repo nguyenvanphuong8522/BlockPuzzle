@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 5f920361b7e857945912f06c65690d03
+guid: 746c1d789798dff4eb96ce98e215a22e
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 3489186389191755004
-    second: ui_chest_0
+      213: 8692107061495870448
+    second: UICommon_SideButton_BG2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,7 +46,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -126,23 +126,23 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ui_chest_0
+      name: UICommon_SideButton_BG2_0
       rect:
         serializedVersion: 2
-        x: 9
-        y: 9
-        width: 110
-        height: 104
+        x: 0
+        y: 0
+        width: 134
+        height: 132
       alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 49, y: 44, z: 44, w: 45}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: cf407e2d8841c6030800000000000000
-      internalID: 3489186389191755004
+      spriteID: 0f33026d15190a870800000000000000
+      internalID: 8692107061495870448
       vertices: []
       indices: 
       edges: []
@@ -151,7 +151,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: ca438684220e724459ef64e5223a595a
     internalID: 0
     vertices: []
     indices: 
@@ -161,7 +161,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      ui_chest_0: 3489186389191755004
+      UICommon_SideButton_BG2_0: 8692107061495870448
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

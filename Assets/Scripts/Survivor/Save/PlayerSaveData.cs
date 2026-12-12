@@ -24,6 +24,8 @@ namespace Survivor
         public int SelectedChapter;
         public List<ChapterSave> Chapters = new List<ChapterSave>();
         public long PatrolSinceTicks; // UTC ticks of the last patrol claim
+        public int QuickPatrolDay;    // UTC day (days since 0001-01-01) of QuickPatrolUsed
+        public int QuickPatrolUsed;   // Quick Patrols used that day
         public TalentSave Talents = new TalentSave();
         public ShopSave Shop = new ShopSave();
         public EquipmentSave Equipment = new EquipmentSave();
@@ -205,6 +207,7 @@ namespace Survivor
         // Spawning
         public float SpawnAccumulator, NextHorde, NextElite;
         public int BossesSpawned, BossScheduleNext;
+        public List<int> PhaseSpawned = new List<int>(); // normal enemies spawned per SpawnTimeline phase (by index)
         public bool ArenaActive;
         public float ArenaX, ArenaY;     // boss arena center when a boss is alive
         public List<RunTimelineEventSave> TimelineEvents = new List<RunTimelineEventSave>();

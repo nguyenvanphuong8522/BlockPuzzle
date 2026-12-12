@@ -293,6 +293,8 @@ static class ArtGen
         Rifle();
         for (var f = 0; f < 5; f++) Cowboy(f);
         for (var f = 0; f < 3; f++) Gatling(f);
+        for (var f = 0; f < 6; f++) FlameBear(f);
+        Flamethrower();
         for (var f = 0; f < 3; f++) Monk(f);
         Plume();
         for (var f = 0; f < 6; f++) Drunkard(f);
@@ -312,6 +314,8 @@ static class ArtGen
         UiShopIcons();
         UiEquipIcons();
         UiChallengeIcon();
+        UiSkullIcon();
+        UiPatrolArt();
         UiTutorial();
         for (var f = 0; f < 3; f++) Squid(f);
         InkBlob();
@@ -340,6 +344,266 @@ static class ArtGen
     {
         dir = outputDir;
         UiChallengeIcon();
+    }
+
+    // Only the HUD kill counter skull (used to add it without redrawing everything).
+    public static void RunSkullIcon(string outputDir)
+    {
+        dir = outputDir;
+        UiSkullIcon();
+    }
+
+    // Only the patrol popup pictures (used to add them without redrawing everything).
+    public static void RunPatrolArt(string outputDir)
+    {
+        dir = outputDir;
+        UiPatrolArt();
+        for (var f = 0; f < 4; f++) Player(f); // also writes ui_hero_walk_0..3
+    }
+
+    // Patrol income popup (bright look): a beach banner (the hero walks over it, drawn by the UI), the blue title tab,
+    // a divider with a diamond, a stopwatch, a light reward cell (tinted per reward kind by the UI), green and orange
+    // buttons, the close button and a white 9-slice rounded box (tinted by the UI for panels and pills).
+    static void UiPatrolArt()
+    {
+        PatrolBanner();
+        TitleTab();
+        Divider();
+        Stopwatch();
+        RewardCell();
+        PopupButton("ui_button_green", "B4F58A", "62D145", "2E7D1C", "1E5A12");
+        PopupButton("ui_button_orange", "FFD9A0", "F7A04E", "C4632A", "8A3D16");
+        CloseButton();
+        using (var c = new Canvas(64, 64, 0f))
+        {
+            c.Fill(Paint.RoundRect(0, 0, 64, 64, 22), Color.White);
+            c.Save(PU("ui_round"));
+        }
+    }
+
+    const int BannerW = 908, BannerH = 328;
+
+    static void PatrolBanner()
+    {
+        using (var c = new Canvas(BannerW, BannerH, 0f))
+        {
+            var g = c.G;
+            var rnd = new Random(7);
+            using (var clip = Paint.RoundRect(0, 0, BannerW, BannerH, 18)) g.SetClip(clip);
+
+            const float horizon = 188f, shore = 236f;
+            using (var sky = new LinearGradientBrush(new RectangleF(0, -1, BannerW, horizon + 2), Paint.Hex("6EC0F2"), Paint.Hex("D2F0FF"), 90f))
+                g.FillRectangle(sky, 0, 0, BannerW, horizon + 1);
+
+            // Sun with a soft glow, top right.
+            using (var glow = Paint.Ellipse(770, 66, 86, 86))
+            using (var brush = new PathGradientBrush(glow))
+            {
+                brush.CenterColor = Color.FromArgb(170, 255, 246, 190);
+                brush.SurroundColors = new[] { Color.FromArgb(0, 255, 246, 190) };
+                g.FillPath(brush, glow);
+            }
+            c.Add(Paint.Ellipse(770, 66, 40, 40), Paint.Hex("FFD84A"));
+            c.Flush();
+            c.Shine(758, 52, 15, 9, 150);
+
+            Cloud(c, 170, 66, 0.42f);
+            Cloud(c, 490, 44, 0.33f);
+            Cloud(c, 640, 116, 0.26f);
+
+            // Far islands on the horizon.
+            using (var far = new SolidBrush(Paint.Hex("7FB8C9")))
+            {
+                g.FillEllipse(far, 235, horizon - 32, 215, 66);
+                g.FillEllipse(far, 355, horizon - 21, 150, 47);
+            }
+            using (var far = new SolidBrush(Paint.Hex("6AA6B8")))
+                g.FillEllipse(far, 600, horizon - 25, 190, 54);
+
+            // Sea.
+            using (var sea = new LinearGradientBrush(new RectangleF(0, horizon - 1, BannerW, shore - horizon + 2), Paint.Hex("3FA6DE"), Paint.Hex("74CDEF"), 90f))
+                g.FillRectangle(sea, 0, horizon, BannerW, shore - horizon);
+            for (var i = 0; i < 14; i++)
+            {
+                var x = (float)rnd.NextDouble() * BannerW;
+                var y = horizon + 8 + (float)rnd.NextDouble() * (shore - horizon - 18);
+                var w = 18 + (float)rnd.NextDouble() * 26;
+                c.Line(Color.FromArgb(120, 255, 255, 255), 3f, x - w, y, x - w / 2, y - 4, x, y);
+            }
+
+            // Beach, with a lighter path along the middle where the hero walks.
+            using (var sand = new LinearGradientBrush(new RectangleF(0, shore - 1, BannerW, BannerH - shore + 2), Paint.Hex("F6DDA4"), Paint.Hex("E2B26C"), 90f))
+                g.FillRectangle(sand, 0, shore, BannerW, BannerH - shore);
+            var foam = new List<float>();
+            for (var x = -40; x <= BannerW + 40; x += 60)
+            {
+                foam.Add(x);
+                foam.Add(shore + (x / 60 % 2 == 0 ? -4 : 5));
+            }
+            c.Line(Color.FromArgb(230, 255, 255, 255), 10f, foam.ToArray());
+            using (var path = new SolidBrush(Color.FromArgb(70, 255, 248, 225)))
+                g.FillEllipse(path, -60, 270, BannerW + 120, 44);
+            for (var i = 0; i < 150; i++)
+            {
+                var x = (float)rnd.NextDouble() * BannerW;
+                var y = shore + 14 + (float)rnd.NextDouble() * (BannerH - shore - 14);
+                var r = 1.5f + (float)rnd.NextDouble() * 2.5f;
+                using (var b = new SolidBrush(rnd.Next(3) == 0 ? Color.FromArgb(130, 255, 250, 235) : Color.FromArgb(80, 190, 140, 80)))
+                    g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
+            }
+
+            // Palms at both sides, rocks at their feet, bushes along the bottom edge.
+            Place(g, Capture(1f, Palm), 66, 290, 0.94f, true);
+            Place(g, Capture(0.86f, Palm), 848, 282, 0.94f, false);
+            Place(g, Capture(0.66f, Rock), 160, 306, 0.84f, false);
+            Place(g, Capture(0.52f, Rock), 750, 300, 0.84f, true);
+            foreach (var bx in new[] { 20f, 300f, 610f, 890f })
+            {
+                c.Add(Paint.Ellipse(bx, BannerH + 6, 46, 30), Paint.Hex("5CC25A"));
+                c.Add(Paint.Ellipse(bx + 34, BannerH + 10, 32, 22), Paint.Hex("4CAF4C"));
+            }
+            c.Flush();
+
+            c.Save(PU("ui_patrol_banner"));
+        }
+    }
+
+    // Blue title tab: wide at the top, a point at the bottom middle (620 x 124).
+    static void TitleTab()
+    {
+        using (var c = new Canvas(620, 124, 0f))
+        {
+            var g = c.G;
+            c.Fill(Paint.Poly(8, 4, 612, 4, 612, 92, 330, 92, 310, 118, 290, 92, 8, 92), Paint.Hex("234A86"));
+            using (var body = Paint.Poly(14, 10, 606, 10, 606, 86, 328, 86, 310, 110, 292, 86, 14, 86))
+            using (var brush = new LinearGradientBrush(new RectangleF(14, 9, 592, 103), Paint.Hex("8FD0FF"), Paint.Hex("3D8BE6"), 90f))
+                g.FillPath(brush, body);
+            c.Fill(Paint.RoundRect(24, 16, 572, 24, 10), Color.FromArgb(80, 255, 255, 255));
+            c.Fill(Paint.Poly(14, 76, 606, 76, 606, 86, 14, 86), Color.FromArgb(60, 20, 50, 120));
+            c.Save(PU("ui_title_tab"));
+        }
+    }
+
+    // Thin line fading at both ends with a small diamond in the middle (840 x 24). Tinted by the UI.
+    static void Divider()
+    {
+        using (var c = new Canvas(840, 24, 0f))
+        {
+            var g = c.G;
+            using (var left = new LinearGradientBrush(new RectangleF(0, 10, 421, 4), Color.FromArgb(0, 255, 255, 255), Color.White, 0f))
+                g.FillRectangle(left, 0, 10, 420, 4);
+            using (var right = new LinearGradientBrush(new RectangleF(419, 10, 421, 4), Color.White, Color.FromArgb(0, 255, 255, 255), 0f))
+                g.FillRectangle(right, 420, 10, 420, 4);
+            c.Fill(Paint.Poly(420, 2, 430, 12, 420, 22, 410, 12), Color.White);
+            c.Save(PU("ui_divider"));
+        }
+    }
+
+    // Blue stopwatch (64 x 64).
+    static void Stopwatch()
+    {
+        using (var c = new Canvas(64, 64, 3f))
+        {
+            c.Add(Paint.RoundRect(27, 3, 10, 9, 3), Paint.Hex("4C8EE8"));
+            c.Add(Paint.Ellipse(32, 36, 25, 25), Paint.Hex("4C8EE8"));
+            c.Flush();
+            c.Fill(Paint.Ellipse(32, 36, 18, 18), Color.White);
+            c.Line(Paint.Ink, 4f, 32, 36, 32, 24);
+            c.Line(Paint.Ink, 4f, 32, 36, 40, 40);
+            c.Fill(Paint.Ellipse(32, 36, 3, 3), Paint.Ink);
+            c.Save(PU("ui_clock"));
+        }
+    }
+
+    // Light reward cell: white rim, soft white-to-grey inside, so the UI can tint it per reward kind (152 x 152).
+    static void RewardCell()
+    {
+        using (var c = new Canvas(152, 152, 0f))
+        {
+            var g = c.G;
+            c.Fill(Paint.RoundRect(2, 6, 148, 144, 22), Color.FromArgb(90, 60, 40, 20)); // shadow
+            c.Fill(Paint.RoundRect(2, 0, 148, 144, 22), Paint.Hex("8A8F98"));
+            c.Fill(Paint.RoundRect(6, 4, 140, 136, 18), Color.White);
+            using (var inner = Paint.RoundRect(12, 10, 128, 124, 14))
+            using (var brush = new LinearGradientBrush(new RectangleF(12, 9, 128, 126), Paint.Hex("F4F5F7"), Paint.Hex("C5C9D0"), 90f))
+                g.FillPath(brush, inner);
+            c.Save(PU("ui_reward_cell"));
+        }
+    }
+
+    // Glossy button with a darker base (360 x 130): light top colour, main colour, base, outline.
+    static void PopupButton(string name, string light, string main, string baseHex, string ink)
+    {
+        using (var c = new Canvas(360, 130, 0f))
+        {
+            var g = c.G;
+            c.Fill(Paint.RoundRect(2, 8, 356, 120, 26), Paint.Hex(ink));
+            c.Fill(Paint.RoundRect(6, 12, 348, 110, 22), Paint.Hex(baseHex));
+            using (var top = Paint.RoundRect(6, 4, 348, 102, 22))
+            using (var brush = new LinearGradientBrush(new RectangleF(6, 3, 348, 104), Paint.Hex(light), Paint.Hex(main), 90f))
+                g.FillPath(brush, top);
+            c.Fill(Paint.RoundRect(20, 12, 320, 34, 16), Color.FromArgb(90, 255, 255, 255));
+            using (var pen = new Pen(Paint.Hex(ink), 4f))
+            using (var rim = Paint.RoundRect(4, 2, 352, 122, 24))
+                g.DrawPath(pen, rim);
+            c.Save(PU(name));
+        }
+    }
+
+    // Round-cornered blue square with a white X (120 x 120).
+    static void CloseButton()
+    {
+        using (var c = new Canvas(120, 120, 0f))
+        {
+            var g = c.G;
+            c.Fill(Paint.RoundRect(4, 8, 112, 110, 24), Paint.Hex("234A86"));
+            using (var top = Paint.RoundRect(8, 4, 104, 100, 20))
+            using (var brush = new LinearGradientBrush(new RectangleF(8, 3, 104, 102), Paint.Hex("8FD0FF"), Paint.Hex("3D8BE6"), 90f))
+                g.FillPath(brush, top);
+            c.Fill(Paint.RoundRect(16, 10, 88, 26, 12), Color.FromArgb(70, 255, 255, 255));
+            using (var pen = new Pen(Paint.Hex("234A86"), 4f))
+            using (var rim = Paint.RoundRect(6, 2, 108, 114, 22))
+                g.DrawPath(pen, rim);
+            c.Line(Paint.Hex("234A86"), 20f, 40, 36, 80, 76);
+            c.Line(Paint.Hex("234A86"), 20f, 80, 36, 40, 76);
+            c.Line(Color.White, 12f, 40, 36, 80, 76);
+            c.Line(Color.White, 12f, 80, 36, 40, 76);
+            c.Save(PU("ui_close"));
+        }
+    }
+
+    // ui_skull: the HUD kill counter, a bone-white skull with a dark outline (own colors, not tinted).
+    static void UiSkullIcon()
+    {
+        using (var c = new Canvas(128, 128, 0f))
+        {
+            var ink = Paint.Hex("2A2320");
+            var bone = Paint.Hex("F4EFE3");
+            // Outline: round cranium and the jaw under it.
+            c.G.FillEllipse(new SolidBrush(ink), 12, 6, 104, 92);
+            c.Fill(Paint.RoundRect(32, 66, 64, 52, 14), ink);
+            // Bone.
+            c.G.FillEllipse(new SolidBrush(bone), 18, 12, 92, 80);
+            c.Fill(Paint.RoundRect(38, 70, 52, 42, 10), bone);
+            // Shade along the bottom of the cranium.
+            c.G.FillEllipse(new SolidBrush(Paint.Hex("DCD3C2")), 22, 60, 84, 30);
+            c.G.FillEllipse(new SolidBrush(bone), 24, 50, 80, 32);
+            // Eye sockets and nose.
+            c.G.FillEllipse(new SolidBrush(ink), 30, 42, 28, 30);
+            c.G.FillEllipse(new SolidBrush(ink), 70, 42, 28, 30);
+            c.Fill(Paint.Poly(64, 70, 56, 86, 72, 86), ink);
+            // Teeth.
+            using (var pen = new Pen(ink, 5f))
+            {
+                c.G.DrawLine(pen, 40, 94, 88, 94);
+                c.G.DrawLine(pen, 52, 94, 52, 110);
+                c.G.DrawLine(pen, 64, 94, 64, 110);
+                c.G.DrawLine(pen, 76, 94, 76, 110);
+            }
+            // Shine.
+            c.G.FillEllipse(new SolidBrush(Color.FromArgb(200, 255, 255, 255)), 32, 20, 24, 12);
+            c.Save(PU("ui_skull"));
+        }
     }
 
     // ui_tab_challenge (Home > Thử thách, Boss Rush): gold trophy over two crossed swords, red star. Own colors.
@@ -448,6 +712,8 @@ static class ArtGen
             c.Save(P(name));
             // The idle frames also go to Art/UI for the Home hero page (prefabs never use the game atlas).
             if (name.StartsWith("hero_idle_")) c.Save(PU("ui_" + name));
+            // The walk frames too: the hero walking in the patrol popup banner.
+            if (name.StartsWith("player_")) c.Save(PU("ui_hero_walk_" + name.Substring(7)));
         }
     }
 
@@ -2642,6 +2908,122 @@ static class ArtGen
         }
     }
 
+    // Only the flame bear and its flamethrower (used to add them without redrawing everything).
+    public static void RunFlameBear(string outputDir)
+    {
+        dir = outputDir;
+        for (var f = 0; f < 6; f++) FlameBear(f);
+        Flamethrower();
+    }
+
+    // ---------- Companion: drunken flame bear (fusion of the bear hunter + Chi Pheo; faces right) ----------
+    // 0-3 = idle loop (tipsy sway), 4 = blink, 5 = firing (shouting). The flamethrower is drawn by the game.
+    static void FlameBear(int f)
+    {
+        using (var c = new Canvas(128, 128, 3f))
+        {
+            var fur = Paint.Hex("8E5E3A");
+            var light = Paint.Hex("E8C9A0");
+            var tank = Paint.Hex("D8342C");
+            float[] breathe = { 0f, 1.3f, 2.6f, 1.3f };
+            float[] sway = { 0f, 1.5f, 0f, -1.5f };
+            var bob = f <= 3 ? breathe[f] : 0f;
+            var sx = f <= 3 ? sway[f] : 0f;
+            var blink = f == 4;
+            var firing = f == 5;
+
+            // Fuel tank on its back (behind the body), with a yellow hazard band and a hose to the hands
+            c.Add(Paint.RoundRect(18, 62 + bob * 0.5f, 22, 42, 9), tank);
+            c.Flush();
+            c.Fill(Paint.RoundRect(18, 76 + bob * 0.5f, 22, 7, 2), Paint.Hex("F6C445"));
+            c.Fill(Paint.RoundRect(24, 56 + bob * 0.5f, 10, 8, 3), Paint.Hex("3A3F48"));
+            c.Shine(24, 66 + bob * 0.5f, 4, 20, 90);
+
+            // Feet, round belly
+            c.Add(Paint.Ellipse(50, 114, 11, 6.5f), fur);
+            c.Add(Paint.Ellipse(78, 114, 11, 6.5f), fur);
+            c.Add(Paint.Ellipse(64 + sx * 0.4f, 92 + bob * 0.5f, 27 + bob * 0.3f, 23 - bob * 0.2f), fur);
+            c.Flush();
+            c.Fill(Paint.Ellipse(66 + sx * 0.4f, 96 + bob * 0.5f, 16, 14), light);
+            c.Line(Paint.Hex("2E333B"), 4.5f, 34, 70 + bob * 0.5f, 80, 92 + bob * 0.5f);   // tank strap / hose
+
+            // Head, tilted a little with the sway; red headband tied at the back (Chi Pheo style)
+            var hx = 64 + sx;
+            var hy = 50 + bob;
+            c.Add(Paint.Ellipse(hx - 24, hy - 18, 9, 9), fur);
+            c.Add(Paint.Ellipse(hx + 24, hy - 18, 9, 9), fur);
+            c.Add(Paint.Ellipse(hx, hy, 30, 26), fur);
+            c.Flush();
+            c.Fill(Paint.Ellipse(hx - 24, hy - 18, 4.5f, 4.5f), light);
+            c.Fill(Paint.Ellipse(hx + 24, hy - 18, 4.5f, 4.5f), light);
+            var band = Paint.Hex("C8282A");
+            c.Fill(Paint.RoundRect(hx - 30, hy - 14, 60, 8, 3), band);
+            c.Fill(Paint.Poly(hx - 28, hy - 12, hx - 42, hy - 20, hx - 40, hy - 8), band);   // knot tails
+            c.Fill(Paint.Poly(hx - 28, hy - 10, hx - 44, hy - 4, hx - 36, hy + 2), band);
+            // Muzzle, big red drunk nose, droopy eyes
+            c.Fill(Paint.Ellipse(hx + 6, hy + 10, 15, 11), light);
+            c.Fill(Paint.Ellipse(hx + 8, hy + 5, 6, 4.5f), Paint.Hex("E0443C"));
+            c.Fill(Paint.Ellipse(hx + 6, hy + 3.5f, 2, 1.5f), Color.FromArgb(200, 255, 255, 255));
+            if (blink)
+            {
+                c.Smile(hx - 7, hy - 2, 11, 4);
+                c.Smile(hx + 16, hy - 2, 11, 4);
+            }
+            else
+            {
+                c.Eye(hx - 7, hy - 1, 5f, firing ? 6.5f : 4.5f, 0.6f, firing ? 0f : 0.4f);
+                c.Eye(hx + 16, hy - 1, 5f, firing ? 6.5f : 4.5f, 0.6f, firing ? 0f : 0.4f);
+                if (!firing)
+                {
+                    // Heavy, half-shut lids
+                    c.Line(fur, 4f, hx - 13, hy - 4, hx - 1, hy - 4);
+                    c.Line(fur, 4f, hx + 10, hy - 4, hx + 22, hy - 4);
+                }
+            }
+            if (firing)
+            {
+                c.Fill(Paint.Ellipse(hx + 8, hy + 16, 6, 5), Paint.Ink);   // shouting
+                c.Fill(Paint.Ellipse(hx + 8, hy + 18, 3.5f, 2.5f), Paint.Hex("E0605A"));
+            }
+            else c.Smile(hx + 7, hy + 15, 10, 4);
+            // Strong drunk blush
+            c.Fill(Paint.Ellipse(hx - 16, hy + 10, 7, 4.5f), Color.FromArgb(170, 240, 90, 90));
+            c.Fill(Paint.Ellipse(hx + 28, hy + 10, 7, 4.5f), Color.FromArgb(170, 240, 90, 90));
+
+            // Paws in front, where the flamethrower is held
+            c.Add(Paint.Ellipse(82, 88 + bob * 0.5f, 7, 7), fur);
+            c.Add(Paint.Ellipse(94, 86 + bob * 0.5f, 7, 7), fur);
+            c.Flush();
+            c.Save(P("companion_flamebear_" + f));
+        }
+    }
+
+    // Flamethrower lying horizontally, nozzle to the right (192x64), small blue pilot flame at the tip.
+    static void Flamethrower()
+    {
+        using (var c = new Canvas(192, 64, 3f))
+        {
+            var metal = Paint.Hex("5A626E");
+            var dark = Paint.Hex("2E333B");
+            var red = Paint.Hex("D8342C");
+            c.Add(Paint.Poly(8, 26, 34, 22, 40, 36, 30, 52, 16, 50, 10, 38), dark);        // rear grip
+            c.Add(Paint.RoundRect(30, 18, 70, 22, 8), metal);                               // body
+            c.Add(Paint.RoundRect(44, 36, 40, 18, 7), red);                                 // fuel canister under it
+            c.Add(Paint.RoundRect(92, 23, 72, 11, 4), dark);                                // barrel
+            c.Add(Paint.RoundRect(104, 20, 10, 17, 3), metal);                              // barrel clamps
+            c.Add(Paint.RoundRect(136, 20, 10, 17, 3), metal);
+            c.Add(Paint.Poly(160, 20, 180, 16, 180, 41, 160, 37), metal);                   // flared nozzle
+            c.Add(Paint.RoundRect(68, 40, 9, 16, 3), dark);                                 // front handle
+            c.Flush();
+            c.Fill(Paint.RoundRect(44, 42, 40, 5, 2), Paint.Hex("F6C445"));                 // hazard band
+            c.Fill(Paint.Ellipse(178, 28.5f, 3, 9), Paint.Hex("15181C"));                   // nozzle mouth
+            c.Fill(Paint.Ellipse(186, 28.5f, 5, 4), Paint.Hex("5AB8FF"));                   // pilot flame
+            c.Fill(Paint.Ellipse(186, 28.5f, 2.5f, 2), Paint.Hex("DFF3FF"));
+            c.Shine(40, 21, 40, 4, 90);
+            c.Save(P("weapon_flamethrower"));
+        }
+    }
+
     // ---------- Companion: monk sitting cross-legged, tapping a wooden fish drum and chanting (faces right) ----------
     // 0 = mallet up, chanting (mouth open), 1 = mallet up, mouth closed, 2 = mallet striking the drum.
     static void Monk(int f)
@@ -4780,14 +5162,14 @@ static class ArtGen
         }
     }
 
-    // Blue upside-down triangle shown over the hero's head.
+    // White upside-down triangle shown over the hero's head: the game colors it (PlayerTuning > Marker Tint, blue by
+    // default), so it can be any color.
     static void HeroMarker()
     {
         using (var c = new Canvas(64, 64, 3.5f))
         {
-            c.Add(Paint.Poly(8, 12, 56, 12, 32, 54), Paint.Hex("2E8BFF"));
+            c.Add(Paint.Poly(8, 12, 56, 12, 32, 54), Paint.Hex("FFFFFF"));
             c.Flush();
-            c.Shine(24, 20, 8, 3.5f, 150);
             c.Save(P("ui_hero_marker"));
         }
     }

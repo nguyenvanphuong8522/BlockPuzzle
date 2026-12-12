@@ -41,6 +41,8 @@ namespace Survivor
         readonly AudioService audio;
         readonly FloatingTextSystem floatingText;
         readonly EnemySettings shared;        // swarm shape and speed (Đàn quái bay ngang)
+        readonly SpawnTelegraphSystem telegraph; // on-screen events: red X first, then the enemy
+        readonly MapArea map;
         readonly List<State> states = new List<State>();
         readonly List<Stream> streams = new List<Stream>();
 
@@ -51,7 +53,7 @@ namespace Survivor
 
         public TimelineSystem(SpawnTimeline timeline, EnemySystem enemies, EnemySpawner spawner, Player player,
             GameStats stats, GameConfig config, AudioService audio, FloatingTextSystem floatingText,
-            EnemySettings shared)
+            EnemySettings shared, SpawnTelegraphSystem telegraph, MapArea map)
         {
             this.timeline = timeline;
             this.enemies = enemies;
@@ -62,6 +64,8 @@ namespace Survivor
             this.audio = audio;
             this.floatingText = floatingText;
             this.shared = shared;
+            this.telegraph = telegraph;
+            this.map = map;
             foreach (var e in timeline.Events) states.Add(new State { NextTime = e.Time });
         }
 
@@ -167,6 +171,17 @@ namespace Survivor
             };
             var ring = enemies.SpawnRingRadius();
             var dist = e.Distance > 0f ? e.Distance : ring;
+            var onScreen = e.SpawnsOnScreen;
+            var minDist = shared.OnScreenMinDistance;
+            if (onScreen)
+            {
+                // Inside the view: the ring / wall / group starts just past the hero's no-spawn circle (or at Distance if
+                // set). Each spot is fitted onto the screen when it spawns (SpawnTelegraphSystem.FitOnScreen).
+                var half = map.HalfView - Vector2.one * shared.OnScreenEdgeMargin;
+                var fit = Mathf.Max(minDist, Mathf.Min(half.x, half.y));
+                dist = e.Distance > 0f ? Mathf.Max(minDist, e.Distance)
+                    : e.Pattern == TimelinePattern.Encircle ? fit : minDist + 1f;
+            }
             var side = s.Side;
             var along = new Vector2(-side.y, side.x);
 
@@ -218,6 +233,11 @@ namespace Survivor
                 default: // Scatter
                     for (var k = 0; k < e.Count; k++)
                     {
+                        if (onScreen && e.Distance <= 0f)
+                        {
+                            stream.Offsets.Add(telegraph.RandomPoint() - player.Position); // anywhere on the screen
+                            continue;
+                        }
                         var a = Random.Range(0f, Mathf.PI * 2f);
                         stream.Offsets.Add(new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * dist);
                     }
@@ -254,7 +274,8 @@ namespace Survivor
             var pos = player.Position + s.Offsets[s.Next++];
             var marches = e.Pattern == TimelinePattern.Swarm ||
                           e.March && (e.Pattern == TimelinePattern.Wall || e.Pattern == TimelinePattern.Cluster);
-            if (e.Elite && !marches) enemies.SpawnElite(s.Type, pos, s.Hp);
+            if (e.SpawnsOnScreen) telegraph.Add(s.Type, telegraph.FitOnScreen(pos), s.Hp, e.Elite);
+            else if (e.Elite && !marches) enemies.SpawnElite(s.Type, pos, s.Hp);
             else if (marches) enemies.SpawnFlyer(s.Type, pos, s.Hp, s.Velocity * Random.Range(0.97f, 1.03f), s.Life);
             else enemies.Spawn(s.Type, pos, s.Hp);
         }

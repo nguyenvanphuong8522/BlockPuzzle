@@ -599,8 +599,9 @@ namespace Survivor
             // Survived the hit: a quick squash (EnemySettings "Co rúm khi trúng đòn"), and a push back.
             if (squashHit) squash[i] = tuning.HitSquashTime;
             // Survived the hit: pushed back (bosses ignore it). Capped so fast weapons can't launch it across the map.
-            knockForce *= config.Enemies[type[i]].Settings.KnockbackScale; // per type (its Settings)
-            if (elite[i] != 0) knockForce *= tuning.EliteKnockbackScale; // elites barely budge
+            var def = config.Enemies[type[i]];
+            knockForce *= def.Settings.KnockbackScale; // per type (its Settings)
+            if (elite[i] != 0) knockForce *= def.Stats != null ? def.Stats.EliteKnockbackMultiplier : 0.25f; // elites barely budge (per type)
             if (!boss && knockForce > 0f)
             {
                 var kb = (Vector2)knockback[i] + knockDirection * (knockForce * tuning.KnockbackStrength);
@@ -818,6 +819,16 @@ namespace Survivor
                 if (Hp[i] <= 0f || results.Contains(i)) continue;
                 if ((Position[i] - center).sqrMagnitude <= maxSq) results.Add(i);
             }
+        }
+
+        // Living normal enemies (boss not counted) within `radius` of `center`.
+        public int CountNear(Vector2 center, float radius)
+        {
+            var maxSq = radius * radius;
+            var n = 0;
+            for (var i = 0; i < Count; i++)
+                if (i != BossIndex && Hp[i] > 0f && (Position[i] - center).sqrMagnitude <= maxSq) n++;
+            return n;
         }
 
         public float SpawnRingRadius()
