@@ -411,6 +411,8 @@ namespace Survivor
                 SeparationMaxSpeed = tuning.SeparationMaxSpeed,
                 CrowdSlide = tuning.CrowdSlide,
                 StopAtHero = tuning.StopAtHero,
+                HeroPushWeight = tuning.HeroPushWeight,
+                IsBoss = isBoss,
                 MaxNeighborScan = Mathf.Max(1, tuning.SeparationMaxNeighbors),
                 MaxRadiusAlive = MaxRadiusAlive(),
                 CellOrder = cellOrder,
@@ -511,6 +513,11 @@ namespace Survivor
             public float SeparationScale, SeparationStrength, SeparationMaxSpeed; // EnemySettings "Giãn cách quái"
             public float CrowdSlide, PlayerRadius;
             public bool StopAtHero;
+            public float HeroPushWeight;        // EnemySettings Hero Push Weight (0 = the hero walks through enemies)
+            // Enemies touching the hero stop (and are pushed back to) this share of radius + hero radius: still inside
+            // touch range (radius + hero radius), so touch damage works.
+            const float HeroTouchShare = 0.85f;
+            [ReadOnly] public NativeArray<byte> IsBoss;
             public int MaxNeighborScan, MaxOverlaps; // EnemySettings Separation Max Neighbors / Max Overlaps
             public float MaxRadiusAlive;             // biggest enemy radius out now: how far the neighbour search reaches
             [ReadOnly] public NativeArray<int2> CellOrder; // cell offsets nearest first (see BuildCellOrder)
@@ -587,7 +594,7 @@ namespace Survivor
                 {
                     // Touching the hero: stop walking into him (still overlapping a little, so touch damage works).
                     // Without this the front row keeps pushing in and the crowd behind shakes.
-                    var stop = (Radius[i] + PlayerRadius) * 0.85f;
+                    var stop = (Radius[i] + PlayerRadius) * HeroTouchShare;
                     velocity *= math.saturate((dist - stop) / 0.15f);
                 }
                 velocity *= math.saturate(1f - math.length(kb) * InverseStunSpeed); // knocked back: no chasing
@@ -603,8 +610,27 @@ namespace Survivor
                 // them on one frame and not the next, so without this they shake back and forth instead of moving aside.
                 var pushVelocity = math.lerp(PushIn[i], push / step, PushSmoothing);
                 PushOut[i] = pushVelocity;
-                PosOut[i] = Map.Confine(p, p + (velocity + kb + pushVelocity) * step, Radius[i]); // stopped by the map walls
+                var moved = p + (velocity + kb + pushVelocity) * step + HeroPush(i, p);
+                PosOut[i] = Map.Confine(p, moved, Radius[i]); // stopped by the map walls
                 KnockOut[i] = kb;
+            }
+
+            // The hero walking into an enemy shoves it out of his way (not the boss), back to where enemies stop on their
+            // own (HeroTouchShare: still touching, so touch damage works). How much of the way it moves in one frame:
+            // hero weight (hero radius x Hero Push Weight) against its weight (radius x Collision Weight), so a heavy
+            // elite barely moves and the hero ends up inside it, like walking through.
+            float2 HeroPush(int i, float2 p)
+            {
+                if (HeroPushWeight <= 0f || IsBoss[i] != 0) return float2.zero;
+                var away = p - Player;
+                var keep = (Radius[i] + PlayerRadius) * HeroTouchShare;
+                var sq = math.lengthsq(away);
+                if (sq >= keep * keep) return float2.zero;
+                var len = math.sqrt(sq);
+                var dir = len > 0.0001f ? away / len : new float2((i & 1) == 0 ? 1f : -1f, 0f);
+                var heroWeight = PlayerRadius * HeroPushWeight;
+                var share = heroWeight / (heroWeight + Radius[i] * Weight[i]);
+                return dir * ((keep - len) * share);
             }
 
             // Push away from overlapping neighbours in the cells around the enemy: 3x3 normally; 5x5 or 7x7 while big

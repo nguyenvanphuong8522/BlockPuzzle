@@ -103,6 +103,10 @@ namespace Survivor
         [Range(0f, 1f)] public float CrowdSlide = 1f;
         [Tooltip("Enemies touching the hero stop walking into him (they still hurt him). Off = they keep pushing in.")]
         public bool StopAtHero = true;
+        [Tooltip("The hero walking into enemies shoves them out of his way (never the boss). His weight is his radius x " +
+                 "this, against each enemy's radius x Collision Weight: heavier than it = it moves aside at once, " +
+                 "lighter = it barely moves and he walks into it. 0 = off: he walks through enemies (the old behaviour).")]
+        [Range(0f, 20f)] public float HeroPushWeight = 3f;
         [Tooltip("Most neighbours one enemy looks at each frame to keep apart from (24 = the old value). Too low and a " +
                  "dense crowd sees only part of its neighbours, so it packs into a lump. Costs more only where it is dense.")]
         [Range(8, 96)] public int SeparationMaxNeighbors = 48;
