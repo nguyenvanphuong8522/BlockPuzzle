@@ -65,6 +65,13 @@ namespace Survivor
         [Tooltip("How much it gets pushed back by hits, compared to other enemies (0 = not at all, 1 = normal).")]
         [Min(0f)] public float KnockbackScale = 1f;
 
+        [Header("Va chạm với quái khác")]
+        [Tooltip("Weight when it bumps into other enemies (1 = normal; size counts too). Heavier than a neighbour = it " +
+                 "shoves that one aside and walks on instead of going around or waiting behind it; lighter = it gets " +
+                 "pushed away. E.g. 4 on a fast fish makes it plough through a crowd of crabs. Elites: times Elite " +
+                 "Collision Weight Multiplier (_Stats).")]
+        [Range(0.1f, 10f)] public float CollisionWeight = 1f;
+
         [Header("Số sát thương")]
         [Tooltip("Size of the damage numbers on this type, times Enemy Number Scale (PlayerTuning).")]
         [Min(0.1f)] public float NumberScale = 1f;

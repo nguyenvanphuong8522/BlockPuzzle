@@ -21,8 +21,6 @@ namespace Survivor
     public sealed class EnemySystem : IDisposable
     {
         public const float MaxRadius = 1.3f;
-        const int MaxNeighborScan = 24;
-        const int MaxOverlaps = 6;
         const int InitialCapacity = 1024;
 
         public int Count { get; private set; }
@@ -38,6 +36,8 @@ namespace Survivor
         NativeArray<Vector2> knockback;
         NativeArray<Vector2> knockbackNext;
         NativeArray<float> moveSpeed; // base speed x current multiplier (bosses charge)
+        NativeArray<float> weight;    // collision weight (<Id>_Settings Collision Weight), refilled every frame
+        float[] typeWeight, eliteWeight;
         NativeArray<float> flash;     // hit flash timer
         NativeArray<float> squash;    // hit squash timer (only when the hit did not kill)
         NativeArray<float> damage;
@@ -125,6 +125,7 @@ namespace Survivor
             knockback = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             knockbackNext = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             moveSpeed = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
+            weight = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
             flash = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
             squash = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
             damage = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
@@ -247,6 +248,25 @@ namespace Survivor
             for (var i = 0; i < Count; i++) Radius[i] = BaseRadius(i);
         }
 
+        // Collision weight of each enemy, from its type's <Id>_Settings, times Elite Collision Weight Multiplier
+        // (<Id>_Stats) for an elite. Bosses: 1, their size already makes them heavy.
+        void RefreshWeights()
+        {
+            var types = config.Enemies.Length;
+            if (typeWeight == null || typeWeight.Length != types)
+            {
+                typeWeight = new float[types];
+                eliteWeight = new float[types];
+            }
+            for (var t = 0; t < types; t++)
+            {
+                var def = config.Enemies[t];
+                typeWeight[t] = def.IsBoss || def.Settings == null ? 1f : Mathf.Max(0.1f, def.Settings.CollisionWeight);
+                eliteWeight[t] = typeWeight[t] * (def.IsBoss || def.Stats == null ? 1f : Mathf.Max(0.1f, def.Stats.EliteCollisionWeightMultiplier));
+            }
+            for (var i = 0; i < Count; i++) weight[i] = elite[i] != 0 ? eliteWeight[type[i]] : typeWeight[type[i]];
+        }
+
         // Each type's drawn sprite height (Sprite Height in <Id>_Stats / BossStats, 0 = from the radius) for the drawer.
         void RefreshLooks()
         {
@@ -305,6 +325,7 @@ namespace Survivor
             deaths.Tick(dt);
             if (Application.isEditor) RefreshRadii(); // edited Radius (<Id>_Stats) applies to enemies already out
             RefreshLooks(); // drawn sprite heights (live-tunable)
+            RefreshWeights(); // collision weights (live-tunable)
             frame++;
             var ringRadius = SpawnRingRadius();
             var visibleRadius = ringRadius - 1.5f; // half diagonal of the screen
@@ -320,6 +341,7 @@ namespace Survivor
                 Hp = Hp,
                 Radius = Radius,
                 MoveSpeed = moveSpeed,
+                Weight = weight,
                 Fly = fly.Reinterpret<float2>(),
                 Keep = keep,
                 KeepSlack = Mathf.Max(0.05f, tuning.RangedDistanceSlack),
@@ -344,6 +366,8 @@ namespace Survivor
                 SeparationMaxSpeed = tuning.SeparationMaxSpeed,
                 CrowdSlide = tuning.CrowdSlide,
                 StopAtHero = tuning.StopAtHero,
+                MaxNeighborScan = Mathf.Max(1, tuning.SeparationMaxNeighbors),
+                MaxOverlaps = Mathf.Max(1, tuning.SeparationMaxOverlaps),
                 PlayerRadius = player.Radius,
                 Parity = frame & 1,
                 Map = map.Bounds,
@@ -422,6 +446,7 @@ namespace Survivor
             [ReadOnly] public NativeArray<float> Hp;
             [ReadOnly] public NativeArray<float> Radius;
             [ReadOnly] public NativeArray<float> MoveSpeed;
+            [ReadOnly] public NativeArray<float> Weight;
             [ReadOnly] public NativeArray<float2> Fly;
             [ReadOnly] public NativeArray<float> Keep;
             public float KeepSlack, StrafeSpeed, RetreatSpeed;
@@ -435,6 +460,7 @@ namespace Survivor
             public float SeparationScale, SeparationStrength, SeparationMaxSpeed; // EnemySettings "Giãn cách quái"
             public float CrowdSlide, PlayerRadius;
             public bool StopAtHero;
+            public int MaxNeighborScan, MaxOverlaps; // EnemySettings Separation Max Neighbors / Max Overlaps
             public float InverseStunSpeed; // while being pushed fast, the enemy stops walking toward the hero
             public int Parity;
             public MapBounds Map;           // walls (MapArea); an endless axis never stops anyone
@@ -521,9 +547,12 @@ namespace Survivor
             }
 
             // Push away from overlapping neighbours in the 3x3 cells around the enemy.
-            // Capped, so a dense crowd costs the same per enemy as a sparse one.
+            // Capped (Separation Max Neighbors / Max Overlaps), so a dense crowd stays cheap. The enemy's own cell is
+            // read first, then the sides in opposite pairs: when the cap cuts the scan short in a packed crowd, what was
+            // seen is the closest neighbours from every side, not one corner (that one-sided push packed crowds into lumps).
             // Also "slides": walking into a neighbour that is (almost) touching, the part of the walk that goes into it
-            // is removed (Crowd Slide), so it goes around or waits behind instead of shoving every frame.
+            // is removed (Crowd Slide), so it goes around or waits behind instead of shoving every frame, unless it is
+            // heavier than that neighbour (Collision Weight): then it shoves it aside.
             float2 Separation(int i, float2 p, ref float2 velocity)
             {
                 var push = float2.zero;
@@ -531,10 +560,23 @@ namespace Survivor
                 var cx = SpatialGrid.Cell(p.x, InverseCellSize);
                 var cy = SpatialGrid.Cell(p.y, InverseCellSize);
                 int scanned = 0, overlaps = 0;
-                for (var gx = cx - 1; gx <= cx + 1; gx++)
-                for (var gy = cy - 1; gy <= cy + 1; gy++)
+                for (var c = 0; c < 9; c++)
                 {
-                    var b = SpatialGrid.Hash(gx, gy);
+                    // 0: own cell; 1-4: left / right / below / above; 5-8: the corners, opposite ones in turn.
+                    int ox, oy;
+                    switch (c)
+                    {
+                        case 0: ox = 0; oy = 0; break;
+                        case 1: ox = -1; oy = 0; break;
+                        case 2: ox = 1; oy = 0; break;
+                        case 3: ox = 0; oy = -1; break;
+                        case 4: ox = 0; oy = 1; break;
+                        case 5: ox = -1; oy = -1; break;
+                        case 6: ox = 1; oy = 1; break;
+                        case 7: ox = 1; oy = -1; break;
+                        default: ox = -1; oy = 1; break;
+                    }
+                    var b = SpatialGrid.Hash(cx + ox, cy + oy);
                     var end = BucketStart[b + 1];
                     for (var k = BucketStart[b]; k < end; k++)
                     {
@@ -555,12 +597,18 @@ namespace Survivor
                         }
                         var len = math.sqrt(sq);
                         var toNeighbour = -d / len;
+                        // Weight = size x Collision Weight (<Id>_Settings).
+                        var wi = r * Weight[i];
+                        var wj = rj * Weight[j];
                         var into = math.dot(velocity, toNeighbour);
-                        if (into > 0f) velocity -= toNeighbour * (into * CrowdSlide);
+                        // Going around / waiting only for a neighbour at least as heavy: a heavier enemy keeps walking
+                        // into a lighter one (twice as heavy: half of it), and the push below moves that one aside.
+                        if (into > 0f) velocity -= toNeighbour * (into * CrowdSlide * math.saturate(wj / wi));
                         if (len >= minDist) continue;
                         overlaps++;
-                        // Bigger neighbours push harder: small enemies can't shove a boss around.
-                        push += d * ((minDist - len) / len * (2f * rj / minDist));
+                        // Each side moves by its share of the overlap: the heavier neighbour pushes harder, so small
+                        // enemies can't shove a boss around. (Equal weights: the same as before weights existed.)
+                        push += d * ((minDist - len) / len * (2f * wj / ((wi + wj) * SeparationScale)));
                     }
                 }
                 return push;
@@ -586,7 +634,7 @@ namespace Survivor
                 var b = bosses.FindType(type[i])?.Settings;
                 if (b != null && flash[i] <= 0f && b.HitFlashTime > 0f) flash[i] = b.HitFlashTime + b.HitFlashGap;
             }
-            damageNumbers.Spawn(Position[i], amount, boss, type[i], crit);
+            damageNumbers.Spawn(Position[i], amount, boss, type[i], crit, Id[i], elite[i] != 0); // id + elite: hits may merge
             // Blood flies the way the hit pushes it (or away from the hero when the hit has no direction).
             blood.Enemy(Position[i], Radius[i], type[i], knockDirection.sqrMagnitude > 0.0001f ? knockDirection : Position[i] - player.Position);
             audio.Play(Sfx.Hit, 0.35f, 0.15f, 0.06f);
@@ -875,6 +923,7 @@ namespace Survivor
             GrowNative(ref knockback, size);
             GrowNative(ref knockbackNext, size);
             GrowNative(ref moveSpeed, size);
+            GrowNative(ref weight, size);
             GrowNative(ref flash, size);
             GrowNative(ref squash, size);
             GrowNative(ref damage, size);
@@ -912,6 +961,7 @@ namespace Survivor
             knockback.Dispose();
             knockbackNext.Dispose();
             moveSpeed.Dispose();
+            weight.Dispose();
             flash.Dispose();
             squash.Dispose();
             damage.Dispose();

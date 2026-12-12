@@ -103,6 +103,25 @@ namespace Survivor
         [Range(0f, 1f)] public float CrowdSlide = 1f;
         [Tooltip("Enemies touching the hero stop walking into him (they still hurt him). Off = they keep pushing in.")]
         public bool StopAtHero = true;
+        [Tooltip("Most neighbours one enemy looks at each frame to keep apart from (24 = the old value). Too low and a " +
+                 "dense crowd sees only part of its neighbours, so it packs into a lump. Costs more only where it is dense.")]
+        [Range(8, 96)] public int SeparationMaxNeighbors = 48;
+        [Tooltip("It stops after pushing away from this many overlapping neighbours (6 = the old value). Higher = packed " +
+                 "enemies spread out more firmly.")]
+        [Range(2, 24)] public int SeparationMaxOverlaps = 10;
+
+        [Header("Số sát thương: gộp")]
+        [Tooltip("Which enemies add their hits into one number instead of one number per hit (a boss hit by everything " +
+                 "at once otherwise sprays dozens of numbers). The hero's own damage numbers are never merged.")]
+        public DamageNumberMerge MergeNumbers = DamageNumberMerge.BossAndElite;
+        [Tooltip("For this long after a number appears (seconds), further hits on the same enemy add into it (it pops a " +
+                 "little each time); then it flies off and the next hit starts a new one. Longer = fewer, bigger numbers.")]
+        [Range(0.05f, 1.5f)] public float MergeWindow = 0.3f;
+        [Tooltip("On = critical hits add into the same number too (it turns into a crit number). Off = each crit keeps " +
+                 "its own big yellow number.")]
+        public bool MergeCrits;
+        [Tooltip("How much a merged number grows for an instant when a hit adds into it (1 = no pop).")]
+        [Range(1f, 2f)] public float MergePop = 1.25f;
 
         [Header("Co rúm khi trúng đòn")]
         [Tooltip("How long an enemy (or boss) squashes when hit and survives (seconds). The killing hit never squashes.")]

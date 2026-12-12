@@ -33,6 +33,9 @@ namespace Survivor
         [Tooltip("How much it gets pushed back by hits, times the normal one (0 = not at all, 1 = like a normal " +
                  "enemy of this type). Stacks with Knockback Scale in _Settings.")]
         [Range(0f, 2f)] public float EliteKnockbackMultiplier = 0.25f;
+        [Tooltip("Collision Weight (_Settings) times this when it is an elite: how hard it shoves other enemies aside. " +
+                 "Its bigger size (Elite Size Multiplier) already makes it heavier; 1 = only that.")]
+        [Range(0.1f, 10f)] public float EliteCollisionWeightMultiplier = 1f;
 
         [Header("Bắn xa (chỉ dùng nếu loại này bắn xa)")]
         [Tooltip("Damage of one shot.")]
