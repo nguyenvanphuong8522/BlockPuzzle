@@ -83,6 +83,9 @@ namespace Survivor
         readonly EnemySettings tuning; // ranged / elite look / squash / knockback rules
         readonly MapArea map;          // the chapter's walls: spawn points inside, nobody walks out
         readonly SpatialGrid grid = new SpatialGrid(1f);
+        // Separation reads at most (2 x MaxCellRange + 1)^2 cells around an enemy (7x7 = keep up to 3 cells apart).
+        const int MaxCellRange = 3;
+        readonly NativeArray<int2> cellOrder = BuildCellOrder(MaxCellRange);
         readonly List<int> candidates = new List<int>(128);
         readonly List<int> dead = new List<int>(128);
         // Direction of the killing blow per dead index (for types that roll away on death). Valid until RemoveDead.
@@ -248,6 +251,39 @@ namespace Survivor
             for (var i = 0; i < Count; i++) Radius[i] = BaseRadius(i);
         }
 
+        // Cell offsets for the neighbour search, square ring by square ring (the first (2k+1)^2 are exactly the square of
+        // range k), nearest first inside a ring, each cell followed by its opposite so a cut-short scan stays even.
+        static NativeArray<int2> BuildCellOrder(int maxRange)
+        {
+            var list = new List<int2> { int2.zero };
+            for (var ring = 1; ring <= maxRange; ring++)
+            {
+                var half = new List<int2>();
+                for (var x = -ring; x <= ring; x++)
+                for (var y = -ring; y <= ring; y++)
+                    if (math.max(math.abs(x), math.abs(y)) == ring && (x > 0 || (x == 0 && y > 0)))
+                        half.Add(new int2(x, y));
+                half.Sort((a, b) => math.lengthsq(a).CompareTo(math.lengthsq(b)));
+                foreach (var o in half)
+                {
+                    list.Add(o);
+                    list.Add(-o);
+                }
+            }
+            var array = new NativeArray<int2>(list.Count, Allocator.Persistent);
+            for (var i = 0; i < list.Count; i++) array[i] = list[i];
+            return array;
+        }
+
+        // Biggest radius among the enemies out now, the boss left out (the neighbour search reaches far enough for it;
+        // with the boss in, every enemy would read 7x7 cells during a boss fight. The boss still reads far itself).
+        float MaxRadiusAlive()
+        {
+            var max = 0f;
+            for (var i = 0; i < Count; i++) if (i != BossIndex && Radius[i] > max) max = Radius[i];
+            return max;
+        }
+
         // Collision weight of each enemy, from its type's <Id>_Settings, times Elite Collision Weight Multiplier
         // (<Id>_Stats) for an elite. Bosses: 1, their size already makes them heavy.
         void RefreshWeights()
@@ -367,6 +403,8 @@ namespace Survivor
                 CrowdSlide = tuning.CrowdSlide,
                 StopAtHero = tuning.StopAtHero,
                 MaxNeighborScan = Mathf.Max(1, tuning.SeparationMaxNeighbors),
+                MaxRadiusAlive = MaxRadiusAlive(),
+                CellOrder = cellOrder,
                 MaxOverlaps = Mathf.Max(1, tuning.SeparationMaxOverlaps),
                 PlayerRadius = player.Radius,
                 Parity = frame & 1,
@@ -461,6 +499,8 @@ namespace Survivor
             public float CrowdSlide, PlayerRadius;
             public bool StopAtHero;
             public int MaxNeighborScan, MaxOverlaps; // EnemySettings Separation Max Neighbors / Max Overlaps
+            public float MaxRadiusAlive;             // biggest enemy radius out now: how far the neighbour search reaches
+            [ReadOnly] public NativeArray<int2> CellOrder; // cell offsets nearest first (see BuildCellOrder)
             public float InverseStunSpeed; // while being pushed fast, the enemy stops walking toward the hero
             public int Parity;
             public MapBounds Map;           // walls (MapArea); an endless axis never stops anyone
@@ -546,10 +586,14 @@ namespace Survivor
                 KnockOut[i] = kb;
             }
 
-            // Push away from overlapping neighbours in the 3x3 cells around the enemy.
-            // Capped (Separation Max Neighbors / Max Overlaps), so a dense crowd stays cheap. The enemy's own cell is
-            // read first, then the sides in opposite pairs: when the cap cuts the scan short in a packed crowd, what was
-            // seen is the closest neighbours from every side, not one corner (that one-sided push packed crowds into lumps).
+            // Push away from overlapping neighbours in the cells around the enemy: 3x3 normally; 5x5 or 7x7 while big
+            // enemies are out (the distance to keep, from this one's radius + the biggest radius alive, is more than a
+            // cell). With only 3x3, two big enemies (Ốc Mượn Hồn, radius 0.83, keep ~1.7 apart) often saw each other
+            // one way only: one got pushed, the other not, and next frame the other way round, so they shook ~7 px.
+            // Capped (Separation Max Neighbors, scaled by the cells read / Max Overlaps), so a dense crowd stays cheap.
+            // Cells are read nearest first (own cell, then ring by ring, opposite ones in turn): when the cap cuts the
+            // scan short in a packed crowd, what was seen is the closest neighbours from every side, not one corner
+            // (that one-sided push packed crowds into lumps).
             // Also "slides": walking into a neighbour that is (almost) touching, the part of the walk that goes into it
             // is removed (Crowd Slide), so it goes around or waits behind instead of shoving every frame, unless it is
             // heavier than that neighbour (Collision Weight): then it shoves it aside.
@@ -559,28 +603,19 @@ namespace Survivor
                 var r = Radius[i];
                 var cx = SpatialGrid.Cell(p.x, InverseCellSize);
                 var cy = SpatialGrid.Cell(p.y, InverseCellSize);
+                var reach = (r + MaxRadiusAlive) * SeparationScale * 1.1f; // farthest neighbour that can matter (slide distance)
+                var range = math.clamp((int)math.ceil(reach * InverseCellSize - 0.001f), 1, MaxCellRange);
+                var cells = (2 * range + 1) * (2 * range + 1);
+                var maxScan = MaxNeighborScan * cells / 9;
                 int scanned = 0, overlaps = 0;
-                for (var c = 0; c < 9; c++)
+                for (var c = 0; c < cells; c++)
                 {
-                    // 0: own cell; 1-4: left / right / below / above; 5-8: the corners, opposite ones in turn.
-                    int ox, oy;
-                    switch (c)
-                    {
-                        case 0: ox = 0; oy = 0; break;
-                        case 1: ox = -1; oy = 0; break;
-                        case 2: ox = 1; oy = 0; break;
-                        case 3: ox = 0; oy = -1; break;
-                        case 4: ox = 0; oy = 1; break;
-                        case 5: ox = -1; oy = -1; break;
-                        case 6: ox = 1; oy = 1; break;
-                        case 7: ox = 1; oy = -1; break;
-                        default: ox = -1; oy = 1; break;
-                    }
-                    var b = SpatialGrid.Hash(cx + ox, cy + oy);
+                    var o = CellOrder[c];
+                    var b = SpatialGrid.Hash(cx + o.x, cy + o.y);
                     var end = BucketStart[b + 1];
                     for (var k = BucketStart[b]; k < end; k++)
                     {
-                        if (++scanned > MaxNeighborScan || overlaps >= MaxOverlaps) return push;
+                        if (++scanned > maxScan || overlaps >= MaxOverlaps) return push;
                         var j = Items[k];
                         if (j == i) continue;
                         var d = p - Pos[j];
@@ -954,6 +989,7 @@ namespace Survivor
         public void Dispose()
         {
             grid.Dispose();
+            cellOrder.Dispose();
             Position.Dispose();
             Hp.Dispose();
             Radius.Dispose();
