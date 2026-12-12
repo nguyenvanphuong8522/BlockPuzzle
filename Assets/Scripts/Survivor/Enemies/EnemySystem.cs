@@ -35,6 +35,9 @@ namespace Survivor
         NativeArray<Vector2> positionNext;
         NativeArray<Vector2> knockback;
         NativeArray<Vector2> knockbackNext;
+        // Separation push of the last frame (smoothed, Separation Smoothing), double-buffered like knockback.
+        NativeArray<Vector2> sepPush;
+        NativeArray<Vector2> sepPushNext;
         NativeArray<float> moveSpeed; // base speed x current multiplier (bosses charge)
         NativeArray<float> weight;    // collision weight (<Id>_Settings Collision Weight), refilled every frame
         float[] typeWeight, eliteWeight;
@@ -127,6 +130,8 @@ namespace Survivor
             positionNext = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             knockback = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             knockbackNext = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
+            sepPush = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
+            sepPushNext = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             moveSpeed = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
             weight = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
             flash = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
@@ -160,6 +165,7 @@ namespace Survivor
             Radius[i] = def.Radius;
             Id[i] = nextId++;
             knockback[i] = Vector2.zero;
+            sepPush[i] = Vector2.zero;
             speed[i] = def.IsBoss ? def.Speed : def.Speed * UnityEngine.Random.Range(0.9f, 1.1f);
             moveSpeed[i] = speed[i];
             damage[i] = def.Damage;
@@ -374,6 +380,7 @@ namespace Survivor
             {
                 Pos = positions,
                 KnockIn = knockback.Reinterpret<float2>(),
+                PushIn = sepPush.Reinterpret<float2>(),
                 Hp = Hp,
                 Radius = Radius,
                 MoveSpeed = moveSpeed,
@@ -387,6 +394,8 @@ namespace Survivor
                 Items = grid.Items,
                 PosOut = positionNext.Reinterpret<float2>(),
                 KnockOut = knockbackNext.Reinterpret<float2>(),
+                PushOut = sepPushNext.Reinterpret<float2>(),
+                PushSmoothing = tuning.SeparationSmoothing > 0f ? 1f - Mathf.Exp(-dt / tuning.SeparationSmoothing) : 1f,
                 Player = player.Position,
                 Dt = dt,
                 DecayNear = Mathf.Exp(-tuning.KnockbackDecay * dt),
@@ -424,6 +433,7 @@ namespace Survivor
 
             (Position, positionNext) = (positionNext, Position);
             (knockback, knockbackNext) = (knockbackNext, knockback);
+            (sepPush, sepPushNext) = (sepPushNext, sepPush);
 
             BossIndex = bossFound[0];
             // Boss walking speed for the next frame; BossSkillSystem stops it while casting / moves it itself while dashing.
@@ -492,6 +502,9 @@ namespace Survivor
             [ReadOnly] public NativeArray<int> Items;
             [WriteOnly] public NativeArray<float2> PosOut;
             [WriteOnly] public NativeArray<float2> KnockOut;
+            [ReadOnly] public NativeArray<float2> PushIn;  // last frame's separation push (per frame of Dt)
+            [WriteOnly] public NativeArray<float2> PushOut;
+            public float PushSmoothing; // share of the new push taken each frame (1 = no smoothing)
 
             public float2 Player;
             public float Dt, DecayNear, DecayFar, RingRadius, DespawnSq, FarSq, InverseCellSize;
@@ -515,6 +528,7 @@ namespace Survivor
                 {
                     PosOut[i] = p;
                     KnockOut[i] = kb;
+                    PushOut[i] = float2.zero;
                     return;
                 }
 
@@ -526,6 +540,7 @@ namespace Survivor
                     var next = p + (fv + kb) * Dt;
                     PosOut[i] = ConfineFlyers ? Map.Confine(p, next, Radius[i]) : next;
                     KnockOut[i] = kb;
+                    PushOut[i] = float2.zero;
                     return;
                 }
 
@@ -538,6 +553,7 @@ namespace Survivor
                     PosOut[i] = Map.SpawnPoint(Player + toPlayer * (RingRadius * math.rsqrt(distSq)), ViewMin, ViewMax,
                         Radius[i] + 0.5f);
                     KnockOut[i] = float2.zero;
+                    PushOut[i] = float2.zero;
                     return;
                 }
 
@@ -547,6 +563,7 @@ namespace Survivor
                 {
                     PosOut[i] = p;
                     KnockOut[i] = kb;
+                    PushOut[i] = PushIn[i];
                     return;
                 }
                 var step = far ? Dt * 2f : Dt;
@@ -582,7 +599,11 @@ namespace Survivor
                 var pushLen = math.length(push);
                 var maxPush = SeparationMaxSpeed * step;
                 if (SeparationMaxSpeed > 0f && pushLen > maxPush) push *= maxPush / pushLen;
-                PosOut[i] = Map.Confine(p, p + (velocity + kb) * step + push, Radius[i]); // stopped by the map walls
+                // Smoothed over a few frames (Separation Smoothing): a heavy enemy ploughing through lighter ones pushes
+                // them on one frame and not the next, so without this they shake back and forth instead of moving aside.
+                var pushVelocity = math.lerp(PushIn[i], push / step, PushSmoothing);
+                PushOut[i] = pushVelocity;
+                PosOut[i] = Map.Confine(p, p + (velocity + kb + pushVelocity) * step, Radius[i]); // stopped by the map walls
                 KnockOut[i] = kb;
             }
 
@@ -643,7 +664,7 @@ namespace Survivor
                         overlaps++;
                         // Each side moves by its share of the overlap: the heavier neighbour pushes harder, so small
                         // enemies can't shove a boss around. (Equal weights: the same as before weights existed.)
-                        push += d * ((minDist - len) / len * (2f * wj / ((wi + wj) * SeparationScale)));
+                        push += d * ((minDist - len) / len * math.min(1f, 2f * wj / (wi + wj)) / SeparationScale);
                     }
                 }
                 return push;
@@ -780,6 +801,7 @@ namespace Survivor
                 Radius[i] = radius;
                 Id[i] = nextId++;
                 knockback[i] = Vector2.zero;
+                sepPush[i] = Vector2.zero;
                 speed[i] = spd;
                 moveSpeed[i] = spd;
                 damage[i] = dmg;
@@ -830,6 +852,7 @@ namespace Survivor
             Radius[i] = Radius[last];
             Id[i] = Id[last];
             knockback[i] = knockback[last];
+            sepPush[i] = sepPush[last];
             moveSpeed[i] = moveSpeed[last];
             maxHp[i] = maxHp[last];
             speed[i] = speed[last];
@@ -957,6 +980,8 @@ namespace Survivor
             GrowNative(ref positionNext, size);
             GrowNative(ref knockback, size);
             GrowNative(ref knockbackNext, size);
+            GrowNative(ref sepPush, size);
+            GrowNative(ref sepPushNext, size);
             GrowNative(ref moveSpeed, size);
             GrowNative(ref weight, size);
             GrowNative(ref flash, size);
@@ -996,6 +1021,8 @@ namespace Survivor
             positionNext.Dispose();
             knockback.Dispose();
             knockbackNext.Dispose();
+            sepPush.Dispose();
+            sepPushNext.Dispose();
             moveSpeed.Dispose();
             weight.Dispose();
             flash.Dispose();

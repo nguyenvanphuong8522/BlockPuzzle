@@ -109,6 +109,10 @@ namespace Survivor
         [Tooltip("It stops after pushing away from this many overlapping neighbours (6 = the old value). Higher = packed " +
                  "enemies spread out more firmly.")]
         [Range(2, 24)] public int SeparationMaxOverlaps = 10;
+        [Tooltip("Seconds the push apart is smoothed over. A heavy enemy (Collision Weight) ploughing through lighter ones " +
+                 "pushes them on one frame and not the next: without smoothing they shake. Higher = smoother but softer " +
+                 "(they overlap a bit longer). 0 = off (the old behaviour).")]
+        [Range(0f, 0.2f)] public float SeparationSmoothing = 0.05f;
 
         [Header("Số sát thương: gộp")]
         [Tooltip("Which enemies add their hits into one number instead of one number per hit (a boss hit by everything " +
