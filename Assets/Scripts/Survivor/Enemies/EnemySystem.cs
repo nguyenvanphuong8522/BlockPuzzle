@@ -89,6 +89,7 @@ namespace Survivor
         // Separation reads at most (2 x MaxCellRange + 1)^2 cells around an enemy (7x7 = keep up to 3 cells apart).
         const int MaxCellRange = 3;
         readonly NativeArray<int2> cellOrder = BuildCellOrder(MaxCellRange);
+        readonly CrowdFlowField flowField = new CrowdFlowField(); // which way round the crowd (EnemySettings flow field)
         readonly List<int> candidates = new List<int>(128);
         readonly List<int> dead = new List<int>(128);
         // Direction of the killing blow per dead index (for types that roll away on death). Valid until RemoveDead.
@@ -375,6 +376,7 @@ namespace Survivor
             var positions = Position.Reinterpret<float2>();
             var viewCenter = map.CameraCenter(player.Position);
             var viewHalf = map.HalfView;
+            flowField.Update(dt, tuning, player.Position, map.Bounds, positions, Radius, Hp, fly.Reinterpret<float2>(), Count);
             var build = grid.ScheduleBuild(positions, Count, default);
             var move = new MoveJob
             {
@@ -413,6 +415,11 @@ namespace Survivor
                 StopAtHero = tuning.StopAtHero,
                 HeroPushWeight = tuning.HeroPushWeight,
                 IsBoss = isBoss,
+                Flow = flowField.Flow,
+                FlowSize = flowField.Size,
+                FlowOrigin = flowField.Origin,
+                FlowStrength = tuning.FlowStrength,
+                FlowNearHero = tuning.FlowNearHero,
                 MaxNeighborScan = Mathf.Max(1, tuning.SeparationMaxNeighbors),
                 MaxRadiusAlive = MaxRadiusAlive(),
                 CellOrder = cellOrder,
@@ -518,6 +525,10 @@ namespace Survivor
             // touch range (radius + hero radius), so touch damage works.
             const float HeroTouchShare = 0.85f;
             [ReadOnly] public NativeArray<byte> IsBoss;
+            [ReadOnly] public NativeArray<float2> Flow; // CrowdFlowField
+            public int FlowSize;
+            public int2 FlowOrigin;
+            public float FlowStrength, FlowNearHero;
             public int MaxNeighborScan, MaxOverlaps; // EnemySettings Separation Max Neighbors / Max Overlaps
             public float MaxRadiusAlive;             // biggest enemy radius out now: how far the neighbour search reaches
             [ReadOnly] public NativeArray<int2> CellOrder; // cell offsets nearest first (see BuildCellOrder)
@@ -579,6 +590,17 @@ namespace Survivor
                 var dist = math.sqrt(distSq);
                 var velocity = dist > 0.001f ? toPlayer * (MoveSpeed[i] / dist) : float2.zero;
                 var keepSigned = Keep[i];
+                // Flow field (CrowdFlowField): the fastest way round the crowd, blended in from Flow Near Hero outwards.
+                if (FlowStrength > 0f && keepSigned == 0f && IsBoss[i] == 0 && dist > FlowNearHero)
+                {
+                    var flow = CrowdFlowField.Sample(Flow, FlowSize, FlowOrigin, p);
+                    if (flow.x != 0f || flow.y != 0f)
+                    {
+                        var share = FlowStrength * math.saturate((dist - FlowNearHero) / math.max(FlowNearHero, 0.5f));
+                        var dir = math.normalizesafe(math.lerp(toPlayer / dist, flow, share), toPlayer / dist);
+                        velocity = dir * MoveSpeed[i];
+                    }
+                }
                 if (keepSigned != 0f && dist > 0.001f)
                 {
                     // Ranged: walk in when too far, back off when too close, circle the hero inside the comfort zone.
@@ -1041,6 +1063,7 @@ namespace Survivor
         {
             grid.Dispose();
             cellOrder.Dispose();
+            flowField.Dispose();
             Position.Dispose();
             Hp.Dispose();
             Radius.Dispose();

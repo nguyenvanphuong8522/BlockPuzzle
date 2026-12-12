@@ -118,6 +118,24 @@ namespace Survivor
                  "(they overlap a bit longer). 0 = off (the old behaviour).")]
         [Range(0f, 0.2f)] public float SeparationSmoothing = 0.05f;
 
+        [Header("Đi vòng đám đông (flow field)")]
+        [Tooltip("How much enemies follow the flow field (the fastest way to the hero around crowds) instead of " +
+                 "walking straight at him. 0 = off: straight at the hero (the old behaviour); 1 = only the field.")]
+        [Range(0f, 1f)] public float FlowStrength = 0.7f;
+        [Tooltip("How much slower walking through a packed cell is than through an empty one (cost = 1 + this x how " +
+                 "much of the cell enemies cover). Higher = they go further round crowds.")]
+        [Range(0f, 30f)] public float FlowCrowdCost = 15f;
+        [Tooltip("Cells (1 world unit) on each side of the field, centred on the hero. Enemies outside it walk straight. " +
+                 "Bigger = sees further, costs more (48: ~0.1 ms per update).")]
+        [Range(16, 128)] public int FlowGridSize = 48;
+        [Tooltip("Seconds between two updates of the field.")]
+        [Range(0.02f, 0.5f)] public float FlowInterval = 0.1f;
+        [Tooltip("Seconds the crowd density is smoothed over. Low = reacts fast but the crowd can swing from one side " +
+                 "to the other; high = steadier.")]
+        [Range(0f, 2f)] public float FlowSmoothing = 0.4f;
+        [Tooltip("Closer to the hero than this (world units), enemies walk straight at him (the field is too coarse there).")]
+        [Range(0f, 6f)] public float FlowNearHero = 2f;
+
         [Header("Số sát thương: gộp")]
         [Tooltip("Which enemies add their hits into one number instead of one number per hit (a boss hit by everything " +
                  "at once otherwise sprays dozens of numbers). The hero's own damage numbers are never merged.")]
