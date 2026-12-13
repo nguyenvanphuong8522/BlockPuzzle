@@ -357,7 +357,7 @@ MonoBehaviour:
     Time: 241
     Pattern: 4
     Enemy: 10
-    Count: 14
+    Count: 20
     Side: 3
     Distance: 0
     Area: 0
@@ -379,7 +379,7 @@ MonoBehaviour:
     Time: 241
     Pattern: 4
     Enemy: 10
-    Count: 14
+    Count: 20
     Side: 7
     Distance: 0
     Area: 0
@@ -401,7 +401,7 @@ MonoBehaviour:
     Time: 241
     Pattern: 4
     Enemy: 10
-    Count: 14
+    Count: 20
     Side: 10
     Distance: 0
     Area: 0
@@ -490,7 +490,7 @@ MonoBehaviour:
     Time: 441
     Pattern: 4
     Enemy: 10
-    Count: 12
+    Count: 20
     Side: 9
     Distance: 0
     Area: 0
@@ -512,7 +512,7 @@ MonoBehaviour:
     Time: 441
     Pattern: 4
     Enemy: 10
-    Count: 12
+    Count: 20
     Side: 10
     Distance: 0
     Area: 0
@@ -534,7 +534,7 @@ MonoBehaviour:
     Time: 441
     Pattern: 4
     Enemy: 10
-    Count: 12
+    Count: 20
     Side: 2
     Distance: 0
     Area: 0
@@ -600,7 +600,7 @@ MonoBehaviour:
     Time: 522
     Pattern: 4
     Enemy: 10
-    Count: 12
+    Count: 20
     Side: 7
     Distance: 0
     Area: 0
@@ -622,7 +622,7 @@ MonoBehaviour:
     Time: 522
     Pattern: 4
     Enemy: 10
-    Count: 12
+    Count: 20
     Side: 8
     Distance: 0
     Area: 0
@@ -644,7 +644,7 @@ MonoBehaviour:
     Time: 522
     Pattern: 4
     Enemy: 10
-    Count: 12
+    Count: 20
     Side: 9
     Distance: 0
     Area: 0

@@ -83,6 +83,14 @@ namespace Survivor
         [Tooltip("Seconds (about) to ease back in when the crowd thins. Usually slower than zooming out.")]
         [Min(0.05f)] public float CrowdZoomInTime = 4f;
 
+        [Header("Joystick")]
+        [Tooltip("How far the small knob can move from the center, times the radius of the joystick background " +
+                 "(1 = up to its edge, 0.5 = half way, above 1 = past the edge). Full speed is reached at this limit.")]
+        [Range(0.1f, 2f)] public float JoystickKnobLimit = 1f;
+        [Tooltip("Game speed while the gamepad right trigger (RT / R2) is held, times the normal speed " +
+                 "(stacks with the x2 button). 1 = off.")]
+        [Range(1f, 4f)] public float HoldFastSpeed = 2f;
+
         [Header("Nền")]
         [Tooltip("Multiplies the ground picture: lower = darker ground, so characters, enemies and gems stand out. White = original.")]
         public Color GroundTint = new Color(0.62f, 0.6f, 0.57f);
@@ -211,6 +219,25 @@ namespace Survivor
         [Min(0.1f)] public float DeathDuration = 1.2f;
         [Tooltip("Wait after the death animation before the Game Over popup shows (seconds).")]
         [Min(0f)] public float GameOverDelay = 0.6f;
+
+        [Header("Hồi sinh (popup khi hero chết)")]
+        [Tooltip("After the death animation, offer to revive (gems or a rewarded ad) before Game Over.")]
+        public bool ReviveEnabled = true;
+        [Tooltip("Gems paid to revive.")]
+        [Min(0)] public int ReviveGemCost = 150;
+        [Tooltip("Revives allowed per run (gems and ads together). 0 = no revive.")]
+        [Min(0)] public int MaxRevivesPerRun = 1;
+        [Tooltip("Offer the rewarded-ad button too.")]
+        public bool ReviveByAd = true;
+        [Tooltip("HP after reviving, as a fraction of max HP (1 = full).")]
+        [Range(0.05f, 1f)] public float ReviveHpFraction = 1f;
+        [Tooltip("Seconds the hero cannot be hurt after reviving.")]
+        [Min(0f)] public float ReviveInvulnerableSeconds = 2.5f;
+        [Tooltip("Enemies within this distance of the hero (world units) are pushed away when he revives (not the boss). " +
+                 "Enemy bullets are cleared too. 0 = nothing pushed.")]
+        [Min(0f)] public float RevivePushRadius = 5f;
+        [Tooltip("Speed the revive push gives them (world units / second, fades like a knockback).")]
+        [Min(0f)] public float RevivePushSpeed = 14f;
 
         [Header("Dấu hiệu hero")]
         [Tooltip("Size of the triangle over the hero's head (world units).")]

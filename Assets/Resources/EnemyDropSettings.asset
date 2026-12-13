@@ -199,14 +199,14 @@ MonoBehaviour:
   HealSize: 0.95
   MagnetSize: 0.9
   ChestSize: 0.9
-  PickupRadius: 0.45
-  MagnetMaxLevels: 3
+  PickupRadius: 1
+  MagnetMaxLevels: 4
   MagnetLimitByScreen: 0
   MagnetRangeScreens: 1.5
   HighlightDrops: 1
   HealGlowColor: {r: 1, g: 0.35, b: 0.3, a: 0.4}
   MagnetGlowColor: {r: 0.35, g: 0.65, b: 1, a: 0.4}
-  GlowSize: 1.1
+  GlowSize: 1.25
   RingInterval: 1.1
   RingMaxSize: 1.8
   RingThickness: 0.08

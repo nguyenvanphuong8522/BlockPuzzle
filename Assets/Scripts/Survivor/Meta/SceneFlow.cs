@@ -25,6 +25,9 @@ namespace Survivor
                 return;
             }
             game = Addressables.LoadSceneAsync(settings.GameScene.RuntimeKey, LoadSceneMode.Single);
+            // Loading screen with the running hero over the curtain (GameController takes it down when the run is up).
+            var handle = game;
+            LoadingScreen.ShowForRun(() => handle.IsValid() ? (handle.IsDone ? 1f : handle.PercentComplete) : 1f);
         }
 
         // Run -> Home.
@@ -33,10 +36,13 @@ namespace Survivor
             if (!game.IsValid())
             {
                 // The run scene was opened directly (Editor) rather than through Addressables.
+                LoadingScreen.ShowForHome(() => 1f);
                 SceneManager.LoadScene(settings.HomeScene, LoadSceneMode.Single);
                 return;
             }
             var load = SceneManager.LoadSceneAsync(settings.HomeScene, LoadSceneMode.Additive);
+            // Loading screen with the running hero over the curtain (HomeController takes it down when Home is up).
+            LoadingScreen.ShowForHome(() => load.isDone ? 1f : load.progress);
             load.completed += _ =>
             {
                 SceneManager.SetActiveScene(SceneManager.GetSceneByName(settings.HomeScene));

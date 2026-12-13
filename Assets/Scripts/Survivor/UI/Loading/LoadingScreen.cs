@@ -47,8 +47,19 @@ namespace Survivor
         bool firstFrame = true;
         static Sprite rounded;
 
+        // Home -> run (and Restart): the hero runs on the bar's moving end.
+        bool forRun;
+        SpriteAnim runFrames;
+        Image runner;
+        const float RunnerSize = 120f;
+
+        public const string RunStep = "run"; // GameController: the run is set up and on screen
+
         // True while the first-launch screen is up.
         public static bool Active => instance != null;
+
+        // True while it still hides the screen (not yet fading out): the run waits under it.
+        public static bool Covering => instance != null && instance.fade < 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => instance = null;
@@ -72,6 +83,31 @@ namespace Survivor
             if (SceneManager.GetActiveScene().name == HomeSettings.LoadOrDefault().HomeScene) return;
             Destroy(instance.gameObject);
             instance = null;
+        }
+
+        // Home -> run / Restart: the same screen, put up over the scene-change curtain while the run scene loads
+        // (`sceneProgress`, 0..1), with the hero running on the bar. GameController finishes it (Complete(RunStep)).
+        public static void ShowForRun(Func<float> sceneProgress) => ShowForScene(sceneProgress, RunStep, 1f);
+
+        // Run -> Home: the same screen while Home.unity loads; HomeController fills in HomeStep (the Home popup load).
+        public static void ShowForHome(Func<float> sceneProgress) => ShowForScene(sceneProgress, HomeStep, 3f);
+
+        static void ShowForScene(Func<float> sceneProgress, string waitStep, float waitWeight)
+        {
+            if (Application.isBatchMode || instance != null) return;
+            var go = new GameObject("LoadingScreen", typeof(RectTransform));
+            DontDestroyOnLoad(go);
+            instance = go.AddComponent<LoadingScreen>();
+            instance.forRun = true;
+            instance.Build(LoadingScreenSettings.LoadOrDefault());
+            Track("scene", sceneProgress, 3f);
+            instance.GetStep(waitStep, waitWeight); // declared now, so the screen waits for it
+        }
+
+        // Marks a declared step done (nothing happens without the screen).
+        public static void Complete(string id)
+        {
+            if (instance != null) instance.GetStep(id, 1f).Done = true;
         }
 
         // Adds (or fills in a declared) step that is done when `task` ends. Without the screen the task just runs.
@@ -181,9 +217,41 @@ namespace Survivor
             srt.anchorMax = Vector2.one;
             srt.offsetMin = new Vector2(3f, 0f);
             srt.offsetMax = new Vector2(-3f, -3f);
+            if (forRun)
+            {
+                // The hero runs on top of the bar's end; the panel grows upward to hold him and the title above him.
+                runFrames = SpriteCatalog.LoadOrEmpty().Player;
+                if (!runFrames.IsEmpty)
+                {
+                    runner = NewChild<Image>("Runner", bottom);
+                    runner.sprite = runFrames.Frames[0];
+                    runner.preserveAspect = true;
+                    runner.raycastTarget = false;
+                    var rr = runner.rectTransform;
+                    rr.anchorMin = rr.anchorMax = new Vector2(0f, 1f);
+                    rr.pivot = new Vector2(0.5f, 0f);
+                    rr.sizeDelta = new Vector2(RunnerSize, RunnerSize);
+                    prt.offsetMax = new Vector2(70f, 90f + RunnerSize);
+                }
+            }
             SetBar(0f);
+            if (forRun) tipIndex = UnityEngine.Random.Range(0, Mathf.Max(1, s.TipKeys.Length));
 
             // Steps known from the start.
+            if (forRun)
+            {
+                if (s.Font != null && s.Font.RuntimeKeyIsValid())
+                {
+                    fontHandle = Addressables.LoadAssetAsync<TMP_FontAsset>(s.Font.RuntimeKey);
+                    fontHandle.Completed += h =>
+                    {
+                        if (this != null && h.Status == AsyncOperationStatus.Succeeded) BuildTexts(h.Result, bottom);
+                    };
+                    Track("font", () => !fontHandle.IsValid() || fontHandle.IsDone ? 1f : fontHandle.PercentComplete);
+                }
+                else GetStep("font", 1f).Done = true;
+                return;
+            }
             var init = Addressables.InitializeAsync(); // auto-released when done
             Track("addressables", () => !init.IsValid() || init.IsDone ? 1f : init.PercentComplete);
             if (s.Font != null && s.Font.RuntimeKeyIsValid())
@@ -204,9 +272,10 @@ namespace Survivor
         void BuildTexts(TMP_FontAsset font, RectTransform bottom)
         {
             title = NewText("Title", bottom, font, 42f, TextAlignmentOptions.BottomLeft);
-            title.rectTransform.anchoredPosition = new Vector2(6f, 16f);
+            var lift = runner != null ? RunnerSize : 0f; // above the running hero
+            title.rectTransform.anchoredPosition = new Vector2(6f, 16f + lift);
             percent = NewText("Percent", bottom, font, 42f, TextAlignmentOptions.BottomRight);
-            percent.rectTransform.anchoredPosition = new Vector2(-6f, 16f);
+            percent.rectTransform.anchoredPosition = new Vector2(-6f, 16f + lift);
             tip = NewText("Tip", bottom, font, 32f, TextAlignmentOptions.Top);
             var trt = tip.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 1f);
@@ -267,6 +336,7 @@ namespace Survivor
             var before = Mathf.FloorToInt(shown * 100f);
             shown = Mathf.Max(shown, next); // never goes back (a step added late lowers `real` a little)
             SetBar(shown);
+            if (runner != null) runner.sprite = runFrames.Frame(age);
             if (percent != null && Mathf.FloorToInt(shown * 100f) != before) RefreshTexts();
 
             var keys = settings.TipKeys;
@@ -300,7 +370,10 @@ namespace Survivor
         {
             var h = settings.BarSize.y - 8f;
             barFill.gameObject.SetActive(p > 0.005f);
-            barFill.sizeDelta = new Vector2(Mathf.Lerp(h, barInnerWidth, p), barFill.sizeDelta.y);
+            var width = Mathf.Lerp(h, barInnerWidth, p);
+            barFill.sizeDelta = new Vector2(width, barFill.sizeDelta.y);
+            // The running hero keeps to the bar's end, his feet on the bar.
+            if (runner != null) runner.rectTransform.anchoredPosition = new Vector2(4f + width - h * 0.5f, -6f);
         }
 
         void OnDestroy()

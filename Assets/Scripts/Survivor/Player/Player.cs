@@ -115,6 +115,16 @@ namespace Survivor
             DeathTime += dt;
         }
 
+        // Back from the dead (revive popup): HP to a fraction of max, a moment of invulnerability, the heal effect.
+        public void Revive(float hpFraction, float invulnerableSeconds)
+        {
+            DeathTime = 0f;
+            HurtFlash = 0f;
+            Hp.Value = Mathf.Clamp(Stats.MaxHp * hpFraction, 1f, Stats.MaxHp);
+            hurtTimer = Mathf.Max(hurtTimer, invulnerableSeconds);
+            PlayHealEffect();
+        }
+
         // Short invulnerability after each hit so a crowd can't drain HP in one frame.
         public void TryHurt(float damage)
         {

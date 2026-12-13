@@ -122,6 +122,17 @@ namespace Survivor
             if (e.WarningSound && e.WarningTime > 0f) audio.PlayAtPitch(Sfx.BossSpawn, 1.6f, 0.45f, 0.1f);
         }
 
+        // Distance from the hero, along `dir`, to a line just past the screen's rectangle (the view's support distance
+        // plus the usual spawn margin): the same moment of entry for a side (half width / half height) and a corner
+        // (half diagonal). Spread across `dir` (wall, swarm width) stays off screen too.
+        float OutsideView(Vector2 dir)
+        {
+            var half = map.HalfView;
+            return Mathf.Abs(dir.x) * half.x + Mathf.Abs(dir.y) * half.y + SpawnMargin;
+        }
+
+        const float SpawnMargin = 1.5f; // same gap past the view as EnemySystem.SpawnRingRadius
+
         // Direction from the hero toward a corner of the screen (sx, sy = -1 / 1). The screen is tall, so this is
         // steeper than 45 degrees: they really come out of the corner.
         static Vector2 Corner(float sx, float sy)
@@ -169,8 +180,14 @@ namespace Survivor
                 Type = ResolveType(e.Enemy),
                 Hp = (1f + stats.Elapsed / 60f * config.EnemyHpGrowthPerMinute) * e.HpMultiplier,
             };
+            var side = s.Side;
+            var along = new Vector2(-side.y, side.x);
+            // Off screen. Groups with a direction (wall, cluster, swarm) start just past the screen's edge in that
+            // direction: the view is a tall rectangle, so a circle would put top / bottom groups much closer than side
+            // ones, and groups fired together would come into view at different moments. Encircle / scatter keep the circle.
             var ring = enemies.SpawnRingRadius();
-            var dist = e.Distance > 0f ? e.Distance : ring;
+            var edge = HasDirection(e) ? OutsideView(side) : ring;
+            var dist = e.Distance > 0f ? e.Distance : edge;
             var onScreen = e.SpawnsOnScreen;
             var minDist = shared.OnScreenMinDistance;
             if (onScreen)
@@ -182,8 +199,6 @@ namespace Survivor
                 dist = e.Distance > 0f ? Mathf.Max(minDist, e.Distance)
                     : e.Pattern == TimelinePattern.Encircle ? fit : minDist + 1f;
             }
-            var side = s.Side;
-            var along = new Vector2(-side.y, side.x);
 
             switch (e.Pattern)
             {
@@ -222,11 +237,30 @@ namespace Survivor
                     // Like the automatic swarm: a flock from Side straight across the hero and out the other side.
                     // Shape and speed: EnemySettings "Đàn quái bay ngang".
                     var aim = along * (Random.Range(-1f, 1f) * shared.SwarmAimOffset);
-                    var startDistance = ring + 1f;
-                    for (var k = 0; k < e.Count; k++)
-                        stream.Offsets.Add(aim + side * (startDistance + Random.Range(0f, shared.SwarmDepth))
-                                           + along * (Random.Range(-0.5f, 0.5f) * shared.SwarmWidth));
-                    stream.Life = (startDistance * 2f + shared.SwarmDepth + 2f) / Mathf.Max(0.5f, shared.SwarmSpeed);
+                    var startDistance = edge + 1f;
+                    var depth = shared.SwarmDepth;
+                    if (shared.SwarmFormation)
+                    {
+                        // A tight block: rows across the path, every other row shifted half a gap (honeycomb), the
+                        // last row centred. The front row is the one nearest the screen.
+                        var gap = config.Enemies[stream.Type].Radius * 2f * shared.SwarmSpacing;
+                        var rowGap = gap * 0.866f;
+                        var cols = Mathf.Max(1, shared.SwarmColumns);
+                        var rows = (e.Count + cols - 1) / cols;
+                        depth = (rows - 1) * rowGap;
+                        for (var k = 0; k < e.Count; k++)
+                        {
+                            var row = k / cols;
+                            var inRow = Mathf.Min(cols, e.Count - row * cols);
+                            var x = (k % cols - (inRow - 1) * 0.5f) * gap + (row % 2 == 1 ? gap * 0.25f : -gap * 0.25f);
+                            stream.Offsets.Add(aim + side * (startDistance + row * rowGap) + along * x);
+                        }
+                    }
+                    else
+                        for (var k = 0; k < e.Count; k++)
+                            stream.Offsets.Add(aim + side * (startDistance + Random.Range(0f, depth))
+                                               + along * (Random.Range(-0.5f, 0.5f) * shared.SwarmWidth));
+                    stream.Life = (startDistance * 2f + depth + 2f) / Mathf.Max(0.5f, shared.SwarmSpeed);
                     stream.Velocity = -side * shared.SwarmSpeed;
                     break;
                 }
@@ -276,7 +310,12 @@ namespace Survivor
                           e.March && (e.Pattern == TimelinePattern.Wall || e.Pattern == TimelinePattern.Cluster);
             if (e.SpawnsOnScreen) telegraph.Add(s.Type, telegraph.FitOnScreen(pos), s.Hp, e.Elite);
             else if (e.Elite && !marches) enemies.SpawnElite(s.Type, pos, s.Hp);
-            else if (marches) enemies.SpawnFlyer(s.Type, pos, s.Hp, s.Velocity * Random.Range(0.97f, 1.03f), s.Life);
+            else if (marches)
+            {
+                // A swarm in formation flies at one speed (keeps its shape); the others spread out a little.
+                var keepShape = e.Pattern == TimelinePattern.Swarm && shared.SwarmFormation;
+                enemies.SpawnFlyer(s.Type, pos, s.Hp, keepShape ? s.Velocity : s.Velocity * Random.Range(0.97f, 1.03f), s.Life);
+            }
             else enemies.Spawn(s.Type, pos, s.Hp);
         }
 
@@ -338,6 +377,9 @@ namespace Survivor
 
         // Debug: the next event warns now and starts after its warning. Pressing again takes the one after it
         // (events already about to start are skipped).
+        // Debug: fires a made-up event right now (no warning), as if it were in the timeline.
+        public void FireNow(TimelineEvent e) => Fire(e, new State());
+
         public string TriggerNext()
         {
             var best = -1;

@@ -101,6 +101,7 @@ namespace Survivor
             SafeArea.WrapChildren((RectTransform)transform); // keep the HUD clear of notches and the home bar
 
             joystick.Input = input;
+            joystick.Tuning = playerTuning;
             pauseButton.OnPressed = () => PauseClicked?.Invoke();
             debug = debugSettings;
             if (speedButton != null) speedButton.OnPressed = ToggleSpeed;
@@ -267,6 +268,9 @@ namespace Survivor
             joystick.Release();
             joystick.enabled = false;
         }
+
+        // The hero was revived: the joystick works again.
+        public void UnlockJoystick() => joystick.enabled = true;
 
         void OnDestroy()
         {

@@ -112,6 +112,57 @@ namespace Survivor
             return len > 0.05f ? v / len : float2.zero;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Debug "Hiện flow field": each cell on screen tinted by its crowd density (clear = empty, red = packed, dark =
+        // blocked by the walls) with an arrow the way enemies there are sent; the grid's edge and the Flow Near Hero
+        // circle (inside it they walk straight). Not compiled into release builds.
+        public void DrawDebug(InstancedRenderer renderer, EnemySettings tuning, Vector2 hero)
+        {
+            if (!hasDensity || tuning.FlowStrength <= 0f) return;
+            var view = renderer.ViewRect;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(view.x / CellSize) - origin.x);
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(view.y / CellSize) - origin.y);
+            int x1 = Mathf.Min(size - 1, Mathf.CeilToInt(view.z / CellSize) - origin.x);
+            int y1 = Mathf.Min(size - 1, Mathf.CeilToInt(view.w / CellSize) - origin.y);
+            var cell = new Vector2(CellSize, CellSize) * 0.94f;
+            for (var y = y0; y <= y1; y++)
+            for (var x = x0; x <= x1; x++)
+            {
+                var c = y * size + x;
+                var centre = new Vector2((x + origin.x + 0.5f) * CellSize, (y + origin.y + 0.5f) * CellSize);
+                if (cost[c] >= 1e8f)
+                {
+                    renderer.Rect(RenderLayer.Overlay, centre, cell, new Color(0.1f, 0.1f, 0.1f, 0.5f));
+                    continue;
+                }
+                var density = Mathf.Clamp01(densityA[c] / 1.2f);
+                if (density > 0.02f)
+                    renderer.Rect(RenderLayer.Overlay, centre, cell,
+                        Color.Lerp(new Color(0.2f, 1f, 0.3f, 0.12f), new Color(1f, 0.15f, 0.1f, 0.45f), density));
+                var f = flow[c];
+                if (f.x == 0f && f.y == 0f) continue;
+                var dir = new Vector2(f.x, f.y);
+                var tail = centre - dir * (CellSize * 0.3f);
+                var tip = centre + dir * (CellSize * 0.3f);
+                var arrow = new Color(0.3f, 0.85f, 1f, 0.9f);
+                renderer.Line(RenderLayer.Overlay, tail, tip, 0.05f, arrow);
+                renderer.Circle(RenderLayer.Overlay, tip, 0.07f, arrow);
+            }
+
+            // Grid edge (outside it enemies walk straight) and the Flow Near Hero circle.
+            var min = new Vector2(origin.x, origin.y) * CellSize;
+            var max = min + new Vector2(size, size) * CellSize;
+            var edge = new Color(1f, 1f, 1f, 0.6f);
+            renderer.Line(RenderLayer.Overlay, min, new Vector2(max.x, min.y), 0.08f, edge);
+            renderer.Line(RenderLayer.Overlay, new Vector2(max.x, min.y), max, 0.08f, edge);
+            renderer.Line(RenderLayer.Overlay, max, new Vector2(min.x, max.y), 0.08f, edge);
+            renderer.Line(RenderLayer.Overlay, new Vector2(min.x, max.y), min, 0.08f, edge);
+            if (tuning.FlowNearHero > 0f)
+                renderer.Ring(RenderLayer.Overlay, hero, tuning.FlowNearHero, 0.03f / Mathf.Max(0.1f, tuning.FlowNearHero),
+                    new Color(1f, 1f, 1f, 0.5f));
+        }
+#endif
+
         public void Dispose()
         {
             if (flow.IsCreated) DisposeArrays();

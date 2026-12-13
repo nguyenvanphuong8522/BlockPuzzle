@@ -9,6 +9,7 @@ namespace Survivor
         public RectTransform Background;
         public RectTransform Knob;
         public InputService Input;
+        public PlayerTuning Tuning; // read live: JoystickKnobLimit
 
         RectTransform area;
 
@@ -28,7 +29,8 @@ namespace Survivor
         {
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(Background, eventData.position,
                     eventData.pressEventCamera, out var local)) return;
-            var radius = Background.rect.width * 0.5f;
+            var limit = Tuning != null ? Tuning.JoystickKnobLimit : 1f;
+            var radius = Background.rect.width * 0.5f * limit;
             var value = Vector2.ClampMagnitude(local / radius, 1f);
             Knob.anchoredPosition = value * radius;
             Input.Joystick = value;

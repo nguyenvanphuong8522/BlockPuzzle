@@ -48,12 +48,36 @@ MonoBehaviour:
   SwarmWidth: 10
   SwarmDepth: 4
   SwarmAimOffset: 1
+  SwarmFormation: 1
+  SwarmColumns: 5
+  SwarmSpacing: 1.5
+  SwarmKnockbackMultiplier: 0.15
   SeparationScale: 1.022
   SeparationStrength: 0.425
   SeparationMaxSpeed: 10
   FacingDeadZone: 0.3
   CrowdSlide: 1
   StopAtHero: 1
+  HeroPushWeight: 3
+  SeparationMaxNeighbors: 48
+  SeparationMaxOverlaps: 10
+  SeparationSmoothing: 0.05
+  FlowStrength: 0.7
+  FlowCrowdCost: 15
+  FlowGridSize: 48
+  FlowInterval: 0.1
+  FlowSmoothing: 0.4
+  FlowNearHero: 2
+  MergeNumbers: 2
+  MergeWindow: 0.3
+  MergeCrits: 0
+  MergePop: 1.25
+  HitFlashTime: 0.05
+  HitFlashGap: 0.15
+  HitFlashStrength: 1
+  EliteHitFlashTime: 0.05
+  EliteHitFlashGap: 0.15
+  EliteHitFlashStrength: 1
   HitSquashTime: 0.14
   HitSquashAmount: 0.12
   KnockbackStrength: 2.5

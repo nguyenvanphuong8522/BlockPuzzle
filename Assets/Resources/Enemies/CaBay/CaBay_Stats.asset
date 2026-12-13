@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: CaBay_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
   Hp: 50
-  Speed: 5
+  Speed: 3.5
   Damage: 4
   Radius: 0.4
   SpriteHeight: 1
   EliteHpMultiplier: 15
   EliteDamageMultiplier: 1.5
-  EliteSpeedMultiplier: 2
+  EliteSpeedMultiplier: 1
   EliteSizeMultiplier: 1.8
   EliteXpMultiplier: 5
   EliteKnockbackMultiplier: 0.01

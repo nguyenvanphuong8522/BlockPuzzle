@@ -1836,6 +1836,65 @@ public static class HomeUiBuilder
         return root;
     }
 
+    // ---------------- Revive ----------------
+
+    // Menu: the revive popup (shown in the run when the hero dies), added to PopupCatalog. Safe to run again: an existing
+    // prefab (maybe edited by hand) is kept.
+    [MenuItem("Survivor/Add revive popup")]
+    public static void AddRevivePopup()
+    {
+        CreateUiSprites();
+        AddToCatalog(Save("RevivePopup", BuildRevive, false));
+        AssetDatabase.SaveAssets();
+        Debug.Log("Survivor: RevivePopup ready (Assets/Prefabs/UI/RevivePopup.prefab, in PopupCatalog).");
+    }
+
+    static GameObject BuildRevive()
+    {
+        var center = new Vector2(0.5f, 0.5f);
+        var (root, group) = PopupRoot<RevivePopup>("RevivePopup", 0.75f);
+        var popup = root.GetComponent<RevivePopup>();
+        var panel = Img(group, "Panel", square, PanelColor);
+        panel.rectTransform.Place(center, Vector2.zero, new Vector2(860, 900));
+        var p = panel.transform;
+
+        Label(p, "Title", "revive.title", "HỒI SINH?", 72, Gold).rectTransform.Place(center, new Vector2(0, 360), new Vector2(780, 110));
+        var message = Label(p, "Message", "revive.message", "Hồi sinh ngay tại chỗ với đầy máu.", 40);
+        message.rectTransform.Place(center, new Vector2(0, 250), new Vector2(780, 120));
+        message.textWrappingMode = TextWrappingModes.Normal;
+
+        // Gem button: "Revive" + gem icon + the cost (written by code, red when the player can't pay).
+        var gemBg = Img(p, "GemButton", square, new Color(0.2f, 0.5f, 0.85f));
+        gemBg.rectTransform.Place(center, new Vector2(0, 90), new Vector2(560, 130));
+        Label(gemBg.transform, "Label", "revive.by_gem", "Hồi sinh", 46).rectTransform.Place(center, new Vector2(-90, 0), new Vector2(320, 110));
+        var gemIcon = Img(gemBg.transform, "GemIcon", Icon("ui_gem"), Color.white);
+        gemIcon.rectTransform.Place(center, new Vector2(110, 0), new Vector2(72, 72));
+        gemIcon.preserveAspect = true;
+        gemIcon.raycastTarget = false;
+        var cost = CodeText(gemBg.transform, "Cost", "150", 50);
+        cost.rectTransform.Place(center, new Vector2(205, 0), new Vector2(130, 110));
+        var gemButton = gemBg.gameObject.AddComponent<TapButton>();
+
+        LabelButton(p, "AdButton", "revive.by_ad", "Xem quảng cáo", new Vector2(0, -70), new Vector2(560, 130),
+            new Color(0.25f, 0.62f, 0.3f), out var adButton);
+
+        var balance = CodeText(p, "Balance", "Bạn có 0 gem", 34, new Color(0.8f, 0.8f, 0.85f));
+        balance.rectTransform.Place(center, new Vector2(0, -180), new Vector2(780, 50));
+        var status = CodeText(p, "Status", "", 34, new Color(1f, 0.45f, 0.4f));
+        status.rectTransform.Place(center, new Vector2(0, -235), new Vector2(780, 50));
+
+        LabelButton(p, "GiveUpButton", "revive.give_up", "Chấp nhận thua cuộc", new Vector2(0, -345), new Vector2(560, 100),
+            new Color(0.45f, 0.45f, 0.5f), out var giveUp);
+
+        Wire(popup, "gemButton", gemButton);
+        Wire(popup, "gemCostText", cost);
+        Wire(popup, "adButton", adButton);
+        Wire(popup, "giveUpButton", giveUp);
+        Wire(popup, "balanceText", balance);
+        Wire(popup, "statusText", status);
+        return root;
+    }
+
     // ---------------- Catalog, settings, chapters ----------------
 
     static void AddToCatalog(params GameObject[] popups)

@@ -63,7 +63,7 @@ namespace Survivor
         }
 
         public void Draw(InstancedRenderer renderer, NativeArray<Vector2> position, NativeArray<float> radius,
-            NativeArray<float> flash, int bossIndex, float bossFlashGap, float bossFlashStrength, NativeArray<float> squash, float squashTime, float squashAmount,
+            NativeArray<float> flash, int bossIndex, float bossFlashGap, float bossFlashStrength, Vector2 normalFlash, Vector2 eliteFlash, NativeArray<float> squash, float squashTime, float squashAmount,
             int[] type, int[] id, int count, float playerX, NativeArray<Vector2> fly, NativeArray<byte> elite, Color eliteTint,
             float facingDeadZone)
         {
@@ -81,6 +81,7 @@ namespace Survivor
                 new DrawJob
                 {
                     Pos = position.Reinterpret<float2>(), Radius = radius, Flash = flash, BossIndex = bossIndex, BossFlashGap = bossFlashGap, BossFlashStrength = bossFlashStrength,
+                    NormalFlash = normalFlash, EliteFlash = eliteFlash,
                     Type = typeNative, Id = idNative,
                     Squash = squash, InverseSquashTime = squashTime > 0.001f ? 1f / squashTime : 0f, SquashAmount = squashAmount,
                     FrameUv = frameUv, FrameAspect = frameAspect, FrameTrim = frameTrim, FrameTexture = frameTexture,
@@ -109,6 +110,7 @@ namespace Survivor
             [ReadOnly] public NativeArray<float> Flash;
             public int BossIndex;
             public float BossFlashGap, BossFlashStrength; // boss: white only while its timer is above the gap (EnemySystem.Damage)
+            public float2 NormalFlash, EliteFlash;        // the same for normal enemies / elites: x = gap, y = strength
             [ReadOnly] public NativeArray<float> Squash;     // hit squash timer, counts down from the squash time
             [ReadOnly] public NativeArray<float2> Fly;       // flyers face where they fly, others face the hero
             [ReadOnly] public NativeArray<byte> Elite;       // elites are drawn tinted
@@ -154,7 +156,8 @@ namespace Survivor
                     if (p.x + e < View.x || p.x - e > View.z || p.y + e < View.y || p.y - e > View.w) continue;
 
                     var frames = TypeFrameCount[t];
-                    var flash = i == BossIndex ? (Flash[i] > BossFlashGap ? BossFlashStrength : 0f) : (Flash[i] > 0f ? 1f : 0f);
+                    var look = i == BossIndex ? new float2(BossFlashGap, BossFlashStrength) : Elite[i] != 0 ? EliteFlash : NormalFlash;
+                    var flash = Flash[i] > look.x ? look.y : 0f;
                     // Hit squash: wider and shorter for a moment (rises and falls back), feet stay on the ground.
                     var sq = Squash[i] > 0f ? SquashAmount * math.sin(math.PI * math.saturate(Squash[i] * InverseSquashTime)) : 0f;
                     var sx = 1f + sq * 0.8f;

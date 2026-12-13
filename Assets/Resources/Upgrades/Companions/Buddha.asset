@@ -23,7 +23,7 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 14
   MaxLevel: 1
-  BodyScale: 1.45
+  BodyScale: 1.55
   FusionOf:
   - {fileID: 11400000, guid: 3e666bf1bd79f1f4ea72125e900b3ed1, type: 2}
   - {fileID: 11400000, guid: c3241b93666add9449eb1bc57cfc5652, type: 2}

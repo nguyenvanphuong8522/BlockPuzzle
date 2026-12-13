@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PlayerTuning
   m_EditorClassIdentifier: 
   MaxHp: 100
-  MoveSpeed: 4.5
+  MoveSpeed: 5.5
   MagnetRadius: 1.5
   Might: 1
   Haste: 1
@@ -30,13 +30,14 @@ MonoBehaviour:
   CrowdZoomFullCount: 180
   CrowdZoomOutTime: 2.5
   CrowdZoomInTime: 4
+  JoystickKnobLimit: 0.6
   GroundTint: {r: 0.62, g: 0.6, b: 0.57, a: 1}
   GroundSaturation: 0.75
   MoveArrow: 1
-  MoveArrowDistance: 2.5
+  MoveArrowDistance: 1.5
   MoveArrowSize: 0.65
   MoveArrowCenterY: 0
-  MoveArrowColor: {r: 0.28773582, g: 0.90503156, b: 1, a: 0.85}
+  MoveArrowColor: {r: 1, g: 1, b: 1, a: 0.85}
   MoveArrowTurnSharpness: 114
   MoveArrowFadeTime: 0.1
   MoveArrowOnTop: 1

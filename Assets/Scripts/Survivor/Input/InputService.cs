@@ -70,6 +70,9 @@ namespace Survivor
             (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) ||
             (Gamepad.current != null && Gamepad.current.selectButton.wasPressedThisFrame);
 
+        // Held to speed the game up: gamepad right trigger (RT / R2).
+        public bool FastForwardHeld => Gamepad.current != null && Gamepad.current.rightTrigger.isPressed;
+
         public bool SubmitPressed => submit != null && submit.WasPressedThisFrame();
 
         // Back / close: gamepad East button (B / Circle), Backspace on keyboard.

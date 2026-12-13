@@ -43,9 +43,9 @@ MonoBehaviour:
   ArcRadius:
   - 1.6
   - 1.7
-  - 2
-  - 2.1
-  - 2.3
+  - 2.5
+  - 3
+  - 4
   Swings: 0100000001000000010000000100000001000000
   DashSpeed: 18
   ReturnSpeed: 18

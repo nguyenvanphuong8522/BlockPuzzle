@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +8,8 @@ namespace Survivor
 {
     // One upgrade card inside LevelUpPopup.
     // Stars under the picture = the level it will have after this pick (the new star blinks).
-    // Companions that are part of a fusion show the recipe at the bottom: A (5 stars) + B (5 stars) = fusion.
+    // Companions that are part of a fusion show the recipe at the bottom: A (its stars) + B (its stars) = fusion, one
+    // line per fusion when it is part of several.
     // The star row and the recipe are made by the menu "Survivor/Setup Level-Up Card Stars"; move them freely.
     public sealed class UpgradeCardView : MonoBehaviour
     {
@@ -46,6 +48,8 @@ namespace Survivor
         [SerializeField] float recipeGap = 4f;
         [Tooltip("Gap under the description when there is no recipe (pixels).")]
         [SerializeField] float descriptionBottom = 10f;
+        [Tooltip("Gap between two recipe strips when a companion is part of several fusions (pixels).")]
+        [SerializeField] float recipeStripGap = 4f;
 
         Image newStar;
 
@@ -69,7 +73,7 @@ namespace Survivor
             if (iconRing != null) iconRing.enabled = option.Icon != null;
 
             BindStars(option);
-            BindRecipe(option.Recipe);
+            BindRecipes(option.Recipes);
         }
 
         void BindStars(UpgradeOption option)
@@ -88,47 +92,111 @@ namespace Survivor
             }
         }
 
-        void BindRecipe(FusionRecipe recipe)
+        // One strip per recipe, top to bottom ("A + B = C", then "A + B = D"). The first strip is the prefab's; more
+        // are copies of it made the first time they are needed, stacked above it.
+        sealed class RecipeStrip
         {
-            var show = recipe != null && recipeRoot != null;
-            if (recipeRoot != null) recipeRoot.SetActive(show);
-            if (show)
+            public GameObject Root;
+            public Image[] Parts;
+            public Image[] Stars;
+            public Image Result;
+        }
+
+        readonly List<RecipeStrip> strips = new List<RecipeStrip>();
+        Vector2 recipeBase;
+
+        RecipeStrip Strip(int i)
+        {
+            if (strips.Count == 0)
             {
-                for (var p = 0; p < recipeParts.Length; p++)
+                strips.Add(new RecipeStrip { Root = recipeRoot, Parts = recipeParts, Stars = recipeStars, Result = recipeResult });
+                recipeBase = ((RectTransform)recipeRoot.transform).anchoredPosition;
+            }
+            while (strips.Count <= i)
+            {
+                var copy = Instantiate(recipeRoot, recipeRoot.transform.parent);
+                copy.name = recipeRoot.name + (strips.Count + 1);
+                strips.Add(new RecipeStrip
                 {
-                    var has = p < recipe.Parts.Length;
-                    if (recipeParts[p] != null)
-                    {
-                        recipeParts[p].sprite = has ? recipe.Parts[p] : null;
-                        recipeParts[p].enabled = has && recipe.Parts[p] != null;
-                        recipeParts[p].preserveAspect = true;
-                    }
-                    for (var s = 0; s < recipeStarsPerPart; s++)
-                    {
-                        var k = p * recipeStarsPerPart + s;
-                        if (k >= recipeStars.Length || recipeStars[k] == null) continue;
-                        var shown = has && s < recipe.PartMaxStars;
-                        recipeStars[k].gameObject.SetActive(shown);
-                        if (shown) recipeStars[k].color = s < recipe.PartStars[p] ? starOn : starOff;
-                    }
-                }
-                if (recipeResult != null)
+                    Root = copy, Parts = InCopy(copy, recipeParts), Stars = InCopy(copy, recipeStars),
+                    Result = InCopy(copy, new[] { recipeResult })[0]
+                });
+            }
+            return strips[i];
+        }
+
+        // The images of `copy` at the same place as `originals` inside the first strip.
+        Image[] InCopy(GameObject copy, Image[] originals)
+        {
+            var found = new Image[originals.Length];
+            for (var k = 0; k < originals.Length; k++)
+            {
+                if (originals[k] == null) continue;
+                var path = originals[k].name;
+                for (var t = originals[k].transform.parent; t != null && t != recipeRoot.transform; t = t.parent) path = t.name + "/" + path;
+                var hit = copy.transform.Find(path);
+                if (hit != null) found[k] = hit.GetComponent<Image>();
+            }
+            return found;
+        }
+
+        void BindRecipes(FusionRecipe[] recipes)
+        {
+            var count = recipeRoot != null && recipes != null ? recipes.Length : 0;
+            if (recipeRoot != null)
+            {
+                Strip(0); // remembers where the first strip sits
+                var height = ((RectTransform)recipeRoot.transform).rect.height;
+                for (var i = 0; i < Mathf.Max(count, strips.Count); i++)
                 {
-                    recipeResult.sprite = recipe.Result;
-                    recipeResult.enabled = recipe.Result != null;
-                    recipeResult.preserveAspect = true;
+                    var strip = Strip(i);
+                    var show = i < count;
+                    strip.Root.SetActive(show);
+                    if (!show) continue;
+                    ((RectTransform)strip.Root.transform).anchoredPosition =
+                        recipeBase + new Vector2(0f, (count - 1 - i) * (height + recipeStripGap));
+                    BindRecipe(strip, recipes[i]);
                 }
             }
 
-            // The description fills the space down to the recipe strip (or the card bottom).
+            // The description fills the space down to the top recipe strip (or the card bottom).
             var rt = description.rectTransform;
             var bottom = descriptionBottom;
-            if (show)
+            if (count > 0)
             {
                 var r = (RectTransform)recipeRoot.transform;
-                bottom = r.anchoredPosition.y + r.rect.height * (1f - r.pivot.y) + recipeGap;
+                bottom = recipeBase.y + (count - 1) * (r.rect.height + recipeStripGap) + r.rect.height * (1f - r.pivot.y) + recipeGap;
             }
             if (rt.anchorMin.y == 0f && rt.anchorMax.y == 1f) rt.offsetMin = new Vector2(rt.offsetMin.x, bottom);
+        }
+
+        void BindRecipe(RecipeStrip strip, FusionRecipe recipe)
+        {
+            for (var p = 0; p < strip.Parts.Length; p++)
+            {
+                var has = p < recipe.Parts.Length;
+                var part = strip.Parts[p];
+                if (part != null)
+                {
+                    part.sprite = has ? recipe.Parts[p] : null;
+                    part.enabled = has && recipe.Parts[p] != null;
+                    part.preserveAspect = true;
+                }
+                for (var s = 0; s < recipeStarsPerPart; s++)
+                {
+                    var k = p * recipeStarsPerPart + s;
+                    if (k >= strip.Stars.Length || strip.Stars[k] == null) continue;
+                    var shown = has && s < recipe.PartMaxStars;
+                    strip.Stars[k].gameObject.SetActive(shown);
+                    if (shown) strip.Stars[k].color = s < recipe.PartStars[p] ? starOn : starOff;
+                }
+            }
+            if (strip.Result != null)
+            {
+                strip.Result.sprite = recipe.Result;
+                strip.Result.enabled = recipe.Result != null;
+                strip.Result.preserveAspect = true;
+            }
         }
 
         void Update()

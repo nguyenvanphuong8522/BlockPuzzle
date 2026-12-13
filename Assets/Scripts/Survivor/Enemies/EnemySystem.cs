@@ -730,14 +730,19 @@ namespace Survivor
             if (crit) amount *= player.Stats.CritDamage;
             Hp[i] -= amount;
             var boss = isBoss[i] != 0;
-            if (!boss) flash[i] = 0.08f;
-            else
+            // White for Hit Flash Time, then at least Hit Flash Gap seconds of normal look before it can flash again, so
+            // a stream of hits blinks instead of keeping it white. One timer: white while above the gap (EnemyDrawer).
+            // Boss: its BossSettings; elites / normal enemies: EnemySettings "Chớp trắng khi trúng đòn".
+            float flashTime, flashGap;
+            if (boss)
             {
-                // Boss: white for its Hit Flash Time, then at least Hit Flash Gap seconds of normal look before it can
-                // flash again, so a stream of hits blinks instead of keeping it white. One timer: white while above the gap.
                 var b = bosses.FindType(type[i])?.Settings;
-                if (b != null && flash[i] <= 0f && b.HitFlashTime > 0f) flash[i] = b.HitFlashTime + b.HitFlashGap;
+                flashTime = b != null ? b.HitFlashTime : 0f;
+                flashGap = b != null ? b.HitFlashGap : 0f;
             }
+            else if (elite[i] != 0) { flashTime = tuning.EliteHitFlashTime; flashGap = tuning.EliteHitFlashGap; }
+            else { flashTime = tuning.HitFlashTime; flashGap = tuning.HitFlashGap; }
+            if (flashTime > 0f && flash[i] <= 0f) flash[i] = flashTime + flashGap;
             damageNumbers.Spawn(Position[i], amount, boss, type[i], crit, Id[i], elite[i] != 0); // id + elite: hits may merge
             // Blood flies the way the hit pushes it (or away from the hero when the hit has no direction).
             blood.Enemy(Position[i], Radius[i], type[i], knockDirection.sqrMagnitude > 0.0001f ? knockDirection : Position[i] - player.Position);
@@ -754,6 +759,7 @@ namespace Survivor
             var def = config.Enemies[type[i]];
             knockForce *= def.Settings.KnockbackScale; // per type (its Settings)
             if (elite[i] != 0) knockForce *= def.Stats != null ? def.Stats.EliteKnockbackMultiplier : 0.25f; // elites barely budge (per type)
+            if (fly[i] != Vector2.zero) knockForce *= tuning.SwarmKnockbackMultiplier; // flying swarms keep their shape
             if (!boss && knockForce > 0f)
             {
                 var kb = (Vector2)knockback[i] + knockDirection * (knockForce * tuning.KnockbackStrength);
@@ -772,6 +778,22 @@ namespace Survivor
             }
             dead.Clear();
             killPush.Clear();
+        }
+
+        // Hero revived: living enemies within `radius` are shoved straight away from `center` (a knockback that fades;
+        // the nearer, the stronger). Not the boss.
+        public void PushAway(Vector2 center, float radius, float speed)
+        {
+            if (radius <= 0f || speed <= 0f) return;
+            for (var i = 0; i < Count; i++)
+            {
+                if (isBoss[i] != 0 || Hp[i] <= 0f) continue;
+                var d = Position[i] - center;
+                var dist = d.magnitude;
+                if (dist >= radius) continue;
+                var dir = dist > 0.001f ? d / dist : UnityEngine.Random.insideUnitCircle.normalized;
+                knockback[i] = dir * (speed * (1f - 0.5f * dist / radius));
+            }
         }
 
         // Debug: kills every enemy (they still drop their rewards).
@@ -997,11 +1019,16 @@ namespace Survivor
         {
             var bossLook = BossIndex >= 0 ? bosses.FindType(type[BossIndex])?.Settings : null;
             drawer.Draw(renderer, Position, Radius, flash, BossIndex, bossLook != null ? bossLook.HitFlashGap : 0f,
-                bossLook != null ? bossLook.HitFlashStrength : 1f, squash,
+                bossLook != null ? bossLook.HitFlashStrength : 1f,
+                new Vector2(tuning.HitFlashGap, tuning.HitFlashStrength), new Vector2(tuning.EliteHitFlashGap, tuning.EliteHitFlashStrength),
+                squash,
                 tuning.HitSquashTime, tuning.HitSquashAmount,
                 type, Id, Count, player.Position.x, fly, elite, tuning.EliteTint, tuning.FacingDeadZone);
             deaths.Draw(renderer);
             if (debug.ShowEnemyRadius) DrawRadii(renderer);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (debug.ShowFlowField) flowField.DrawDebug(renderer, tuning, player.Position);
+#endif
         }
 
         // Debug "Hiện bán kính quái": each enemy's body radius as a ring (boss red, elites orange, others yellow).

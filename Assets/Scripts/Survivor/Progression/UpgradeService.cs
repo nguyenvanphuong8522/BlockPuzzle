@@ -22,7 +22,7 @@ namespace Survivor
         public bool StarIsNew;
         public bool IsFusion;
         // "A (5 stars) + B (5 stars) = C" strip at the bottom of the card, null = none.
-        public FusionRecipe Recipe;
+        public FusionRecipe[] Recipes; // one strip per fusion this companion is part of; null = none
     }
 
     public sealed class FusionRecipe
@@ -359,23 +359,25 @@ namespace Survivor
             return false;
         }
 
-        // The fusion to show on this companion's card. A companion may be an ingredient of several fusions (Chi Pheo:
-        // Rocketeer and Flame Bear): the one whose other ingredients you own the most of wins, then list order.
-        CompanionData FusionUsing(CompanionData data)
+        // Every fusion this companion is an ingredient of, one recipe strip each on its card (Chi Pheo: Rocketeer and
+        // Flame Bear). The one whose other ingredients you own the most of comes first, then list order. Null = none.
+        FusionRecipe[] RecipesFor(CompanionData data, int pickedLevel)
         {
-            CompanionData best = null;
-            var bestOwned = -1;
-            foreach (var d in companionData)
+            var found = new List<(CompanionData fusion, int owned, int order)>();
+            for (var k = 0; k < companionData.Length; k++)
             {
+                var d = companionData[k];
                 if (!d.IsFusion || !d.Enabled || Array.IndexOf(d.FusionOf, data) < 0) continue;
                 var owned = 0;
                 foreach (var part in d.FusionOf)
                     if (part != null && part != data && Owned(part) != null) owned++;
-                if (owned <= bestOwned) continue;
-                best = d;
-                bestOwned = owned;
+                found.Add((d, owned, k));
             }
-            return best;
+            if (found.Count == 0) return null;
+            found.Sort((a, b) => a.owned != b.owned ? b.owned.CompareTo(a.owned) : a.order.CompareTo(b.order));
+            var recipes = new FusionRecipe[found.Count];
+            for (var i = 0; i < found.Count; i++) recipes[i] = RecipeFor(found[i].fusion, data, pickedLevel);
+            return recipes;
         }
 
         // "A (5 stars) + B (5 stars) = fusion" strip: the recipe, so every part shows the level it must reach
@@ -392,7 +394,9 @@ namespace Survivor
                 var part = fusion.FusionOf[i];
                 if (part == null) continue;
                 recipe.Parts[i] = IconFor(part);
-                recipe.PartStars[i] = part.MaxLevel;
+                // Stars it has now (the picked one counting this pick); a fusion card: all maxed.
+                var have = part == picked ? pickedLevel : Owned(part)?.Level ?? 0;
+                recipe.PartStars[i] = picked == null ? part.MaxLevel : have;
             }
             return recipe;
         }
@@ -402,7 +406,7 @@ namespace Survivor
             Id = "fusion:" + fusion.name,
             Title = fusion.LocalizedName, Badge = Loc.Get("card.fusion"), Description = fusion.LocalizedDescription, Tint = fusion.Tint,
             Icon = IconFor(fusion), Stars = 1, MaxStars = fusion.MaxLevel, StarIsNew = true, IsFusion = true,
-            Recipe = RecipeFor(fusion, null, 0),
+            Recipes = new[] { RecipeFor(fusion, null, 0) },
             Apply = () => Fuse(fusion)
         };
 
@@ -454,7 +458,6 @@ namespace Survivor
                 if (owned == null && data.Enabled && !data.IsFusion && companions.HasFreeSlot)
                 {
                     var d = data;
-                    var fusion = FusionUsing(d);
                     // Few slots left: favour the partner of a companion you own; the very last slot only goes to one.
                     var partner = CompletesPair(d);
                     if (freeSlots == 1 && tuning.LastSlotPartnersOnly && !partner) continue;
@@ -464,13 +467,12 @@ namespace Survivor
                         Id = "companion:" + d.name,
                         Title = d.LocalizedName, Badge = Loc.Get("card.new"), Description = d.LocalizedDescription, Tint = d.Tint, Icon = IconFor(d),
                         Stars = 1, MaxStars = d.MaxLevel, StarIsNew = true,
-                        Recipe = fusion != null ? RecipeFor(fusion, d, 1) : null,
+                        Recipes = RecipesFor(d, 1),
                         Apply = () => companions.Add(d.Create())
                     });
                 }
                 else if (owned != null && !owned.IsMaxLevel)
                 {
-                    var fusion = FusionUsing(data);
                     weights.Add(1f);
                     candidates.Add(new UpgradeOption
                     {
@@ -478,7 +480,7 @@ namespace Survivor
                         Title = owned.Name, Badge = "", Description = owned.NextLevelDescription,
                         Tint = owned.Tint, Icon = IconFor(data), Apply = owned.LevelUp,
                         Stars = owned.Level + 1, MaxStars = data.MaxLevel, StarIsNew = true,
-                        Recipe = fusion != null ? RecipeFor(fusion, data, owned.Level + 1) : null
+                        Recipes = RecipesFor(data, owned.Level + 1)
                     });
                 }
             }

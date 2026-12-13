@@ -84,6 +84,16 @@ namespace Survivor
         [Min(0f)] public float SwarmDepth = 4f;
         [Tooltip("The swarm's path passes this far from the hero at most (random). 0 = straight through the hero.")]
         [Min(0f)] public float SwarmAimOffset = 1f;
+        [Tooltip("On = the swarm flies as a tight block: rows of enemies packed like a honeycomb, all at the same speed, " +
+                 "so it keeps its shape all the way across. Off = scattered at random in Swarm Width x Swarm Depth.")]
+        public bool SwarmFormation = true;
+        [Tooltip("Formation: enemies per row, across the path (the block gets longer with more enemies).")]
+        [Range(1, 20)] public int SwarmColumns = 4;
+        [Tooltip("Formation: gap between two neighbours, times the enemy's body width (1 = bodies just touching).")]
+        [Range(0.5f, 3f)] public float SwarmSpacing = 1.05f;
+        [Tooltip("Knockback on flying enemies (swarms, marching walls / groups), times the normal knockback. " +
+                 "Low = hits don't knock them out of their block. 1 = like any enemy.")]
+        [Range(0f, 1f)] public float SwarmKnockbackMultiplier = 0.15f;
 
         [Header("Giãn cách quái")]
         [Tooltip("How far apart enemies keep, times the sum of their two radii (1 = bodies just touching, 1.3 = a gap " +
@@ -148,6 +158,21 @@ namespace Survivor
         public bool MergeCrits;
         [Tooltip("How much a merged number grows for an instant when a hit adds into it (1 = no pop).")]
         [Range(1f, 2f)] public float MergePop = 1.25f;
+
+        [Header("Chớp trắng khi trúng đòn (boss: ở BossSettings)")]
+        [Tooltip("Normal enemies: seconds they turn white when hit. 0 = no flash.")]
+        [Min(0f)] public float HitFlashTime = 0.06f;
+        [Tooltip("Normal enemies: after a flash, at least this many seconds of normal look before the next one, so a " +
+                 "stream of hits blinks instead of keeping them white. 0 = white the whole time they are being hit.")]
+        [Min(0f)] public float HitFlashGap = 0.15f;
+        [Tooltip("Normal enemies: how white the flash is (1 = fully white, 0.5 = half way).")]
+        [Range(0f, 1f)] public float HitFlashStrength = 0.75f;
+        [Tooltip("Elites: seconds they turn white when hit. 0 = no flash.")]
+        [Min(0f)] public float EliteHitFlashTime = 0.06f;
+        [Tooltip("Elites: normal look between two flashes (seconds). Elites are hit a lot, so keep this longer.")]
+        [Min(0f)] public float EliteHitFlashGap = 0.25f;
+        [Tooltip("Elites: how white the flash is (1 = fully white).")]
+        [Range(0f, 1f)] public float EliteHitFlashStrength = 0.6f;
 
         [Header("Co rúm khi trúng đòn")]
         [Tooltip("How long an enemy (or boss) squashes when hit and survives (seconds). The killing hit never squashes.")]

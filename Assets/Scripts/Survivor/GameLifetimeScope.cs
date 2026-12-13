@@ -43,7 +43,8 @@ namespace Survivor
             builder.RegisterInstance(chapterService);
             builder.RegisterInstance(SpawnTimeline.For(chapterService.Current)); // the played chapter's enemy timeline
             builder.Register<EnergyService>(Lifetime.Singleton);  // energy for runs
-            builder.Register<GemService>(Lifetime.Singleton);     // gems (debug panel)
+            builder.Register<GemService>(Lifetime.Singleton);     // gems (debug panel, revive)
+            builder.Register<AdService>(Lifetime.Singleton);      // rewarded ads (revive); no SDK yet
             builder.Register<GoldService>(Lifetime.Singleton);
             builder.Register<PlayerProfileService>(Lifetime.Singleton);
             builder.RegisterInstance(TalentSettings.LoadOrDefault());

@@ -103,3 +103,13 @@ MonoBehaviour:
     Preload: 1
     KeepLoaded: 1
     KeepAsset: 1
+  - TypeName: RevivePopup
+    Asset:
+      m_AssetGUID: 7e2fe2f05a67a8a44bad795f3a129f87
+      m_SubObjectName: 
+      m_SubObjectType: 
+      m_SubObjectGUID: 
+      m_EditorAssetChanged: 0
+    Preload: 1
+    KeepLoaded: 1
+    KeepAsset: 1

@@ -151,6 +151,7 @@ namespace Survivor
                 step => tuning.MagnetRadius = Mathf.Max(0.25f, tuning.MagnetRadius + step * 0.25f));
             ToggleRow(rt, "Hiện tầm nhìn đệ tử", () => settings.ShowCompanionRange, v => settings.ShowCompanionRange = v);
             ToggleRow(rt, "Hiện bán kính quái", () => settings.ShowEnemyRadius, v => settings.ShowEnemyRadius = v);
+            ToggleRow(rt, "Hiện flow field (đường đi vòng của quái)", () => settings.ShowFlowField, v => settings.ShowFlowField = v);
             ToggleRow(rt, "Hiện vùng đánh đệ tử (chém, chuối)", () => settings.ShowAttackArea, v => settings.ShowAttackArea = v);
             EndGroup();
 
@@ -208,6 +209,9 @@ namespace Survivor
             ActionRow(rt, "Thả 5 Mực Phun Mực (bắn xa)", SpawnSquids);
             ActionRow(rt, "Thả 1000 quái", () => spawner.SpawnBurst(1000));
             EndGroup();
+
+            EnemyTypeRows(rt);
+            GroupEventRows(rt);
 
             BeginGroup(rt, "Đồ rơi");
             ActionRow(rt, "Thử anim hút ngọc (F4)", () => gems.SpawnTestRing(20));
@@ -444,6 +448,114 @@ namespace Survivor
                 upgrades.DebugRemoveLastCompanion();
                 Refresh();
             });
+        }
+
+        static readonly int[] SpawnCounts = { 1, 5, 10, 20, 50 };
+        int spawnCountIndex = 1;
+        bool spawnElite;
+
+        // Debug: one button per normal enemy type (bosses have their own group), with how many and elite or not.
+        // They appear on a circle around the hero, inside the screen.
+        void EnemyTypeRows(RectTransform parent)
+        {
+            var config = new GameConfig();
+            var types = new List<int>();
+            for (var t = 0; t < config.Enemies.Length; t++)
+                if (!config.Enemies[t].IsBoss) types.Add(t);
+            if (types.Count == 0) return;
+
+            BeginGroup(parent, $"Gọi từng loại quái ({types.Count})");
+            StepperRow(parent, () => $"Số lượng: {SpawnCounts[spawnCountIndex]}",
+                step => spawnCountIndex = Mathf.Clamp(spawnCountIndex + step, 0, SpawnCounts.Length - 1));
+            ToggleRow(parent, "Thả dạng tinh anh", () => spawnElite, v => spawnElite = v);
+            foreach (var t in types)
+            {
+                var type = t;
+                ActionRow(parent, $"{config.Enemies[type].Name} ({config.Enemies[type].Id})", () => SpawnType(type));
+            }
+            EndGroup();
+        }
+
+        void SpawnType(int type)
+        {
+            var count = SpawnCounts[spawnCountIndex];
+            var start = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+            for (var k = 0; k < count; k++)
+            {
+                // Rings of 10 from 5 units out, so a big batch does not spawn in one heap.
+                var a = start + k * Mathf.PI * 2f / Mathf.Min(count, 10) + (k / 10) * 0.3f;
+                var pos = player.Position + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (5f + (k / 10) * 1.2f);
+                if (spawnElite) enemies.SpawnElite(type, pos, 1f);
+                else enemies.Spawn(type, pos, 1f);
+            }
+        }
+
+        // ---- Group events (same code as SpawnTimeline events, fired now with no warning) ----
+
+        static readonly (TimelinePattern pattern, bool march, string name)[] GroupPatterns =
+        {
+            (TimelinePattern.Swarm, false, "Đàn bay ngang (xếp khối)"),
+            (TimelinePattern.Wall, true, "Bức tường bay ngang"),
+            (TimelinePattern.Cluster, true, "Cụm bay ngang"),
+            (TimelinePattern.Wall, false, "Bức tường đuổi hero"),
+            (TimelinePattern.Cluster, false, "Cụm đuổi hero"),
+            (TimelinePattern.Encircle, false, "Vòng vây"),
+            (TimelinePattern.Scatter, false, "Rải rác"),
+        };
+        static readonly (TimelineSide[] sides, string name)[] GroupSides =
+        {
+            (new[] { TimelineSide.TopLeft, TimelineSide.TopRight, TimelineSide.BottomLeft, TimelineSide.BottomRight }, "4 góc cùng lúc"),
+            (new[] { TimelineSide.Top, TimelineSide.Bottom, TimelineSide.Left, TimelineSide.Right }, "4 cạnh cùng lúc"),
+            (new[] { TimelineSide.TopLeft, TimelineSide.Top, TimelineSide.TopRight, TimelineSide.Right,
+                     TimelineSide.BottomRight, TimelineSide.Bottom, TimelineSide.BottomLeft, TimelineSide.Left }, "8 hướng cùng lúc"),
+            (new[] { TimelineSide.AnyCorner }, "1 góc ngẫu nhiên"),
+            (new[] { TimelineSide.Random }, "1 hướng ngẫu nhiên"),
+            (new[] { TimelineSide.LeftOrRight }, "Trái hoặc phải"),
+            (new[] { TimelineSide.TopOrBottom }, "Trên hoặc dưới"),
+        };
+        static readonly int[] GroupCounts = { 6, 12, 24, 48 };
+        int groupType = -1, groupPattern, groupSide, groupCountIndex = 2;
+
+        void GroupEventRows(RectTransform parent)
+        {
+            var config = new GameConfig();
+            var types = new List<int>();
+            for (var t = 0; t < config.Enemies.Length; t++)
+                if (!config.Enemies[t].IsBoss) types.Add(t);
+            if (types.Count == 0) return;
+            if (groupType < 0) groupType = Mathf.Max(0, types.IndexOf(config.TypeOf("CaBay")));
+
+            BeginGroup(parent, "Gọi sự kiện đàn");
+            StepperRow(parent, () => $"Quái: {config.Enemies[types[groupType]].Name}",
+                step => groupType = (groupType + step + types.Count) % types.Count);
+            StepperRow(parent, () => $"Kiểu: {GroupPatterns[groupPattern].name}",
+                step => groupPattern = (groupPattern + step + GroupPatterns.Length) % GroupPatterns.Length);
+            StepperRow(parent, () => $"Hướng: {GroupSides[groupSide].name}",
+                step => groupSide = (groupSide + step + GroupSides.Length) % GroupSides.Length);
+            StepperRow(parent, () => $"Mỗi đàn: {GroupCounts[groupCountIndex]} con",
+                step => groupCountIndex = Mathf.Clamp(groupCountIndex + step, 0, GroupCounts.Length - 1));
+            ActionRow(parent, "Gọi đàn", () => FireGroup(types[groupType]));
+            ActionRow(parent, "Đàn hải âu 4 góc (như 8:42)", () =>
+                FireGroup(config.TypeOf("HaiAu") >= 0 ? config.TypeOf("HaiAu") : types[groupType], 0, 0, 12));
+            EndGroup();
+        }
+
+        void FireGroup(int type, int pattern = -1, int side = -1, int count = 0)
+        {
+            var p = GroupPatterns[pattern >= 0 ? pattern : groupPattern];
+            // Encircle / scatter have no direction: one event, not one per side.
+            var sides = p.pattern == TimelinePattern.Encircle || p.pattern == TimelinePattern.Scatter
+                ? new[] { TimelineSide.Random }
+                : GroupSides[side >= 0 ? side : groupSide].sides;
+            var total = count > 0 ? count : GroupCounts[groupCountIndex];
+            var wall = p.pattern == TimelinePattern.Wall; // a wall's Count is per row: two rows of half each
+            foreach (var s in sides)
+                timeline.FireNow(new TimelineEvent
+                {
+                    Note = "debug", Pattern = p.pattern, March = p.march, Enemy = (TimelineEnemy)type, Side = s,
+                    Count = wall ? Mathf.Max(1, total / 2) : total, Rows = wall ? 2 : 1, Spacing = 0.8f,
+                    WarningTime = 0f, ShowWarningUI = false, WarningSound = false,
+                });
         }
 
         // Debug: 5 ranged enemies (ink squid) around the hero, just off his reach.

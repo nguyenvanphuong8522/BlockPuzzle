@@ -57,6 +57,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 7e2fe2f05a67a8a44bad795f3a129f87
+    m_Address: UI/RevivePopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 8ac26377becbb8942991ae97caf125b5
     m_Address: UI/LevelUpPopup
     m_ReadOnly: 0

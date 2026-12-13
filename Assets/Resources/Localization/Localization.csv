@@ -387,3 +387,12 @@ tutorial.levelup,Tutorial: first level-up,Level up! Pick one card to get stronge
 tutorial.gear,Tutorial: back on Home after the first run,Open Gear to equip the items you found.,Mở Trang bị để mặc đồ bạn nhặt được.,装備を開いて、手に入れたアイテムを装備しよう。
 tutorial.gear_merge,Tutorial: on the gear page,Tap a slot or an item to equip it. 3 identical items merge into a better one!,Bấm vào ô hoặc món đồ để mặc. 3 món giống nhau ghép thành 1 món tốt hơn!,スロットやアイテムをタップして装備。同じアイテム3つで上位に合成できる！
 tutorial.tap_continue,Tutorial: hint under a text that waits for a tap,Tap to continue,Chạm để tiếp tục,タップして続ける
+revive.title,Revive popup title (the hero died),REVIVE?,HỒI SINH?,
+revive.message,Revive popup text,Get back up right here with full HP.,Hồi sinh ngay tại chỗ với đầy máu.,
+revive.by_gem,Revive popup gem button (the gem cost is shown beside it),Revive,Hồi sinh,
+revive.by_ad,Revive popup rewarded-ad button,Watch an ad,Xem quảng cáo,
+revive.give_up,Revive popup: no revive (Game Over),Accept defeat,Chấp nhận thua cuộc,
+revive.balance,{0} = the player's gems,You have {0} gems,Bạn có {0} gem,
+revive.not_enough,Revive popup: can't pay the gems,Not enough gems,Không đủ gem,
+revive.ad_failed,Revive popup: the ad did not give a reward,No ad right now. Try again later.,Chưa có quảng cáo. Thử lại sau.,
+revive.ad_playing,Revive popup while the ad plays; {0} = seconds left,Watching the ad... {0}s,Đang xem quảng cáo... {0}s,

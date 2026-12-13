@@ -152,6 +152,18 @@ namespace Survivor
         [VContainer.Inject]
         public void ConstructZoom(CameraZoom cameraZoom) => zoom = cameraZoom;
 
+        GemService gemWallet;
+        AdService ads;
+        int revivesUsed;      // this run (PlayerTuning "Hồi sinh": Max Revives Per Run)
+        bool reviveOffered;   // the revive popup was shown for this death
+
+        [VContainer.Inject]
+        public void ConstructRevive(GemService gemService, AdService adService)
+        {
+            gemWallet = gemService;
+            ads = adService;
+        }
+
         public void Start()
         {
             // Lock to 60 FPS everywhere. VSync must be off: while it is on, Unity ignores targetFrameRate and follows the
@@ -172,13 +184,14 @@ namespace Survivor
             hud.PauseClicked += Pause;
             debugPanel.Toggled += OnDebugToggled;
             // The run's popups only (Home / Settings belong to Home.unity).
-            popups.PreloadAsync(name => name != nameof(HomePopup) && name != nameof(SettingsPopup)).Forget();
+            LoadingScreen.Track("popups", popups.PreloadAsync(name => name != nameof(HomePopup) && name != nameof(SettingsPopup)));
             audio.PlayMusic();
 
             // Scene change curtain: it covered the screen while this scene loaded; fade it out.
             fader = ScreenFader.Get(home.TransitionColor);
             fader.Reveal(home.TransitionReveal);
             BeginRun(); // this scene is only loaded to play (Home.unity paid the energy and picked the chapter)
+            LoadingScreen.Complete(LoadingScreen.RunStep); // the loading screen (Play / Restart) may go once popups are in
         }
 
         void BeginRun()
@@ -263,9 +276,14 @@ namespace Survivor
 
         public void Tick()
         {
+            if (LoadingScreen.Covering) return; // Play / Restart loading screen still up: the run starts when it goes
             if (input.DebugTogglePressed) debugPanel.Toggle(); // OnDebugToggled pauses / resumes
             if (debug.ToolsAvailable && input.WasPressed(Key.F4)) gems.SpawnTestRing(20); // test the gem pickup animation
             if (Time.unscaledTime >= autoSaveAt && state != State.Loading) SaveRunNow(); // every few seconds
+
+            // Holding RT on a gamepad speeds the run up (times the normal / x2-button speed); menus run at normal speed.
+            var hold = state == State.Playing && input.FastForwardHeld ? tuning.HoldFastSpeed : 1f;
+            Time.timeScale = debug.GameSpeed * hold;
 
             switch (state)
             {
@@ -352,6 +370,7 @@ namespace Survivor
             state = State.Dying;
             ClearRunSave(); // the hero is dead: no coming back by restarting the app
             deathTimer = 0f;
+            reviveOffered = false;
             haptics.Stop();
             input.Joystick = Vector2.zero;
             hud.LockJoystick();
@@ -364,6 +383,12 @@ namespace Survivor
         // a dead hero, so nothing can hit or revive it. The pause button still works and Resume comes back here.
         void TickDying()
         {
+            // The revive popup is up: the world waits for the answer (Submit = gems, Esc / B = give up).
+            if (popups.IsOpen<RevivePopup>())
+            {
+                if (MenuReady) popups.Get<RevivePopup>().HandleInput(input.SubmitPressed, input.CancelPressed || input.PausePressed);
+                return;
+            }
             if (input.PausePressed)
             {
                 Pause();
@@ -385,7 +410,61 @@ namespace Survivor
             floatingText.Tick(dt);
 
             deathTimer += dt;
-            if (deathTimer >= tuning.DeathDuration + tuning.GameOverDelay) End(false);
+            if (!reviveOffered && CanRevive() && deathTimer >= tuning.DeathDuration)
+            {
+                reviveOffered = true;
+                OfferRevive();
+                return;
+            }
+            if (!reviveOffered && deathTimer >= tuning.DeathDuration + tuning.GameOverDelay) End(false);
+        }
+
+        bool CanRevive() => tuning.ReviveEnabled && revivesUsed < tuning.MaxRevivesPerRun && gemWallet != null;
+
+        // After the death animation: revive for gems, for a rewarded ad (AdService), or give up (Game Over).
+        void OfferRevive()
+        {
+            menuOpenedAt = Time.unscaledTime;
+            hud.ReleaseJoystick();
+            ShowRevive(new ReviveData
+            {
+                GemCost = tuning.ReviveGemCost,
+                Gems = () => gemWallet.Current,
+                AdAvailable = tuning.ReviveByAd && ads != null && ads.IsRewardedReady("revive"),
+                OnGem = () =>
+                {
+                    if (!gemWallet.TrySpend(tuning.ReviveGemCost, "revive")) return false;
+                    Revive("gem");
+                    return true;
+                },
+                OnAd = done => ads.ShowRewarded("revive", watched =>
+                {
+                    if (watched && state == State.Dying) Revive("ad");
+                    done(watched);
+                }),
+                AdRemaining = () => ads != null ? ads.Remaining : 0f,
+                OnGiveUp = () => End(false),
+            });
+        }
+
+        // No revive prefab in PopupCatalog (menu "Survivor/Add revive popup" not run yet): straight to Game Over.
+        async void ShowRevive(ReviveData data)
+        {
+            var popup = await popups.ShowAsync<RevivePopup>(data);
+            if (popup == null && state == State.Dying) End(false);
+        }
+
+        void Revive(string how)
+        {
+            if (state != State.Dying) return;
+            revivesUsed++;
+            UnityEngine.Debug.Log($"[Run] Revived ({how}), {revivesUsed}/{tuning.MaxRevivesPerRun} this run.");
+            player.Revive(tuning.ReviveHpFraction, tuning.ReviveInvulnerableSeconds);
+            enemies.PushAway(player.Position, tuning.RevivePushRadius, tuning.RevivePushSpeed);
+            if (tuning.RevivePushRadius > 0f) enemyBullets.Clear();
+            hud.UnlockJoystick();
+            audio.PlayMusic();
+            state = State.Playing;
         }
 
         public void LateTick()
