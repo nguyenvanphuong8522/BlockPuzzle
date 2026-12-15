@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: BachTuoc_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: 4f8b25f2394d6ef4cab33a7034576f4e
+    FileId: 21300000
   Hp: 600
   Speed: 1.6
   Damage: 12

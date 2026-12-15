@@ -32,7 +32,7 @@ namespace Survivor
             ChapterService.Challenge = null; // back on Home: the next run is a chapter unless a challenge is started
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = GameController.TargetFps;
-            Time.timeScale = 1f;
+            Time.timeScale = EditorTimeScale.Multiplier; // 1, or the Editor toolbar slider
             UiEvents.Ensure(); // one EventSystem for the whole game (survives going back to Home)
 
             var fader = ScreenFader.Get(settings.TransitionColor);

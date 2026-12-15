@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 00cab7cc76604fe459a560f9b5118921, type: 3}
   m_Name: KangarooBoxer
   m_EditorClassIdentifier: Survivor::Survivor.KangarooBoxerData
+  PreviewImage:
+    Guid: a24ab0ccbb5c75d4aa72114c9deb3e78
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Chu\u1ED9t T\xFAi \u0110\u1EA5m B\u1ED1c"
   Description: "Tung c\xFA \u0111\u1EA5m g\u0103ng \u0111\u1ECF bay ra m\u1ED9t \u0111o\u1EA1n
@@ -29,6 +32,7 @@ MonoBehaviour:
   SortOrder: 16
   MaxLevel: 5
   BodyScale: 1
+  FlipDelay: 0.3
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
@@ -44,15 +48,23 @@ MonoBehaviour:
   - 1.15
   - 1
   Punches: 0100000001000000020000000200000003000000
-  Pierce: 0200000002000000030000000300000004000000
-  Range: 5.5
-  FistReach: 3.6
-  FistSpeed: 16
-  FistRadius: 0.38
-  FistSize: 0.7
-  ComboGap: 0.14
+  Pierce: 8096980080969800809698008096980080969800
+  Range: 3.3
+  FistReach: 2
+  FistSpeed: 13
+  FistRadius: 0.7
+  FistSize: 1.7
+  ComboGap: 0.1
+  ComboSpread: 10
+  HandSpacing: 0.24
   Knockback: 7
-  LaunchOffset: 0.45
+  LaunchOffset: 0.2
+  DashToTarget: 1
+  DashSpeed: 18
+  ReturnSpeed: 16
+  MaxDashTime: 0.35
+  DashStopDistance: 1
+  StayTime: 0.12
   StreakColor: {r: 1, g: 0.45, b: 0.35, a: 0.45}
   HitColor: {r: 1, g: 0.85, b: 0.6, a: 0.95}
   ScreenShake: 0.03

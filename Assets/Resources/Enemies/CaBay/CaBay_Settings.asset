@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d82982ed78057244ea3240e9db92b5ac, type: 3}
   m_Name: CaBay_Settings
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeSettings
+  PreviewImage:
+    Guid: 90cbaf6a8ac5ea44dbed1cc33f6702fa
+    FileId: 21300000
   CanBeElite: 1
   LeavesPoison: 0
   PoisonRadius: 1.1

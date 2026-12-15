@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: CayAnThitCon_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: f131839e97386b94895ad0ce52a01522
+    FileId: 21300000
   Hp: 300
   Speed: 1.6
   Damage: 6

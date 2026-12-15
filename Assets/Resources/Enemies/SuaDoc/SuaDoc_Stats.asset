@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: SuaDoc_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: c3b329c89dce26a4fbf1265820724bae
+    FileId: 21300000
   Hp: 180
   Speed: 1.5
   Damage: 7

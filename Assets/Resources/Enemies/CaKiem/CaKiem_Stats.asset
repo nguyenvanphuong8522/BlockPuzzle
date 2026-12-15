@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: CaKiem_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: 4b640735b1657f34483840c842bf0c17
+    FileId: 21300000
   Hp: 280
   Speed: 1.9
   Damage: 7

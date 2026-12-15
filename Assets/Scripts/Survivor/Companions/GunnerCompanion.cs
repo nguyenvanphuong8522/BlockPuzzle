@@ -20,12 +20,13 @@ namespace Survivor
         float BulletSpeed => data.BulletSpeed;
         const float BulletRadius = 0.08f;
         const float AimTurnSpeed = 18f;     // how fast the gun swings toward a new target
-        const float GunSize = 0.24f;        // world height of the gun sprite
-        const float GripOffset = 0.1f;      // the gun's center sits this far in front of the hands
-        const float MuzzleOffset = 0.2f;    // muzzle tip, measured from the gun's center
+        // Gun size and placement: the "Súng" section of Gunner.asset.
+        float GunSize => data.GunSize;
+        float GripOffset => data.GripOffset;
+        float MuzzleOffset => data.MuzzleOffset;
+        float FlashSize => data.FlashSize;
+        float Recoil => data.Recoil;
         const float FlashTime = 0.05f;
-        const float FlashSize = 0.24f;
-        const float Recoil = 0.05f;
 
         float Radius => 0.4f * Data.BodyScale; // body size (CompanionData.BodyScale)
         const int IdleFrames = 4, BlinkFrame = 4;
@@ -43,7 +44,7 @@ namespace Survivor
         public override float SightRadius(CompanionContext ctx) => At(Range);
 
         bool AimsLeft => aim.x < 0f;
-        Vector2 Hands => Position + new Vector2(AimsLeft ? -0.17f : 0.17f, 0f) * Data.BodyScale;
+        Vector2 Hands => Position + new Vector2(ShownFacingLeft ? -data.HandsOffset.x : data.HandsOffset.x, data.HandsOffset.y) * Data.BodyScale;
         Vector2 GunCenter => Hands + aim * (GripOffset - kick);
         Vector2 Muzzle => GunCenter + aim * MuzzleOffset;
 
@@ -100,7 +101,7 @@ namespace Survivor
             if (anim != null && anim.Frames.Length >= 5 && anim.Frames[0] != null)
             {
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
-                    Radius * 2.6f, Color.white, flipX: AimsLeft, sortY: feet);
+                    Radius * 2.6f, Color.white, flipX: Facing(AimsLeft), sortY: feet);
             }
             else
             {

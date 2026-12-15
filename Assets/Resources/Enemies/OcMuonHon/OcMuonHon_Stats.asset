@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: OcMuonHon_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: aeb21b6f3536a614793073641cd15bda
+    FileId: 21300000
   Hp: 1500
   Speed: 5
   Damage: 16

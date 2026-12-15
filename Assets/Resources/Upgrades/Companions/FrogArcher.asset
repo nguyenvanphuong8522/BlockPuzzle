@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3025e86c951b854d99c11b909b28966, type: 3}
   m_Name: FrogArcher
   m_EditorClassIdentifier: Survivor::Survivor.FrogArcherData
+  PreviewImage:
+    Guid: 914f024b052db734883404f5e6d25470
+    FileId: 21300000
   Enabled: 1
   DisplayName: Robin Hood
   Description: "H\u1EE2P TH\u1EC2 \u1EBEch N\xE1 Thun + Cung Th\u1EE7 N\xF3n L\xE1:
@@ -24,6 +27,7 @@ MonoBehaviour:
   SortOrder: 12
   MaxLevel: 1
   BodyScale: 1.2
+  FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: 6162221c6061ec544b6c262702a89a3f, type: 2}
   - {fileID: 11400000, guid: 07f76f774f0949c4094bbb50fa0b2c8d, type: 2}

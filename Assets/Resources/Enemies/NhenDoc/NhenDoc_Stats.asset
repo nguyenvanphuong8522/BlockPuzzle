@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: NhenDoc_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: e62a8c862682c54409c2d4ec48bf5738
+    FileId: 21300000
   Hp: 100
   Speed: 1.8
   Damage: 5

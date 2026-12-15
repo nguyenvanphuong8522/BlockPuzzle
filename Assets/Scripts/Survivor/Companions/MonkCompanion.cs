@@ -110,7 +110,7 @@ namespace Survivor
             var anim = Look(ctx);
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f), r * 2.7f,
-                    Color.white, flipX: Position.x > ctx.Player.Position.x, sortY: feet);
+                    Color.white, flipX: Facing(Position.x > ctx.Player.Position.x), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, r, new Color(0.95f, 0.65f, 0.2f), 0f, feet);
 

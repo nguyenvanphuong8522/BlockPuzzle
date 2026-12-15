@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 789d7746b3ea4af45974cfb462925778, type: 3}
   m_Name: Magnet
   m_EditorClassIdentifier: Survivor::Survivor.ItemData
+  PreviewImage:
+    Guid: c38a69aa6ece504469983ff2485a0fb7
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Nam Ch\xE2m"
   Description: "T\u0103ng {0}% t\u1EA7m h\xFAt kinh nghi\u1EC7m."

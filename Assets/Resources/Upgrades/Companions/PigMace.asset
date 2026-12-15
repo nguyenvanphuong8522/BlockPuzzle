@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f13d7cde8da06b4382eca68fde66d4a, type: 3}
   m_Name: PigMace
   m_EditorClassIdentifier: Survivor::Survivor.PigMaceData
+  PreviewImage:
+    Guid: 2c2e55902a53cb843934c569f69e146d
+    FileId: 21300000
   Enabled: 1
   DisplayName: "L\u1EE3n C\u1EA7m Tr\xF9y"
   Description: "M\u1ED7i 18 gi\xE2y t\u1EB7ng hero ng\u1EABu nhi\xEAn +ATK ho\u1EB7c
@@ -26,6 +29,7 @@ MonoBehaviour:
   SortOrder: 5
   MaxLevel: 5
   BodyScale: 1
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:

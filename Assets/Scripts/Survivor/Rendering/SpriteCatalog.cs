@@ -148,6 +148,40 @@ namespace Survivor
         public SpriteAnim Enemy(int type) =>
             Enemies != null && type < Enemies.Length && Enemies[type] != null && !Enemies[type].IsEmpty ? Enemies[type] : null;
 
+        // Picture of a companion (upgrade cards, fusion diagram): the asset's Icon, or its own model (first idle frame).
+        public Sprite CompanionIcon(CompanionData data)
+        {
+            if (data == null) return null;
+            if (data.Icon != null) return data.Icon;
+            var anim = data.Kind switch
+            {
+                CompanionKind.Monkey => Monkey,
+                CompanionKind.SwordOtter => Otter,
+                CompanionKind.TurtleMage => Turtle,
+                CompanionKind.Gunner => Gunner,
+                CompanionKind.SlingFrog => Frog,
+                CompanionKind.PigMace => Pig,
+                CompanionKind.Wukong => Wukong,
+                CompanionKind.BearRifle => Bear,
+                CompanionKind.Cowboy => Cowboy,
+                CompanionKind.Monk => Monk,
+                CompanionKind.ChiPheo => Drunk,
+                CompanionKind.Archer => Archer,
+                CompanionKind.FrogArcher => FrogArcher,
+                CompanionKind.Rocketeer => Rocketeer,
+                CompanionKind.Buddha => Buddha,
+                CompanionKind.LightningOrb => LightningOrb,
+                CompanionKind.LaserSoldier => LaserSoldier,
+                CompanionKind.RedMech => RedMech,
+                CompanionKind.KangarooBoxer => Kangaroo,
+                CompanionKind.StormOwl => StormOwl,
+                CompanionKind.BoltKangaroo => BoltKangaroo,
+                CompanionKind.FlameBear => FlameBear,
+                _ => null
+            };
+            return anim != null && anim.Frames != null && anim.Frames.Length > 0 ? anim.Frames[0] : null;
+        }
+
         public static SpriteCatalog LoadOrEmpty()
         {
             var catalog = Resources.Load<SpriteCatalog>("SpriteCatalog");

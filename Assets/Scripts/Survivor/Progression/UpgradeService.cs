@@ -305,37 +305,7 @@ namespace Survivor
         }
 
         // Card picture: the asset's Icon, or the companion's own model (first idle frame).
-        Sprite IconFor(CompanionData data)
-        {
-            if (data.Icon != null) return data.Icon;
-            var anim = data.Kind switch
-            {
-                CompanionKind.Monkey => sprites.Monkey,
-                CompanionKind.SwordOtter => sprites.Otter,
-                CompanionKind.TurtleMage => sprites.Turtle,
-                CompanionKind.Gunner => sprites.Gunner,
-                CompanionKind.SlingFrog => sprites.Frog,
-                CompanionKind.PigMace => sprites.Pig,
-                CompanionKind.Wukong => sprites.Wukong,
-                CompanionKind.BearRifle => sprites.Bear,
-                CompanionKind.Cowboy => sprites.Cowboy,
-                CompanionKind.Monk => sprites.Monk,
-                CompanionKind.ChiPheo => sprites.Drunk,
-                CompanionKind.Archer => sprites.Archer,
-                CompanionKind.FrogArcher => sprites.FrogArcher,
-                CompanionKind.Rocketeer => sprites.Rocketeer,
-                CompanionKind.Buddha => sprites.Buddha,
-                CompanionKind.LightningOrb => sprites.LightningOrb,
-                CompanionKind.LaserSoldier => sprites.LaserSoldier,
-                CompanionKind.RedMech => sprites.RedMech,
-                CompanionKind.KangarooBoxer => sprites.Kangaroo,
-                CompanionKind.StormOwl => sprites.StormOwl,
-                CompanionKind.BoltKangaroo => sprites.BoltKangaroo,
-                CompanionKind.FlameBear => sprites.FlameBear,
-                _ => null
-            };
-            return anim != null && anim.Frames != null && anim.Frames.Length > 0 ? anim.Frames[0] : null;
-        }
+        Sprite IconFor(CompanionData data) => sprites.CompanionIcon(data);
 
         // ---- Fusion: a companion whose asset lists "Fusion Of" (e.g. monkey king = monkey + otter) ----
 

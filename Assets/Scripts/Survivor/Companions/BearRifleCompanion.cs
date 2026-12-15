@@ -41,14 +41,14 @@ namespace Survivor
             var s = ctx.Sprites.Rifle;
             return s != null ? data.GunSize * s.rect.width / s.rect.height : data.GunSize * 4f;
         }
-        Vector2 Hands => Position + new Vector2(AimsLeft ? -0.17f : 0.17f, -0.02f) * Data.BodyScale;
+        Vector2 Hands => Position + new Vector2(ShownFacingLeft ? -0.17f : 0.17f, -0.02f) * Data.BodyScale;
         Vector2 GunDir => reloading ? ReloadDir : aim;
         Vector2 ReloadDir
         {
             get
             {
                 // Tipped up while reloading, with a little wiggle.
-                var deg = (AimsLeft ? 125f : 55f) + Mathf.Sin(reloadTime * 18f) * 6f;
+                var deg = (ShownFacingLeft ? 125f : 55f) + Mathf.Sin(reloadTime * 18f) * 6f;
                 return new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
             }
         }
@@ -129,7 +129,7 @@ namespace Survivor
             var anim = ctx.Sprites.Bear;
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
-                    Radius * 2.7f, Color.white, flipX: AimsLeft, sortY: feet);
+                    Radius * 2.7f, Color.white, flipX: Facing(AimsLeft), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, Radius, new Color(0.6f, 0.42f, 0.26f), 0f, feet);
 
@@ -139,7 +139,7 @@ namespace Survivor
             var center = GunCenter(ctx);
             if (ctx.Sprites.Rifle != null)
                 renderer.SpriteRotated(RenderLayer.World, ctx.Sprites.Rifle, center, data.GunSize, angle, Color.white,
-                    flipY: AimsLeft, sortY: feet - 0.01f);
+                    flipY: dir.x < 0f, sortY: feet - 0.01f);
             else
                 renderer.Streak(RenderLayer.World, center, GunLength(ctx), data.GunSize * 0.4f, angle, new Color(0.35f, 0.3f, 0.28f));
 

@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 789d7746b3ea4af45974cfb462925778, type: 3}
   m_Name: Shoes
   m_EditorClassIdentifier: Survivor::Survivor.ItemData
+  PreviewImage:
+    Guid: 4990ea611ea74e64a8943b4670726200
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Gi\xE0y Gi\xF3"
   Description: "T\u0103ng {0}% t\u1ED1c \u0111\u1ED9 ch\u1EA1y."

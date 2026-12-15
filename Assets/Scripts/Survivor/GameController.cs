@@ -283,7 +283,7 @@ namespace Survivor
 
             // Holding RT on a gamepad speeds the run up (times the normal / x2-button speed); menus run at normal speed.
             var hold = state == State.Playing && input.FastForwardHeld ? tuning.HoldFastSpeed : 1f;
-            Time.timeScale = debug.GameSpeed * hold;
+            Time.timeScale = debug.GameSpeed * hold * EditorTimeScale.Multiplier; // x Editor toolbar slider (1 in builds)
 
             switch (state)
             {

@@ -9,12 +9,12 @@ namespace Survivor
     [CreateAssetMenu(menuName = "Survivor/Companion/Chuột Túi Tia Chớp (hợp thể)", fileName = "BoltKangaroo")]
     public sealed class BoltKangarooData : CompanionData
     {
-        [Header("Tuyệt chiêu")]
+        [Header("Kỹ năng đặc biệt: nổi điên đấm sát")]
         [Tooltip("How long it fights on its own each time (seconds).")]
         [Min(0.5f)] public float RampageTime = 20f;
         [Tooltip("Seconds next to the hero before the next rampage (multiplied by the hero's Haste).")]
         [Min(0f)] public float Cooldown = 8f;
-        [Tooltip("Damage of one punch.")]
+        [Tooltip("Special skill (rampage): damage of one punch.")]
         [Min(0f)] public float Damage = 300f;
         [Tooltip("Seconds between punches.")]
         [Min(0.02f)] public float PunchInterval = 0.12f;
@@ -24,6 +24,34 @@ namespace Survivor
         [Min(0f)] public float PunchSplash = 0.7f;
         [Tooltip("Push of a punch (small, so the target stays in reach).")]
         [Min(0f)] public float Knockback = 0.6f;
+
+        [Header("Đòn thường: găng tay bay (như Kangaroo Boxer)")]
+        [Tooltip("Normal attack, between rampages: seconds between two combos (multiplied by the hero's Haste).")]
+        [Min(0.05f)] public float NormalCooldown = 1.2f;
+        [Tooltip("Normal attack: only enemies within this distance of it are punched at (world units).")]
+        [Min(0.5f)] public float NormalRange = 6f;
+        [Tooltip("Normal attack: gloves per combo.")]
+        [Min(1)] public int Punches = 2;
+        [Tooltip("Seconds between two gloves of a combo (0 = all at once).")]
+        [Min(0f)] public float ComboGap = 0.1f;
+        [Tooltip("Angle between two neighbouring gloves of a combo (degrees).")]
+        [Min(0f)] public float ComboSpread = 10f;
+        [Tooltip("Damage of one glove (multiplied by the hero's Might).")]
+        [Min(0f)] public float FistDamage = 200f;
+        [Tooltip("Push of a glove.")]
+        [Min(0f)] public float FistKnockback = 4f;
+        [Tooltip("Speed of a glove (world units per second).")]
+        [Min(1f)] public float FistSpeed = 18f;
+        [Tooltip("How far a glove flies before it vanishes (world units). Keep it above Stand Off.")]
+        [Min(0.2f)] public float FistReach = 3f;
+        [Tooltip("Enemies inside this circle around a glove are hit (world units).")]
+        [Min(0.05f)] public float FistRadius = 0.55f;
+        [Tooltip("Size of the glove picture (longest side, world units).")]
+        [Min(0.1f)] public float FistSize = 1.3f;
+        [Tooltip("Enemies one glove can hit before it vanishes.")]
+        [Min(1)] public int Pierce = 2;
+        [Tooltip("Streak behind a flying glove.")]
+        public Color StreakColor = new Color(1f, 0.75f, 0.3f, 0.45f);
 
         [Header("Di chuyển")]
         [Tooltip("Running speed during the rampage (world units per second).")]

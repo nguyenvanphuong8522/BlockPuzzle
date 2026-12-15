@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d82982ed78057244ea3240e9db92b5ac, type: 3}
   m_Name: CayAnThitCon_Settings
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeSettings
+  PreviewImage:
+    Guid: f131839e97386b94895ad0ce52a01522
+    FileId: 21300000
   CanBeElite: 0
   LeavesPoison: 0
   PoisonRadius: 1.1
@@ -24,7 +27,16 @@ MonoBehaviour:
   PoisonEdgeColor: {r: 0.8, g: 0.4, b: 1, a: 0.85}
   PoisonBubbleColor: {r: 0.88, g: 0.62, b: 1, a: 0.9}
   PoisonBubbles: 6
+  DeathRoll: 0
+  RollSpeed: 9
+  RollFriction: 2.5
+  RollTime: 1.1
+  RollSpin: 0.6
+  RollHop: 0.35
+  RollHopRate: 5
+  RollSpread: 15
   KnockbackScale: 1
+  CollisionWeight: 1
   NumberScale: 1
   NumberHeight: 0.5
   NumberSpread: 2
@@ -45,3 +57,11 @@ MonoBehaviour:
   ShotGlowColor: {r: 0.45, g: 0.85, b: 0.3, a: 0.4}
   ShotGlowSize: 2.2
   ShotCoreColor: {r: 0.835, g: 0.955, b: 0.79, a: 1}
+  ShotShape: 0
+  LanceLength: 2.4
+  LanceWidth: 0.22
+  LanceSprite: {fileID: 0}
+  AimLockTime: 0.3
+  TelegraphLength: 10
+  TelegraphWidth: 0.07
+  TelegraphColor: {r: 1, g: 0.15, b: 0.1, a: 0.6}

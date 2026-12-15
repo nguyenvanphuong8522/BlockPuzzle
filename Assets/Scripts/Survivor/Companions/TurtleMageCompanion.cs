@@ -52,7 +52,7 @@ namespace Survivor
         public override float SightRadius(CompanionContext ctx) => SightRange;
 
         // Where the orb leaves: the gem on top of the staff.
-        Vector2 StaffTip => Position + new Vector2(facingLeft ? -0.36f : 0.36f, 0.3f);
+        Vector2 StaffTip => Position + new Vector2(ShownFacingLeft ? -0.36f : 0.36f, 0.3f);
 
         public override void Tick(float dt, CompanionContext ctx)
         {
@@ -149,7 +149,7 @@ namespace Survivor
             if (anim != null && anim.Frames.Length >= 6 && anim.Frames[0] != null)
             {
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
-                    Radius * 2.6f, Color.white, flipX: facingLeft, sortY: feet);
+                    Radius * 2.6f, Color.white, flipX: Facing(facingLeft), sortY: feet);
             }
             else
             {

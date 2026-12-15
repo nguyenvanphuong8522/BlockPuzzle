@@ -12,14 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: CaBay_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
-  Hp: 50
+  PreviewImage:
+    Guid: 90cbaf6a8ac5ea44dbed1cc33f6702fa
+    FileId: 21300000
+  Hp: 30
   Speed: 3.5
   Damage: 4
   Radius: 0.4
   SpriteHeight: 1
   EliteHpMultiplier: 15
   EliteDamageMultiplier: 1.5
-  EliteSpeedMultiplier: 1
+  EliteSpeedMultiplier: 0.8
   EliteSizeMultiplier: 1.8
   EliteXpMultiplier: 5
   EliteKnockbackMultiplier: 0.01

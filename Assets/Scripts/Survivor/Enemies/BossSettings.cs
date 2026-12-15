@@ -7,8 +7,14 @@ namespace Survivor
     // Each skill is only used when the hero is within its distance range (from the boss center):
     // e.g. bullets when he is close, dash when he is far, claw swipe when he is in reach.
     [CreateAssetMenu(menuName = "Survivor/Boss Settings", fileName = "BossSettings")]
-    public sealed class BossSettings : ScriptableObject
+    public sealed class BossSettings : ScriptableObject, IHasEditorPreview
     {
+        [Header("Editor")]
+        [Tooltip("Picture shown for this asset in the Game Config window and the Inspector. Editor only: the game never " +
+                 "uses it and it is not packed into a build. Fill empty ones: Survivor/Editor Previews/Fill Empty.")]
+        public EditorPreview PreviewImage;
+        EditorPreview IHasEditorPreview.Preview { get => PreviewImage; set => PreviewImage = value; }
+
         [Header("Hiển thị")]
         [Tooltip("Picture on the boss bar / countdown / warning. Empty = first frame of its art.")]
         public Sprite Icon;

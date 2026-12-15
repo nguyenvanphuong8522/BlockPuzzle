@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c52f1c18347d1a478565a2f520082fa, type: 3}
   m_Name: Rocketeer
   m_EditorClassIdentifier: Survivor::Survivor.RocketeerData
+  PreviewImage:
+    Guid: 353b1ffb9239fc34dab2e6279d68808e
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Ph\xE1o Th\u1EE7 T\xEAn L\u1EEDa"
   Description: "H\u1EE2P TH\u1EC2 R\xF9a Ph\xE1p S\u01B0 + Ch\xED Ph\xE8o: b\u1EAFn
@@ -22,7 +25,8 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 13
   MaxLevel: 1
-  BodyScale: 1.2
+  BodyScale: 1.4
+  FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: 9ff7558ef8967ec40859d070b5458237, type: 2}
   - {fileID: 11400000, guid: bfdac861572add342b54e2f1bc3b3f98, type: 2}
@@ -34,11 +38,11 @@ MonoBehaviour:
   - 1200
   - 1450
   BlastRadius:
-  - 1.8
-  - 1.9
-  - 2
-  - 2.2
-  - 2.4
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
   Cooldown:
   - 1.6
   - 1.5
@@ -54,7 +58,7 @@ MonoBehaviour:
   SideCurve: 0.25
   VolleyGap: 0.12
   Knockback: 3
-  ScreenShake: 0.12
+  ScreenShake: 0.25
   ExplosionTime: 0.45
   Scorch: {r: 0.12, g: 0.06, b: 0.04, a: 0.35}
   ScorchTime: 1.2
@@ -80,7 +84,7 @@ MonoBehaviour:
   FireFadeTime: 0.5
   RocketSize: 1.5
   TrailLifetime: 0.4
-  TrailWidth: 0.2
+  TrailWidth: 0.32
   TrailColor: {r: 0.95, g: 0.92, b: 0.88, a: 0.6}
   ExhaustColor: {r: 1, g: 0.6, b: 0.15, a: 0.9}
   ShowLandingMark: 1

@@ -37,7 +37,7 @@ namespace Survivor
             var s = frames != null && frames.Length > 0 ? frames[0] : null;
             return s != null ? data.GunSize * s.rect.width / s.rect.height : data.GunSize * 2.3f;
         }
-        Vector2 Hands => Position + new Vector2(AimsLeft ? -0.2f : 0.2f, -0.04f) * data.BodyScale;
+        Vector2 Hands => Position + new Vector2(ShownFacingLeft ? -0.2f : 0.2f, -0.04f) * data.BodyScale;
         Vector2 GunCenter(CompanionContext ctx) =>
             Hands + aim * ((0.5f - GripFraction) * GunLength(ctx) - kick);
         Vector2 Muzzle(CompanionContext ctx) => GunCenter(ctx) + aim * (GunLength(ctx) * 0.47f);
@@ -98,7 +98,7 @@ namespace Survivor
             var anim = ctx.Sprites.Cowboy;
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f),
-                    r * 2.6f, Color.white, flipX: AimsLeft, sortY: feet);
+                    r * 2.6f, Color.white, flipX: Facing(AimsLeft), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, r, new Color(0.65f, 0.45f, 0.3f), 0f, feet);
 

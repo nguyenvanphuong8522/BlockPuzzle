@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: CuaCon_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: cd8769bb74d3e104a90f4e6a444fda2c
+    FileId: 21300000
   Hp: 80
   Speed: 1.7
   Damage: 5

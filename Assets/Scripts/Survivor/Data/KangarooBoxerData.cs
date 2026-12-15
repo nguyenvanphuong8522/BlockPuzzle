@@ -28,12 +28,34 @@ namespace Survivor
         [Min(0.05f)] public float FistRadius = 0.38f;
         [Tooltip("Drawn height of the fist (world units).")]
         [Min(0.05f)] public float FistSize = 0.7f;
-        [Tooltip("Time between the fists of a combo (seconds).")]
+        [Tooltip("Time between the fists of a combo (seconds). 0 = all fists of the combo leave together.")]
         [Min(0f)] public float ComboGap = 0.14f;
+        [Tooltip("Angle between two neighbouring fists of a combo (degrees). The fan is centered on the target: " +
+                 "2 fists = half each side of the aim, 3 = left, middle, right. 0 = every fist goes straight at the target.")]
+        [Range(0f, 90f)] public float ComboSpread = 20f;
+        [Tooltip("Distance between the two hands (world units): the fists of a combo leave alternately from the left " +
+                 "and the right hand.")]
+        [Min(0f)] public float HandSpacing = 0.24f;
         [Tooltip("Push of a fist hit.")]
         [Min(0f)] public float Knockback = 7f;
         [Tooltip("Fist leaves from this far in front of the kangaroo (world units).")]
         [Min(0f)] public float LaunchOffset = 0.45f;
+
+        [Header("Lao tới (như Heo Chùy)")]
+        [Tooltip("On = it dashes to the nearest enemy, punches its combo forward from there, waits Stay Time and runs back " +
+                 "to the hero. Off = it punches from its place next to the hero.")]
+        public bool DashToTarget = true;
+        [Tooltip("Speed when dashing to the enemy (world units per second).")]
+        [Min(0.5f)] public float DashSpeed = 18f;
+        [Tooltip("Speed when running back next to the hero.")]
+        [Min(0.5f)] public float ReturnSpeed = 16f;
+        [Tooltip("Longest a dash may last (seconds); it punches from wherever it is when the time is up.")]
+        [Min(0.05f)] public float MaxDashTime = 0.35f;
+        [Tooltip("It stops this far from the enemy and punches from there (world units). Keep it under Fist Reach.")]
+        [Min(0f)] public float DashStopDistance = 1.2f;
+        [Tooltip("How long it stays once every fist of the combo has finished flying, before running back (seconds). " +
+                 "0 = as soon as the last fist is done.")]
+        [Min(0f)] public float StayTime = 0.12f;
 
         [Header("Hiệu ứng")]
         public Color StreakColor = new Color(1f, 0.45f, 0.35f, 0.45f);

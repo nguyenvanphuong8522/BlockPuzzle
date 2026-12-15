@@ -12,8 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: HaiAu_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: 9dccfd18d71460649957229b7722fb65
+    FileId: 21300000
   Hp: 50
-  Speed: 3
+  Speed: 8
   Damage: 4
   Radius: 0.3
   SpriteHeight: 0.81

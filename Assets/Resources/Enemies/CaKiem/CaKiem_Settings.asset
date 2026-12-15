@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d82982ed78057244ea3240e9db92b5ac, type: 3}
   m_Name: CaKiem_Settings
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeSettings
+  PreviewImage:
+    Guid: 4b640735b1657f34483840c842bf0c17
+    FileId: 21300000
   CanBeElite: 1
   LeavesPoison: 0
   PoisonRadius: 1.1
@@ -33,6 +36,7 @@ MonoBehaviour:
   RollHopRate: 5
   RollSpread: 15
   KnockbackScale: 1
+  CollisionWeight: 1
   NumberScale: 1
   NumberHeight: 0.5
   NumberSpread: 2

@@ -265,7 +265,7 @@ static class ArtGen
         Gun();
         for (var f = 0; f < 6; f++) Monkey(f);
         for (var f = 0; f < 7; f++) Otter(f);
-        for (var f = 0; f < 3; f++) Slash(f);
+        for (var f = 0; f < SlashFrames; f++) Slash(f);
         for (var f = 0; f < 6; f++) Turtle(f);
         for (var f = 0; f < 2; f++) MagicOrb(f);
         for (var f = 0; f < 4; f++) Blast(f);
@@ -344,6 +344,20 @@ static class ArtGen
     {
         dir = outputDir;
         UiChallengeIcon();
+    }
+
+    // Only the melee slash fan effect fx_slash_0..2 (used to redraw it without redrawing everything).
+    public static void RunSlash(string outputDir)
+    {
+        dir = outputDir;
+        for (var f = 0; f < SlashFrames; f++) Slash(f);
+    }
+
+    // Only the gunner's gun weapon_smg (used to redraw it without redrawing everything).
+    public static void RunSmg(string outputDir)
+    {
+        dir = outputDir;
+        Smg();
     }
 
     // Only the HUD kill counter skull (used to add it without redrawing everything).
@@ -4727,34 +4741,79 @@ static class ArtGen
         c.Limb(Paint.Hex("F2B632"), 5, x + px * 9, y + py * 9, x - px * 9, y - py * 9);  // guard
     }
 
-    // ---------- Slash effect: a 120-degree crescent centered on the image, pointing right ----------
-    // White so the game can tint it. 0 = first half of the swing, 1 = full arc, 2 = fading thin arc.
+    // ---------- Slash effect: a sword slash sweeping the 120-degree fan, centered on the image, pointing right ----------
+    // White so the game can tint it. The blade sweeps from -60 (bottom) to +60 (top): a bright crescent at the rim
+    // (thickest at the blade, thin at its tail) leaves a soft trail over the fan it has swept, brightest just behind
+    // the blade and toward the rim. No hard lines on the fan's sides.
+    // 0-3 = the sweep, 4-5 = the trail fading after the cut.
+    const int SlashFrames = 6;
     static void Slash(int f)
     {
         using (var c = new Canvas(256, 256, 0f))
         {
             const float cx = 128, cy = 128, outer = 120;
-            var end = f == 0 ? 0f : 60f;          // swing goes from -60 (bottom) to +60 (top)
-            var thick = f == 2 ? 0.55f : 1f;
-            var alpha = f == 2 ? 150 : 235;
-            c.Fill(Crescent(cx, cy, outer + 4, -60, end, 78 * thick), Color.FromArgb(alpha / 3, 255, 255, 255)); // glow
-            c.Fill(Crescent(cx, cy, outer, -60, end, 58 * thick), Color.FromArgb(alpha, 230, 245, 255));
-            c.Fill(Crescent(cx, cy, outer - 5, -60, end, 22 * thick), Color.FromArgb(Math.Min(255, alpha + 20), 255, 255, 255));
+            const float a0 = -60f;
+            var heads = new[] { -20f, 20f, 50f, 60f, 60f, 60f };   // blade angle per frame
+            var tails = new[] { -60f, -60f, -55f, -40f, -5f, 30f }; // where the rim crescent starts
+            var trails = new[] { 1f, 1f, 1f, 0.9f, 0.55f, 0.25f };  // trail strength
+            var thicks = new[] { 0.75f, 1f, 1f, 0.85f, 0.55f, 0.35f };
+            var head = heads[f];
+
+            // Trail over the swept fan, per pixel: brightest just behind the blade and toward the rim, every edge soft.
+            var trail = trails[f];
+            for (var py = 0; py < 256; py++)
+                for (var px = 0; px < 256; px++)
+                {
+                    float dx = px + 0.5f - cx, dy = cy - (py + 0.5f);
+                    var d = (float)Math.Sqrt(dx * dx + dy * dy);
+                    if (d < 4f || d > outer + 1f) continue;
+                    var ang = (float)(Math.Atan2(dy, dx) * 180.0 / Math.PI);
+                    if (ang < a0 || ang > head) continue;
+                    var u = (ang - a0) / (head - a0);                  // 0 at the start of the swing, 1 at the blade
+                    var along = (float)Math.Pow(u, 1.4) * Smooth01((head - ang) / 7f) * Smooth01((ang - a0) / 10f);
+                    var rr = d / outer;
+                    var across = (float)Math.Pow(Smooth01((rr - 0.08f) / 0.92f), 1.3) * Math.Min(1f, (outer + 1f - d) / 2f);
+                    var al = (int)(175 * trail * along * across);
+                    if (al > 0) c.Bitmap.SetPixel(px, py, Color.FromArgb(al, 225, 240, 255));
+                }
+
+            // Blade crescent at the rim.
+            var tail = tails[f];
+            var th = thicks[f];
+            var alpha = f < 4 ? 245 : f == 4 ? 190 : 120;
+            c.Fill(BladeArc(cx, cy, outer + 5, tail, head, 44 * th), Color.FromArgb(alpha / 4, 255, 255, 255)); // glow
+            c.Fill(BladeArc(cx, cy, outer, tail, head, 30 * th), Color.FromArgb(alpha, 225, 242, 255));
+            c.Fill(BladeArc(cx, cy, outer - 3, tail, head, 11 * th), Color.FromArgb(Math.Min(255, alpha + 10), 255, 255, 255));
+
+            // Glint at the blade tip while it sweeps.
+            if (f < 3)
+            {
+                var r = head * Math.PI / 180.0;
+                float hx = cx + (float)Math.Cos(r) * (outer - 12), hy = cy - (float)Math.Sin(r) * (outer - 12);
+                c.Shine(hx, hy, 13, 13, 70);
+                c.Shine(hx, hy, 6, 6, 200);
+            }
             c.Save(P("fx_slash_" + f));
         }
     }
 
-    // Arc band between angles a0..a1 (degrees, 0 = right, up positive); thickest in the middle of the full 120-degree swing.
-    static GraphicsPath Crescent(float cx, float cy, float outer, float a0, float a1, float maxWidth)
+    static float Smooth01(float t)
     {
-        const int steps = 32;
+        t = Math.Max(0f, Math.Min(1f, t));
+        return t * t * (3f - 2f * t);
+    }
+
+    // Rim band from angle a0 (tail) to a1 (blade): thin at the tail, thickest near the blade, sharp at the blade.
+    static GraphicsPath BladeArc(float cx, float cy, float outer, float a0, float a1, float maxWidth)
+    {
+        const int steps = 40;
         var pts = new List<PointF>();
         var inner = new List<PointF>();
         for (var i = 0; i <= steps; i++)
         {
-            var deg = a0 + (a1 - a0) * i / steps;
-            var t = (deg + 60f) / 120f;
-            var width = maxWidth * (float)Math.Pow(Math.Sin(Math.PI * Math.Min(1f, Math.Max(0f, t))), 0.7) + 1f;
+            var u = i / (float)steps;
+            var deg = a0 + (a1 - a0) * u;
+            var width = maxWidth * (float)(Math.Pow(u, 1.3) * Math.Sqrt(Math.Max(0.0, 1 - Math.Pow(u, 10)))) + 0.5f;
             var r = deg * Math.PI / 180.0;
             float cos = (float)Math.Cos(r), sin = (float)Math.Sin(r);
             pts.Add(new PointF(cx + cos * outer, cy - sin * outer));
@@ -4978,22 +5037,52 @@ static class ArtGen
         }
     }
 
-    // Small machine gun pointing right; the grip sits a bit left of center.
+    // Compact Uzi-style machine pistol pointing right: boxy receiver, short threaded barrel, the grip straight down
+    // with the long magazine inside it, a trigger guard in front, and a folded wire stock hooked over the back.
     static void Smg()
     {
         using (var c = new Canvas(128, 64, 3f))
         {
-            var metal = Paint.Hex("4C5566");
-            var dark = Paint.Hex("2F3540");
-            c.Add(Paint.RoundRect(10, 22, 22, 10, 3), dark);          // folded stock
-            c.Add(Paint.RoundRect(44, 34, 11, 22, 3), dark);          // magazine
-            c.Add(Paint.RoundRect(30, 36, 10, 16, 3), dark);          // grip
-            c.Add(Paint.RoundRect(28, 18, 62, 20, 6), metal);         // body
-            c.Add(Paint.RoundRect(88, 23, 30, 9, 3), dark);           // barrel
+            var metal = Paint.Hex("3F4652");
+            var dark = Paint.Hex("262B33");
+            var black = Paint.Hex("1A1E24");
+
+            // Folded wire stock: a loop over the back of the receiver.
+            c.Line(Paint.Ink, 5.4f, 32, 13, 30, 5);
+            c.Line(Paint.Ink, 5.4f, 30, 5, 10, 5);
+            c.Line(Paint.Ink, 5.4f, 10, 5, 7, 12);
+            c.Line(Paint.Ink, 5.4f, 7, 12, 14, 15);
+            c.Line(dark, 2.4f, 32, 13, 30, 5);
+            c.Line(dark, 2.4f, 30, 5, 10, 5);
+            c.Line(dark, 2.4f, 10, 5, 7, 12);
+            c.Line(dark, 2.4f, 7, 12, 14, 15);
+
+            c.Add(Paint.RoundRect(43, 46, 13, 18, 2), dark);          // magazine (sticks out under the grip)
+            c.Add(Paint.Poly(40, 28, 58, 28, 57, 50, 42, 50), metal); // grip, straight down
+            c.Add(Paint.RoundRect(14, 13, 86, 17, 3), metal);         // receiver
+            c.Add(Paint.RoundRect(98, 16, 14, 9, 2), dark);           // barrel
+            c.Add(Paint.RoundRect(110, 15, 10, 11, 2), black);        // threaded muzzle
+            c.Add(Paint.RoundRect(86, 9, 6, 6, 1), dark);             // front sight
+            c.Add(Paint.RoundRect(20, 9, 8, 6, 1), dark);             // rear sight
             c.Flush();
-            c.Fill(Paint.RoundRect(110, 21, 8, 13, 2), Paint.Hex("1F242C")); // muzzle
-            c.Fill(Paint.RoundRect(52, 14, 14, 5, 2), dark);                  // sight
-            c.Shine(56, 24, 18, 3, 90);
+
+            // Trigger guard and trigger.
+            c.Line(Paint.Ink, 5f, 58, 30, 70, 30, 72, 34, 70, 40, 60, 40);
+            c.Line(dark, 2.4f, 58, 30, 70, 30, 72, 34, 70, 40, 60, 40);
+            c.Line(Paint.Hex("5A6372"), 2.2f, 62, 30, 61, 36);
+
+            // Receiver details: grooves on the side, cocking knob on top, magazine base plate, grip texture.
+            var groove = Color.FromArgb(170, 20, 24, 30);
+            c.Line(groove, 1.6f, 34, 19, 74, 19);
+            c.Line(groove, 1.6f, 34, 23, 74, 23);
+            c.Fill(Paint.RoundRect(62, 9, 7, 5, 1.5f), black);
+            c.Fill(Paint.RoundRect(42, 59, 15, 4, 1), black);
+            for (var i = 0; i < 4; i++) c.Line(Color.FromArgb(90, 0, 0, 0), 1.2f, 44, 33 + i * 4, 55, 33 + i * 4);
+            for (var i = 0; i < 3; i++) c.Line(Color.FromArgb(150, 10, 12, 16), 1f, 113 + i * 2.5f, 16, 113 + i * 2.5f, 25);
+
+            // Highlights along the top edge.
+            c.Line(Color.FromArgb(110, 255, 255, 255), 1.6f, 18, 15, 96, 15);
+            c.Line(Color.FromArgb(70, 255, 255, 255), 1.2f, 100, 17, 109, 17);
             c.Save(P("weapon_smg"));
         }
     }

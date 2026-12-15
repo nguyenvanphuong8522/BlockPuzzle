@@ -31,6 +31,7 @@ MonoBehaviour:
   CrowdZoomOutTime: 2.5
   CrowdZoomInTime: 4
   JoystickKnobLimit: 0.6
+  HoldFastSpeed: 2
   GroundTint: {r: 0.62, g: 0.6, b: 0.57, a: 1}
   GroundSaturation: 0.75
   MoveArrow: 1
@@ -63,8 +64,8 @@ MonoBehaviour:
   StartingCompanions:
   - Kind: 3
     Level: 1
-  XpToLevelUp: 04000000080000000c0000001000000014000000180000001d0000002100000025000000290000002e00000032000000360000003a0000003e00000042000000470000004b0000004f000000530000005e0000006a00000075000000800000008b00000096000000a2000000ad000000b8000000c3000000
-  XpGrowthAfterTable: 11
+  XpLevelOffset: 3
+  XpMultiplier: 0.5
   ItemChoiceEvery: 3
   PartnerBoostFreeSlots: 2
   PartnerWeight: 4
@@ -74,6 +75,14 @@ MonoBehaviour:
   FallbackMagnet: 1
   DeathDuration: 1.2
   GameOverDelay: 0.6
+  ReviveEnabled: 1
+  ReviveGemCost: 150
+  MaxRevivesPerRun: 1
+  ReviveByAd: 1
+  ReviveHpFraction: 1
+  ReviveInvulnerableSeconds: 2.5
+  RevivePushRadius: 5
+  RevivePushSpeed: 14
   MarkerSize: 0.5
   MarkerHeight: 1.2
   MarkerTint: {r: 0.3537736, g: 1, b: 0.8954129, a: 1}

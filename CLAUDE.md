@@ -55,6 +55,9 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
 - When the Editor is not focused, the game can stay stuck on frame 1. Check the numbers (for example
   `GameStats.Elapsed`) instead of trusting a screenshot.
 - To zoom in, temporarily change `PlayerTuning.CameraViewWidth`; the normal value is 18.
+- The "Time" slider next to the Play button (`Editor/TimeScaleToolbar.cs`) sets `EditorTimeScale.Multiplier`, which
+  `GameController` multiplies into `Time.timeScale` every frame (setting `Time.timeScale` alone is undone next frame).
+  It is the user's: do not leave it changed after a test.
 
 ## Commands
 
@@ -143,6 +146,11 @@ to code defaults.
 - **Game Config window** (menu "Survivor/Game Config", `Editor/GameConfigWindow.cs`): every config is edited there. It
   scans every ScriptableObject in `Assets/Resources` and searches field names too. A new config type goes under
   `Assets/Resources` and into a group of `GameConfigWindow.Rules` (otherwise it is grouped by its folder).
+- **Editor previews:** companions, items, enemy types and bosses (`_Stats` and `_Settings`) have a `PreviewImage`
+  (`EditorPreview`, `IHasEditorPreview`): a picture shown in the Game Config list / header and the Inspector, editor only.
+  It stores a GUID + file id, not an object reference, so it never pulls art into a build; the game must not read it.
+  A new kind of config with a picture: add the field + interface. "Survivor/Editor Previews/Fill Empty" fills them from
+  the game's art (`Editor/EditorPreviewTools.cs`).
 
 **Home screen, chapters, energy (`Meta/`)**
 - Two scenes (`SceneFlow`, menu "Survivor/Setup Scenes"):
@@ -209,6 +217,9 @@ to code defaults.
   (BearRifle: Cowboy and FlameBear; ChiPheo: Rocketeer and FlameBear): every ready fusion is offered, the one picked
   takes the ingredients.
 - Items are `ItemData` assets.
+- Fusion diagram: menu "Survivor/Companions/Export Fusion Diagram" (`Editor/FusionDiagramExport.cs`, batch:
+  `-executeMethod FusionDiagramExport.Run`) writes `Logs/FusionDiagram.html` (tree, recipes, checks) from the
+  `CompanionData` assets and opens it. Companion pictures come from `SpriteCatalog.CompanionIcon` (also used by the cards).
 
 **Localization (`Localization/`)**
 - `Loc.Get(key)` / `Loc.Format(key, args)` read `Resources/Localization/Localization.csv`. Columns:

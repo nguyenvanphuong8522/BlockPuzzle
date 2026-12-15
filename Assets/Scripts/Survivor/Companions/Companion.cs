@@ -78,6 +78,43 @@ namespace Survivor
         // Debug option "Hiện vùng chém rái cá" (F3): outline of the area its attack hits. Nothing by default.
         public virtual void DrawAttackArea(InstancedRenderer renderer, CompanionContext ctx) { }
 
+        // ---- Facing (left / right) ----
+        // A companion says which way it wants to face (toward its target); the body only turns once that wish has
+        // lasted Flip Delay seconds (CompanionData), so it does not flicker when the target is straight above or below.
+        bool facingShown, facingWanted, facingStarted;
+        float facingHold;
+
+        // Call where the body is drawn: `flipX: Facing(wantLeft)`. Returns the side it is shown facing.
+        protected bool Facing(bool wantLeft)
+        {
+            facingWanted = wantLeft;
+            if (!facingStarted)
+            {
+                facingStarted = true;
+                facingShown = wantLeft; // first frame: no delay
+            }
+            return facingShown;
+        }
+
+        // The side it is shown facing (for hands, weapons held on that side...).
+        protected bool ShownFacingLeft => facingStarted ? facingShown : facingWanted;
+
+        // Called by CompanionSystem after Tick.
+        internal void TickFacing(float dt)
+        {
+            if (facingWanted == facingShown)
+            {
+                facingHold = 0f;
+                return;
+            }
+            facingHold += dt;
+            if (facingHold >= Data.FlipDelay)
+            {
+                facingShown = facingWanted;
+                facingHold = 0f;
+            }
+        }
+
         // Value for the current level from a per-level table.
         protected T At<T>(T[] table) => table[Mathf.Clamp(Level - 1, 0, table.Length - 1)];
     }

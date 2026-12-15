@@ -37,7 +37,8 @@ public sealed class GameConfigWindow : EditorWindow
         ("Challenges", new[] { "ChallengeData", "ChallengeSettings" }, new[] { "Challenges" }, new Color(0.8f, 0.5f, 0.9f)),
         ("Drops / Gems", new[] { "EnemyDropSettings", "GemPickupSettings", "BloodSettings" }, new string[0], new Color(0.4f, 0.9f, 0.85f)),
         ("Guns", new[] { "GunSettings" }, new string[0], new Color(0.75f, 0.75f, 0.75f)),
-        ("Companions / Items", new[] { "CompanionData", "ItemData" }, new[] { "Upgrades" }, new Color(0.55f, 0.85f, 0.4f)),
+        ("Companions", new[] { "CompanionData" }, new[] { "Upgrades" }, new Color(0.55f, 0.85f, 0.4f)),
+        ("Items", new[] { "ItemData" }, new string[0], new Color(0.95f, 0.8f, 0.35f)),
         ("Meta", new[] { "HomeSettings", "TalentSettings", "EquipmentSettings", "EquipmentData", "TutorialSettings", "ShopSettings", "LoadingScreenSettings", "AnalyticsSettings" },
             new[] { "Equipment", "Loading" }, new Color(0.65f, 0.6f, 1f)),
         ("Audio / Sprites / Localization", new[] { "AudioCatalog", "SpriteCatalog", "LocalizationSettings", "PopupCatalog" }, new string[0], new Color(0.9f, 0.6f, 0.75f)),
@@ -501,12 +502,15 @@ public sealed class GameConfigWindow : EditorWindow
             var r = GUILayoutUtility.GetRect(10, h, GUILayout.ExpandWidth(true));
             var selected = e.Key == selectedKey;
             var inSelection = selected || selectedKeys.Contains(e.Key);
+            var picture = EditorPreviewUtil.Of(e.Asset); // editor preview picture (companions, items, enemies, bosses)
+            var labelX = picture != null ? 30f : 22f;
             if (ev.type == EventType.Repaint)
             {
                 EditorGUI.DrawRect(r, selected ? new Color(0.17f, 0.36f, 0.53f)
                     : inSelection ? new Color(0.17f, 0.36f, 0.53f, 0.6f) : new Color(1f, 1f, 1f, 0.02f));
                 EditorGUI.DrawRect(new Rect(r.x + 2, r.y + 4, 3, RowH - 8), e.Accent);
-                EditorGUI.DrawRect(new Rect(r.x + 10, r.y + 6, 8, 8), e.Dot);
+                if (picture != null) EditorPreviewUtil.Draw(new Rect(r.x + 8, r.y + 1, RowH - 2, RowH - 2), picture);
+                else EditorGUI.DrawRect(new Rect(r.x + 10, r.y + 6, 8, 8), e.Dot);
                 if (selected && scrollToSelected && listViewHeight > 0f)
                 {
                     scrollToSelected = false;
@@ -518,7 +522,7 @@ public sealed class GameConfigWindow : EditorWindow
             var tagW = string.IsNullOrEmpty(e.Tag) ? 0f : Mathf.Min(110f, tagStyle.CalcSize(new GUIContent(e.Tag)).x + 4);
             var starRect = new Rect(r.xMax - 20, r.y + 1, 18, RowH - 2);
             var dirty = EditorUtility.IsDirty(e.Asset);
-            GUI.Label(new Rect(r.x + 22, r.y + 2, r.width - 46 - tagW, RowH - 2),
+            GUI.Label(new Rect(r.x + labelX, r.y + 2, r.width - labelX - 24 - tagW, RowH - 2),
                 new GUIContent((dirty ? "● " : "") + e.Label, e.Path), rowLabel);
             if (tagW > 0) GUI.Label(new Rect(starRect.x - tagW - 2, r.y + 3, tagW, RowH - 4), e.Tag, tagStyle);
             var pinned = pins.Contains(e.Key);
@@ -662,16 +666,24 @@ public sealed class GameConfigWindow : EditorWindow
 
     void Header(Entry e)
     {
-        var r = GUILayoutUtility.GetRect(10, 40, GUILayout.ExpandWidth(true));
+        var picture = EditorPreviewUtil.Of(e.Asset);
+        var r = GUILayoutUtility.GetRect(10, picture != null ? 56 : 40, GUILayout.ExpandWidth(true));
         if (Event.current.type == EventType.Repaint)
         {
             EditorGUI.DrawRect(r, new Color(0f, 0f, 0f, 0.18f));
             EditorGUI.DrawRect(new Rect(r.x, r.y, 4, r.height), e.Accent);
         }
+        var textX = r.x + 10;
+        if (picture != null)
+        {
+            EditorPreviewUtil.Draw(new Rect(r.x + 8, r.y + 4, r.height - 8, r.height - 8), picture);
+            textX = r.x + r.height + 6;
+        }
         var title = e.AnyOf != null ? $"{e.Label}  ({e.Asset.name})" : e.Asset.name;
         if (EditorUtility.IsDirty(e.Asset)) title += "  ●";
-        GUI.Label(new Rect(r.x + 10, r.y + 2, r.width - 20, 20), title, titleStyle);
-        GUI.Label(new Rect(r.x + 10, r.y + 21, r.width - 20, 16), $"{e.TypeName}  ·  {e.Path}", EditorStyles.miniLabel);
+        var textY = r.y + (r.height - 40) * 0.5f;
+        GUI.Label(new Rect(textX, textY + 2, r.xMax - textX - 10, 20), title, titleStyle);
+        GUI.Label(new Rect(textX, textY + 21, r.xMax - textX - 10, 16), $"{e.TypeName}  ·  {e.Path}", EditorStyles.miniLabel);
 
         EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
         var pinned = pins.Contains(e.Key);

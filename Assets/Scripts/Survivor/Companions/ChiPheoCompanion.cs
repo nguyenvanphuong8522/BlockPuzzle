@@ -70,7 +70,7 @@ namespace Survivor
 
         void Throw(CompanionContext ctx, Vector2 target)
         {
-            var from = Position + new Vector2(facingLeft ? -0.3f : 0.3f, 0.35f);
+            var from = Position + new Vector2(ShownFacingLeft ? -0.3f : 0.3f, 0.35f);
             var dist = (target - from).magnitude;
             var lo = Mathf.Min(data.FlightTime.x, data.FlightTime.y);
             var hi = Mathf.Max(data.FlightTime.x, data.FlightTime.y);
@@ -166,7 +166,7 @@ namespace Survivor
             var anim = ctx.Sprites.Drunk;
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f), r * 2.6f,
-                    Color.white, flipX: facingLeft, sortY: feet);
+                    Color.white, flipX: Facing(facingLeft), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, r, new Color(0.55f, 0.36f, 0.22f), 0f, feet);
 

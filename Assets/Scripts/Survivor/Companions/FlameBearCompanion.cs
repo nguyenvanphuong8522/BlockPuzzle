@@ -47,7 +47,7 @@ namespace Survivor
             var s = ctx.Sprites.Flamethrower;
             return s != null ? data.GunSize * s.rect.width / s.rect.height : data.GunSize * 3f;
         }
-        Vector2 Hands => Position + new Vector2(AimsLeft ? -0.2f : 0.2f, -0.04f) * data.BodyScale;
+        Vector2 Hands => Position + new Vector2(ShownFacingLeft ? -0.2f : 0.2f, -0.04f) * data.BodyScale;
         Vector2 GunCenter(CompanionContext ctx) => Hands + aim * ((0.5f - GripFraction) * GunLength(ctx));
         Vector2 Nozzle(CompanionContext ctx) => GunCenter(ctx) + aim * (GunLength(ctx) * 0.48f);
 
@@ -180,7 +180,7 @@ namespace Survivor
             var anim = ctx.Sprites.FlameBear;
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f),
-                    r * 2.6f, Color.white, flipX: AimsLeft, sortY: feet);
+                    r * 2.6f, Color.white, flipX: Facing(AimsLeft), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, r, new Color(0.56f, 0.37f, 0.23f), 0f, feet);
 

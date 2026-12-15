@@ -7,7 +7,9 @@ namespace Survivor
     // Fusion of the kangaroo boxer and the storm owl. Every Cooldown seconds it leaves the hero for Rampage Time seconds:
     // runs (very fast) to the nearest enemy, punches it nonstop until it dies, chasing it if it moves, then runs to the
     // next nearest one. Time up: it runs back to its place by the hero. While running a lightning trail follows it;
-    // every punch throws electric sparks. Numbers: BoltKangaroo.asset.
+    // every punch throws electric sparks. That is its special skill. Between rampages, as its normal attack, it stands by
+    // the hero and punches flying gloves (a combo of Punches) at the nearest enemy every Normal Cooldown seconds, like
+    // the kangaroo boxer. Numbers: BoltKangaroo.asset.
     public sealed class BoltKangarooCompanion : Companion
     {
         const int IdleFrames = 4, RunFrame = 4, PunchFrame = 5, BlinkFrame = 6;
@@ -29,12 +31,28 @@ namespace Survivor
             public int Seed;
         }
 
+        // A flying glove (normal attack): flies straight, hits up to Pierce enemies once each, then fades.
+        sealed class Fist
+        {
+            public Vector2 Pos, Dir;
+            public float Traveled, Fade = -1f;
+            public int HitsLeft;
+            public readonly List<int> HitIds = new List<int>(4);
+        }
+
+        const float FistFadeTime = 0.1f, GloveLead = 0.165f;
+        readonly List<Fist> fists = new List<Fist>(16);
+
         readonly BoltKangarooData data;
         readonly List<TrailPoint> trail = new List<TrailPoint>(64);
         readonly List<Spark> sparks = new List<Spark>(32);
         readonly List<int> found = new List<int>(16);
         State state = State.Home;
-        float timer = 2f;           // cooldown while home
+        float timer = 2f;           // special skill (rampage) cooldown while home
+        float normalTimer = 0.8f;   // normal attack (gloves) cooldown
+        int comboLeft, comboTotal, comboTargetId = -1;
+        float comboTimer;
+        Vector2 comboAim = Vector2.right;
         float rampageLeft;
         float punchTimer;
         float punchPose;
@@ -68,6 +86,7 @@ namespace Survivor
                 flickerSeed++;
             }
             AgeEffects(dt);
+            TickFists(dt, ctx); // gloves keep flying in every state
 
             var before = Position;
             switch (state)
@@ -85,8 +104,12 @@ namespace Survivor
         void TickHome(float dt, CompanionContext ctx)
         {
             timer -= dt;
-            if (timer > 0f) return;
-            if (!FindTarget(ctx)) return; // nobody around: wait
+            if (timer > 0f || !FindTarget(ctx))
+            {
+                TickNormal(dt, ctx); // special not ready (or nobody around): normal glove attack
+                return;
+            }
+            comboLeft = 0; // the special skill cuts a combo short
             state = State.Rampage;
             rampageLeft = data.RampageTime;
             punchTimer = 0f;
@@ -157,6 +180,115 @@ namespace Survivor
             ctx.Effects.Burst(hit, 0.35f, data.SparkColor, 0.1f);
             if (data.ScreenShake > 0f) ctx.Shake.Add(data.ScreenShake);
             ctx.Audio.PlayAtPitch(Sfx.Hit, Random.Range(1.3f, 1.6f), 0.35f, 0.05f);
+        }
+
+        // Normal attack: every Normal Cooldown it punches a combo of Punches gloves at the nearest enemy within Normal
+        // Range, Combo Gap seconds apart, fanned Combo Spread degrees, from alternating hands.
+        void TickNormal(float dt, CompanionContext ctx)
+        {
+            var enemies = ctx.Enemies;
+            if (comboLeft > 0)
+            {
+                comboTimer -= dt;
+                while (comboLeft > 0 && comboTimer <= 0f) ThrowGlove(ctx);
+                return;
+            }
+            normalTimer -= dt;
+            if (normalTimer > 0f) return;
+            enemies.FindNearest(Position, data.NormalRange, 1, found);
+            if (found.Count == 0) return; // hold the punch until something is close
+            normalTimer = data.NormalCooldown * ctx.Player.Stats.Haste;
+            comboTargetId = enemies.Id[found[0]];
+            comboTotal = comboLeft = Mathf.Max(1, data.Punches);
+            comboTimer = 0f;
+            while (comboLeft > 0 && comboTimer <= 0f) ThrowGlove(ctx);
+        }
+
+        void ThrowGlove(CompanionContext ctx)
+        {
+            var enemies = ctx.Enemies;
+            var index = comboTotal - comboLeft;
+            comboLeft--;
+            comboTimer += data.ComboGap;
+            // Aim at the combo's target where it is now (if it died, keep the last aim).
+            for (var i = 0; i < enemies.Count; i++)
+            {
+                if (enemies.Id[i] != comboTargetId) continue;
+                var to = enemies.Position[i] - Position;
+                if (enemies.IsAlive(i) && to.sqrMagnitude > 0.0001f) comboAim = to.normalized;
+                break;
+            }
+            facingLeft = comboAim.x < 0f;
+            var turn = (index - (comboTotal - 1) * 0.5f) * data.ComboSpread;
+            var dir = (Vector2)(Quaternion.Euler(0f, 0f, turn) * comboAim);
+            leftHand = !leftHand;
+            punchPose = PunchPoseTime;
+            var hand = new Vector2(-comboAim.y, comboAim.x) * (leftHand ? 0.15f : -0.15f);
+            fists.Add(new Fist { Pos = Position + comboAim * Radius + hand, Dir = dir, HitsLeft = Mathf.Max(1, data.Pierce) });
+            ctx.Audio.PlayAtPitch(Sfx.Throw, Random.Range(1.4f, 1.6f), 0.4f, 0.05f);
+        }
+
+        void TickFists(float dt, CompanionContext ctx)
+        {
+            if (fists.Count == 0) return;
+            var enemies = ctx.Enemies;
+            var damage = data.FistDamage * ctx.Player.Stats.Might;
+            for (var i = fists.Count - 1; i >= 0; i--)
+            {
+                var f = fists[i];
+                if (f.Fade >= 0f)
+                {
+                    f.Fade += dt;
+                    if (f.Fade >= FistFadeTime) fists.RemoveAt(i);
+                    continue;
+                }
+                var step = data.FistSpeed * dt;
+                f.Pos += f.Dir * step;
+                f.Traveled += step;
+                enemies.QueryRadius(f.Pos, data.FistRadius, found);
+                foreach (var e in found)
+                {
+                    var id = enemies.Id[e];
+                    if (f.HitIds.Contains(id)) continue;
+                    f.HitIds.Add(id);
+                    enemies.Damage(e, damage, f.Dir, data.FistKnockback);
+                    HitEffects(ctx, enemies.Position[e], f.Dir);
+                    if (--f.HitsLeft <= 0) break;
+                }
+                if (f.HitsLeft <= 0 || f.Traveled >= data.FistReach) f.Fade = 0f;
+            }
+        }
+
+        // Electric sparks, a flash, a little shake and a hit sound where a glove lands.
+        void HitEffects(CompanionContext ctx, Vector2 hit, Vector2 dir)
+        {
+            for (var k = 0; k < data.SparksPerPunch; k++)
+            {
+                var a = Mathf.Atan2(dir.y, dir.x) + Random.Range(-1.1f, 1.1f);
+                sparks.Add(new Spark { At = hit, Dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a)), Seed = Random.Range(0, 100000) });
+            }
+            ctx.Effects.Burst(hit, 0.35f, data.SparkColor, 0.1f);
+            if (data.ScreenShake > 0f) ctx.Shake.Add(data.ScreenShake);
+            ctx.Audio.PlayAtPitch(Sfx.Hit, Random.Range(1.3f, 1.6f), 0.35f, 0.05f);
+        }
+
+        void DrawFists(InstancedRenderer renderer, CompanionContext ctx)
+        {
+            var glove = ctx.Sprites.BoxingGlove;
+            foreach (var f in fists)
+            {
+                var alpha = f.Fade >= 0f ? 1f - f.Fade / FistFadeTime : 1f;
+                var angle = Mathf.Atan2(f.Dir.y, f.Dir.x);
+                var streak = Mathf.Min(f.Traveled, 1.1f);
+                if (f.Fade < 0f && streak > 0.1f)
+                    renderer.Streak(RenderLayer.Projectiles, f.Pos - f.Dir * streak * 0.5f, streak, data.FistSize * 0.5f, angle,
+                        data.StreakColor);
+                if (glove != null)
+                    renderer.SpriteRotated(RenderLayer.Projectiles, glove, f.Pos - f.Dir * (GloveLead * data.FistSize), data.FistSize,
+                        angle, new Color(1f, 1f, 1f, alpha), flipY: f.Dir.x < 0f);
+                else
+                    renderer.Circle(RenderLayer.Projectiles, f.Pos, data.FistSize * 0.45f, new Color(1f, 0.5f, 0.1f, alpha));
+            }
         }
 
         void TickReturn(float dt, CompanionContext ctx)
@@ -264,11 +396,12 @@ namespace Survivor
                 renderer.AlphaScale = keepAlpha;
             }
             if (anim != null && anim.Frames.Length > BlinkFrame && anim.Frames[0] != null)
-                renderer.Sprite(RenderLayer.World, PickFrame(anim), center, r * 2.8f, Color.white, flipX: facingLeft, sortY: feet);
+                renderer.Sprite(RenderLayer.World, PickFrame(anim), center, r * 2.8f, Color.white, flipX: Facing(facingLeft), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, r, new Color(0.8f, 0.2f, 0.17f), 0f, feet);
 
             renderer.AlphaScale = 1f;
+            DrawFists(renderer, ctx);
             DrawSparks(renderer);
             renderer.AlphaScale = keepAlpha;
         }

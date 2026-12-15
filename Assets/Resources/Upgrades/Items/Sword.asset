@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 789d7746b3ea4af45974cfb462925778, type: 3}
   m_Name: Sword
   m_EditorClassIdentifier: Survivor::Survivor.ItemData
+  PreviewImage:
+    Guid: 37438d3585d7f9147977d8c11cedcb83
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Ki\u1EBFm S\u1EAFc"
   Description: "T\u0103ng {0}% s\xE1t th\u01B0\u01A1ng(hero v\xE0 \u0111\u1EC7 t\u1EED)."

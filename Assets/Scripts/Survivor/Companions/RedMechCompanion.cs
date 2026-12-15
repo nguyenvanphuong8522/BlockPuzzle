@@ -36,7 +36,7 @@ namespace Survivor
         public override float SightRadius(CompanionContext ctx) => data.Range;
 
         Vector2 Body => Position + new Vector2(0f, data.HoverHeight + Mathf.Sin(Time.time * 2.6f + Slot) * data.BobAmount);
-        Vector2 Chest => Body + new Vector2(facingLeft ? -data.ChestOffset.x : data.ChestOffset.x, data.ChestOffset.y) * Data.BodyScale;
+        Vector2 Chest => Body + new Vector2(ShownFacingLeft ? -data.ChestOffset.x : data.ChestOffset.x, data.ChestOffset.y) * Data.BodyScale;
 
         public override void Tick(float dt, CompanionContext ctx)
         {
@@ -137,7 +137,7 @@ namespace Survivor
             {
                 var frame = firing ? anim.Frames[FireFrame] : anim.Frames[(int)((Time.time + Slot * 0.3f) * IdleFps) % IdleFrames];
                 renderer.Sprite(RenderLayer.World, frame, Body + new Vector2(0f, Radius * 0.35f), Radius * 2.7f, Color.white,
-                    flipX: facingLeft, sortY: feet);
+                    flipX: Facing(facingLeft), sortY: feet);
             }
             else renderer.Circle(RenderLayer.World, Body, Radius, new Color(0.85f, 0.2f, 0.2f), 0f, feet);
 

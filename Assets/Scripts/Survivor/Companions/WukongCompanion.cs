@@ -332,8 +332,8 @@ namespace Survivor
             {
                 var frame = PickFrame(anim);
                 var center = new Vector2(Position.x, Position.y + r * 0.4f);
-                renderer.Sprite(RenderLayer.World, frame, center, r * 2.6f, Color.white, flipX: facingLeft, sortY: feet);
-                DrawPlumes(renderer, ctx, anim, frame, center, r * 2.6f, facingLeft, 1f, feet, Slot * 1.3f,
+                renderer.Sprite(RenderLayer.World, frame, center, r * 2.6f, Color.white, flipX: Facing(facingLeft), sortY: feet);
+                DrawPlumes(renderer, ctx, anim, frame, center, r * 2.6f, ShownFacingLeft, 1f, feet, Slot * 1.3f,
                     throwPose > 0f ? throwPose / ThrowPoseTime : 0f);
             }
             else

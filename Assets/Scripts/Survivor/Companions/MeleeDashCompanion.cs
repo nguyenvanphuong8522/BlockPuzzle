@@ -103,8 +103,9 @@ namespace Survivor
                 facingLeft = aim.x < 0f;
             }
 
-            // Stop a bit before the enemy so the arc covers it and the ones around it.
-            var stopAt = At(ArcRadiusTable) * 0.45f;
+            // Stop Dash Stop x Arc Radius from the enemy (low = deep in, the arc covers the ones around it too;
+            // high = just into reach). Already that close = swings without moving.
+            var stopAt = At(ArcRadiusTable) * MData.DashStop;
             var step = Timing(ctx).DashSpeed * dt;
             if (distance - stopAt <= step || (timer -= dt) <= 0f)
             {
@@ -196,7 +197,7 @@ namespace Survivor
             if (anim != null && anim.Frames.Length >= 7 && anim.Frames[0] != null)
             {
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f),
-                    r * SpriteHeightScale, Color.white, flipX: facingLeft, sortY: feet);
+                    r * SpriteHeightScale, Color.white, flipX: Facing(facingLeft), sortY: feet);
             }
             else
             {
@@ -226,23 +227,36 @@ namespace Survivor
             return frames[(int)((Time.time + Slot * 0.3f) * IdleFps) % IdleFrames];
         }
 
-        // The arc: swing start -> full arc -> fading, pointing at the enemy. A reversed swing is mirrored.
+        // The sword slash: the blade sweeps across the fan (first frames), then its trail fades (last frames),
+        // pointing at the enemy. Lasts a bit longer than the swing pose so the hit area can be read.
+        // A reversed swing is mirrored.
+        const float EffectTime = 0.32f;
+        const float SweepPart = 0.5f;   // share of EffectTime the blade takes to cross the fan
+        const int SweepFrames = 4;      // fx_slash_0..3 = sweep, the frames after it = fading trail
         void DrawSwing(InstancedRenderer renderer, CompanionContext ctx)
         {
-            if (swingAge >= SwingTime) return;
-            var progress = swingAge / SwingTime;
+            if (swingAge >= EffectTime) return;
+            var progress = swingAge / EffectTime;
             var radius = At(ArcRadiusTable);
             var angle = Mathf.Atan2(swingAim.y, swingAim.x);
-            var alpha = progress < 0.5f ? 1f : 1f - (progress - 0.5f) * 2f;
+            var alpha = progress < 0.7f ? 1f : 1f - (progress - 0.7f) / 0.3f;
             var c = SwingTint;
             var tint = new Color(c.r, c.g, c.b, alpha);
 
             var anim = ctx.Sprites.Slash;
-            if (anim != null && anim.Frames.Length >= 3 && anim.Frames[0] != null)
+            if (anim != null && anim.Frames.Length >= 1 && anim.Frames[0] != null)
             {
-                var frame = anim.Frames[progress < 0.2f ? 0 : progress < 0.55f ? 1 : 2];
-                // Sprite arc's outer edge is at 120/128 of its half-size.
-                var height = radius * 2f * 128f / 120f * (0.9f + 0.1f * progress);
+                var frames = anim.Frames;
+                var sweep = Mathf.Min(SweepFrames, frames.Length);
+                var fadeFrames = frames.Length - sweep;
+                int index;
+                if (progress < SweepPart || fadeFrames == 0)
+                    index = Mathf.Min(sweep - 1, (int)(progress / SweepPart * sweep));
+                else
+                    index = sweep + Mathf.Min(fadeFrames - 1, (int)((progress - SweepPart) / (1f - SweepPart) * fadeFrames));
+                var frame = frames[index];
+                // Sprite fan's outer edge is at 120/128 of its half-size: drawn at the exact hit radius.
+                var height = radius * 2f * 128f / 120f;
                 renderer.SpriteRotated(RenderLayer.Effects, frame, swingOrigin, height, angle, tint, flipY: reverseSwing);
             }
             else

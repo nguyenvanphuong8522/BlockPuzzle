@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 66746a63ce873b94a816c7633f3f416f, type: 3}
   m_Name: Archer
   m_EditorClassIdentifier: Survivor::Survivor.ArcherData
+  PreviewImage:
+    Guid: e9f84d29d1fa783478e63dea8aad005e
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Cung Th\u1EE7 N\xF3n L\xE1"
   Description: "B\u1EAFn t\xEAn th\u1EB3ng v\xE0o k\u1EBB \u0111\u1ECBch g\u1EA7n
@@ -27,6 +30,7 @@ MonoBehaviour:
   SortOrder: 11
   MaxLevel: 5
   BodyScale: 1.1
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
@@ -45,10 +49,10 @@ MonoBehaviour:
   VolleyEvery: 3
   VolleyRange: 9
   CurveAmount: 0.45
-  VolleyArrowSpeed: 13
-  VolleyDamageMultiplier: 1
+  VolleyArrowSpeed: 25
+  VolleyDamageMultiplier: 1.2
   ArrowSpeed: 22
-  SightRange: 13
+  SightRange: 15
   ArrowSize: 1.2
   Knockback: 1.2
   TrailColor: {r: 0.45, g: 1, b: 0.35, a: 0.6}

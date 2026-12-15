@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: BoNgua_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: 05123eca4cc2c6a4496e72071d0e8a89
+    FileId: 21300000
   Hp: 180
   Speed: 1.5
   Damage: 7

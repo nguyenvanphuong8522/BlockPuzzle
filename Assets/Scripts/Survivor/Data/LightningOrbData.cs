@@ -22,8 +22,15 @@ namespace Survivor
         [Header("Tầm và cách giật")]
         [Tooltip("It only strikes enemies within this distance of the orb (world units).")]
         [Min(0.5f)] public float Range = 7.5f;
-        [Tooltip("Off = every bolt starts at the orb (a fan of bolts). On = the bolt jumps from one enemy to the next.")]
+        [Tooltip("Off = one bolt from the orb to each target. On = each of those bolts then jumps on to more enemies " +
+                 "(Chain Jumps), each time to the nearest enemy not struck yet.")]
         public bool Chain;
+        [Tooltip("Chain on: extra jumps each bolt makes after its first target, per level.")]
+        public int[] ChainJumps = { 2, 2, 3, 3, 4 };
+        [Tooltip("Chain on: a bolt only jumps to an enemy within this distance of the last one (world units).")]
+        [Min(0.5f)] public float ChainRange = 3.5f;
+        [Tooltip("Chain on: damage kept at each jump (0.8 = every jump does 80% of the one before). 1 = no falloff.")]
+        [Range(0.1f, 1f)] public float ChainDamageFalloff = 0.85f;
 
         [Header("Hình tia sét")]
         [Tooltip("How long a bolt stays on screen (seconds).")]

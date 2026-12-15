@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 789d7746b3ea4af45974cfb462925778, type: 3}
   m_Name: Heart
   m_EditorClassIdentifier: Survivor::Survivor.ItemData
+  PreviewImage:
+    Guid: de91a6789fc3a1b438afc20ffa7f739c
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Tr\xE1i Tim"
   Description: "T\u0103ng {0} m\xE1u t\u1ED1i \u0111a v\xE0 h\u1ED3i ngay {0} m\xE1u."

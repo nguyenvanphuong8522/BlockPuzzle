@@ -13,8 +13,14 @@ namespace Survivor
     }
 
     [CreateAssetMenu(menuName = "Survivor/Enemy Type Settings", fileName = "Enemy_Settings")]
-    public sealed class EnemyTypeSettings : ScriptableObject
+    public sealed class EnemyTypeSettings : ScriptableObject, IHasEditorPreview
     {
+        [Header("Editor")]
+        [Tooltip("Picture shown for this asset in the Game Config window and the Inspector. Editor only: the game never " +
+                 "uses it and it is not packed into a build. Fill empty ones: Survivor/Editor Previews/Fill Empty.")]
+        public EditorPreview PreviewImage;
+        EditorPreview IHasEditorPreview.Preview { get => PreviewImage; set => PreviewImage = value; }
+
         [Header("Tinh anh")]
         [Tooltip("Can come as an elite (big tough copy).")]
         public bool CanBeElite = true;

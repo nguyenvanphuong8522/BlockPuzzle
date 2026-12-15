@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08f86cf137b340b4bb3cdbfbd5047f79, type: 3}
   m_Name: BearRifle
   m_EditorClassIdentifier: Survivor::Survivor.BearRifleData
+  PreviewImage:
+    Guid: 0a5bfe651bcb3104b98c6e9b789fc2eb
+    FileId: 21300000
   Enabled: 1
   DisplayName: "G\u1EA5u S\xFAng S\u0103n"
   Description: "S\xFAng tr\u01B0\u1EDDng to, s\xE1t th\u01B0\u01A1ng l\u1EDBn, \u0111\u1EA1n
@@ -28,6 +31,7 @@ MonoBehaviour:
   SortOrder: 7
   MaxLevel: 5
   BodyScale: 1
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
@@ -43,22 +47,22 @@ MonoBehaviour:
   - 8.5
   - 9
   Pierce: 0100000001000000020000000200000003000000
-  MagazineSize: 8
+  MagazineSize: 10
   ShotInterval: 0.34
   ReloadTime: 2
   IdleReloadDelay: 1.5
   BulletSpeed: 22
-  BulletRadius: 0.15
+  BulletRadius: 0.2
   SpreadDegrees: 2
   Knockback: 4.5
-  TracerColor: {r: 1, g: 0.75, b: 0.35, a: 0.95}
-  GunSize: 0.34
+  TracerColor: {r: 1, g: 0.023584902, b: 0.75928664, a: 0.95}
+  GunSize: 0.4
   Recoil: 0.12
   FlashSize: 0.42
   BarWidth: 0.8
   BarHeight: 0.09
   BarOffsetY: -0.12
   BarOutline: 0.02
-  AmmoColor: {r: 1, g: 0.8, b: 0.3, a: 1}
-  ReloadColor: {r: 0.5, g: 0.85, b: 1, a: 1}
+  AmmoColor: {r: 1, g: 0.2980392, b: 0.6921909, a: 1}
+  ReloadColor: {r: 0.9520865, g: 0.5019608, b: 1, a: 1}
   BarBackground: {r: 0.15, g: 0.15, b: 0.15, a: 0.85}

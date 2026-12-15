@@ -16,24 +16,12 @@ MonoBehaviour:
   Phases:
   - Note: "0:00-0:40 ch\u1EC9 cua (m\u1EABu 0-1p)"
     From: 0
-    To: 40
-    Enemies:
-    - Enemy: 0
-      Weight: 10
-    RateStart: 2
-    RateEnd: 6
-    MaxAlive: 0
-    MaxTotal: 0
-    Area: 1
-    HpMultiplier: 1
-  - Note: "0:40-1:00 cua + \u0111\u1EE3t m\u1EF1c (m\u1EABu 1p-1p30)"
-    From: 40
     To: 60
     Enemies:
     - Enemy: 0
       Weight: 10
-    RateStart: 6
-    RateEnd: 8
+    RateStart: 3
+    RateEnd: 4
     MaxAlive: 0
     MaxTotal: 0
     Area: 1
@@ -44,11 +32,11 @@ MonoBehaviour:
     Enemies:
     - Enemy: 1
       Weight: 10
-    RateStart: 10
-    RateEnd: 18
+    RateStart: 8
+    RateEnd: 10
     MaxAlive: 0
     MaxTotal: 0
-    Area: 1
+    Area: 0
     HpMultiplier: 1
   - Note: "1:20-2:00 cua \u0111\xF4ng (m\u1EABu 2p-3p)"
     From: 80
@@ -56,8 +44,8 @@ MonoBehaviour:
     Enemies:
     - Enemy: 0
       Weight: 10
-    RateStart: 8
-    RateEnd: 14
+    RateStart: 3
+    RateEnd: 4
     MaxAlive: 0
     MaxTotal: 0
     Area: 1
@@ -82,8 +70,8 @@ MonoBehaviour:
     Enemies:
     - Enemy: 1
       Weight: 10
-    RateStart: 20
-    RateEnd: 30
+    RateStart: 7
+    RateEnd: 9
     MaxAlive: 0
     MaxTotal: 0
     Area: 1
@@ -124,7 +112,7 @@ MonoBehaviour:
     RateEnd: 18
     MaxAlive: 0
     MaxTotal: 0
-    Area: 1
+    Area: 0
     HpMultiplier: 1
   - Note: "4:20-4:40 to\xE0n sao bi\u1EC3n (m\u1EABu 6p30-7p)"
     From: 260
@@ -162,7 +150,7 @@ MonoBehaviour:
     RateEnd: 35
     MaxAlive: 0
     MaxTotal: 0
-    Area: 1
+    Area: 0
     HpMultiplier: 1
   - Note: "6:00-6:40 to\xE0n m\u1EF1c (m\u1EABu 9p-10p)"
     From: 360
@@ -250,16 +238,16 @@ MonoBehaviour:
     Count: 4
     Side: 0
     Distance: 0
-    Area: 1
-    Spacing: 1.2
+    Area: 0
+    Spacing: 0.7
     Rows: 1
     March: 0
     MarchSpeed: 2.2
     HpMultiplier: 1
     Elite: 0
     SpawnOverSeconds: 0
-    RepeatEvery: 7
-    RepeatTimes: 2
+    RepeatEvery: 4
+    RepeatTimes: 4
     WarningTime: 0
     ShowWarningUI: 0
     WarningSound: 0
@@ -269,29 +257,7 @@ MonoBehaviour:
     Time: 80
     Pattern: 0
     Enemy: 0
-    Count: 50
-    Side: 0
-    Distance: 0
-    Area: 1
-    Spacing: 0.8
-    Rows: 1
-    March: 0
-    MarchSpeed: 2.2
-    HpMultiplier: 1
-    Elite: 0
-    SpawnOverSeconds: 0
-    RepeatEvery: 1
-    RepeatTimes: 20
-    WarningTime: 0
-    ShowWarningUI: 0
-    WarningSound: 0
-    Announce: announce.crab_swarm
-    AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
-  - Note: "1:40 v\xF2ng v\xE2y cua (th\xEAm)"
-    Time: 100
-    Pattern: 1
-    Enemy: 0
-    Count: 40
+    Count: 25
     Side: 0
     Distance: 0
     Area: 0
@@ -302,12 +268,12 @@ MonoBehaviour:
     HpMultiplier: 1
     Elite: 0
     SpawnOverSeconds: 0
-    RepeatEvery: 0
-    RepeatTimes: 0
+    RepeatEvery: 0.5
+    RepeatTimes: 20
     WarningTime: 0
-    ShowWarningUI: 0
-    WarningSound: 0
-    Announce: 
+    ShowWarningUI: 1
+    WarningSound: 1
+    Announce: announce.crab_swarm
     AnnounceColor: {r: 1, g: 0.55, b: 0.3, a: 1}
   - Note: "2:00 tinh anh sao bi\u1EC3n"
     Time: 120
@@ -316,7 +282,7 @@ MonoBehaviour:
     Count: 1
     Side: 0
     Distance: 0
-    Area: 1
+    Area: 0
     Spacing: 1.6
     Rows: 1
     March: 0
@@ -335,10 +301,10 @@ MonoBehaviour:
     Time: 160
     Pattern: 0
     Enemy: 1
-    Count: 40
+    Count: 30
     Side: 0
     Distance: 0
-    Area: 1
+    Area: 0
     Spacing: 0.8
     Rows: 1
     March: 0
@@ -346,7 +312,7 @@ MonoBehaviour:
     HpMultiplier: 1
     Elite: 0
     SpawnOverSeconds: 0
-    RepeatEvery: 0.7
+    RepeatEvery: 0.5
     RepeatTimes: 20
     WarningTime: 3
     ShowWarningUI: 1
@@ -358,7 +324,7 @@ MonoBehaviour:
     Pattern: 4
     Enemy: 10
     Count: 20
-    Side: 3
+    Side: 8
     Distance: 0
     Area: 0
     Spacing: 0.8
@@ -535,7 +501,7 @@ MonoBehaviour:
     Pattern: 4
     Enemy: 10
     Count: 20
-    Side: 2
+    Side: 7
     Distance: 0
     Area: 0
     Spacing: 0.8

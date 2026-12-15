@@ -5,8 +5,14 @@ namespace Survivor
     // Stats of ONE boss (numbers for balancing): Assets/Resources/Bosses/<Id>/<Id>_Stats.asset - health, speed, damage.
     // How it behaves (when it uses which skill, cast times, sizes, colors) is in <Id>_Settings.asset next to it.
     [CreateAssetMenu(menuName = "Survivor/Boss Stats", fileName = "BossStats")]
-    public sealed class BossStats : ScriptableObject
+    public sealed class BossStats : ScriptableObject, IHasEditorPreview
     {
+        [Header("Editor")]
+        [Tooltip("Picture shown for this asset in the Game Config window and the Inspector. Editor only: the game never " +
+                 "uses it and it is not packed into a build. Fill empty ones: Survivor/Editor Previews/Fill Empty.")]
+        public EditorPreview PreviewImage;
+        EditorPreview IHasEditorPreview.Preview { get => PreviewImage; set => PreviewImage = value; }
+
         [Header("Máu")]
         [Tooltip("HP of the first boss.")]
         [Min(1f)] public float Hp = 100000f;

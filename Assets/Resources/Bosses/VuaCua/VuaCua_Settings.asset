@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18d9eadf08656f84e99613a7d9c04a5e, type: 3}
   m_Name: VuaCua_Settings
   m_EditorClassIdentifier: Survivor::Survivor.BossSettings
+  PreviewImage:
+    Guid: d025e2ab289583843b3e41b83c758e5b
+    FileId: 21300000
   Icon: {fileID: 0}
   WarningSeconds: 5
   GemsOnFence: 1

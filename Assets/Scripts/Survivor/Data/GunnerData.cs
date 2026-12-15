@@ -20,6 +20,21 @@ namespace Survivor
         [Min(1f)] public float BulletSpeed = 16f;
         public Color TracerColor = new Color(1f, 0.9f, 0.5f, 0.85f);
 
+        [Header("Súng")]
+        [Tooltip("Drawn height of the gun (world units).")]
+        [Min(0.05f)] public float GunSize = 0.24f;
+        [Tooltip("Where the hands hold the gun, from the gunner's center (world units, scaled by Body Scale). " +
+                 "x is toward the side it aims at (mirrored when it aims left), y is up.")]
+        public Vector2 HandsOffset = new Vector2(0.17f, 0f);
+        [Tooltip("The gun's center sits this far in front of the hands; the muzzle this far in front of its center " +
+                 "(bullets and the flash start at the muzzle).")]
+        public float GripOffset = 0.1f;
+        public float MuzzleOffset = 0.2f;
+        [Tooltip("Size of the muzzle flash (world units).")]
+        [Min(0f)] public float FlashSize = 0.24f;
+        [Tooltip("How far the gun kicks back on each shot (world units).")]
+        [Min(0f)] public float Recoil = 0.05f;
+
         public override CompanionKind Kind => CompanionKind.Gunner;
         public override Companion Create() => new GunnerCompanion(this);
     }

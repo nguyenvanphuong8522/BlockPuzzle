@@ -145,6 +145,13 @@ namespace Survivor
         [Range(0f, 2f)] public float FlowSmoothing = 0.4f;
         [Tooltip("Closer to the hero than this (world units), enemies walk straight at him (the field is too coarse there).")]
         [Range(0f, 6f)] public float FlowNearHero = 2f;
+        [Tooltip("How fast walking enemies turn toward the way they want to go (degrees per second), so a change of the " +
+                 "field (the hero moving) bends their path instead of the whole crowd snapping round on one frame. Near the " +
+                 "hero they turn up to 4x faster, so they still keep up with him. 0 = turn at once (the old behaviour). " +
+                 "Not ranged enemies, flyers or bosses.")]
+        [Range(0f, 1080f)] public float TurnSpeed = 240f;
+        [Tooltip("Each enemy's turn speed differs by up to this share (0.35 = 65% to 135%), so a crowd does not turn in step.")]
+        [Range(0f, 0.9f)] public float TurnSpeedVariation = 0.35f;
 
         [Header("Số sát thương: gộp")]
         [Tooltip("Which enemies add their hits into one number instead of one number per hit (a boss hit by everything " +

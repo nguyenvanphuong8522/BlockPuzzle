@@ -94,6 +94,7 @@ namespace Survivor
                 c.Home = context.Player.Position + offsets[i];
                 if (c.StaysHome) c.Position = c.Home; // locked to the hero
                 c.Tick(dt, context);
+                c.TickFacing(dt);
             }
         }
 

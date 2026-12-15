@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31573ef325139fa4a9d67268c8d55516, type: 3}
   m_Name: Wukong
   m_EditorClassIdentifier: Survivor::Survivor.WukongData
+  PreviewImage:
+    Guid: 7148258d700929144831e2442fbf75a1
+    FileId: 21300000
   Enabled: 1
   DisplayName: "T\u1EC1 Thi\xEAn \u0110\u1EA1i Th\xE1nh"
   Description: "S\xE9m g\u1EADy nh\u01B0 \xFD kh\u1ED5ng l\u1ED3 xoay tr\xF2n 360\xB0,
@@ -26,6 +29,7 @@ MonoBehaviour:
   SortOrder: 6
   MaxLevel: 1
   BodyScale: 1.25
+  FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: a409da66352a09d41954a6528f0b3fed, type: 2}
   - {fileID: 11400000, guid: 2328f00e16b10bc47bedbcafc4d82351, type: 2}
@@ -46,18 +50,18 @@ MonoBehaviour:
   Range:
   - 6
   - 6.5
-  - 7
-  - 7.5
   - 8
+  - 9
+  - 10
   StaffLength:
   - 2.4
   - 2.6
   - 2.8
   - 3
   - 3.4
-  HitRadiusScale: 0.9
+  HitRadiusScale: 1
   SpinSpeed: 1300
-  ThrowSpeed: 18
+  ThrowSpeed: 20
   ReturnSpeed: 18
   SpinGhosts: 2
   Knockback: 4

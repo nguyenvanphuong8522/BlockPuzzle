@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Survivor
 {
     // Companion #5: a frog with a slingshot. It shoots a rubber pellet at the nearest enemy (A).
-    //   - Enemies near A: the pellet bounces to the nearest one (B), then from B to the nearest new one (C). Max 2 bounces,
-    //     each enemy hit once per shot; the chain stops early when nobody is close enough.
+    //   - Enemies near A: the pellet bounces to the nearest one (B), then from B to the nearest new one (C)... up to
+    //     Max Bounces (per level), each enemy hit once per shot; the chain stops early when nobody is close enough.
     //   - Nobody near A: A takes double damage and the pellet stops (a lone target gets punished).
     public sealed class SlingFrogCompanion : Companion
     {
@@ -15,8 +15,9 @@ namespace Survivor
         float[] Damage => data.Damage;
         float[] Cooldown => data.Cooldown;
 
-        const int MaxBouncesLimit = 6;           // most bounces the asset may ask for (sizes the hit list)
-        int MaxBounces => Mathf.Clamp(data.MaxBounces, 0, MaxBouncesLimit); // A -> B -> C
+        const int MaxBouncesLimit = 10;          // most bounces the asset may ask for (sizes the hit list)
+        int MaxBounces => data.MaxBounces != null && data.MaxBounces.Length > 0
+            ? Mathf.Clamp(At(data.MaxBounces), 0, MaxBouncesLimit) : 2; // per level; 2 = A -> B -> C
         float LoneMultiplier => data.LoneMultiplier;
         float ShotSpeed => data.ShotSpeed;
         float BounceSpeed => data.BounceSpeed;
@@ -49,7 +50,7 @@ namespace Survivor
 
         public override float SightRadius(CompanionContext ctx) => SightRange;
 
-        Vector2 SlingTip => Position + new Vector2(facingLeft ? -0.3f : 0.3f, 0.15f);
+        Vector2 SlingTip => Position + new Vector2(ShownFacingLeft ? -0.3f : 0.3f, 0.15f);
 
         public override void Tick(float dt, CompanionContext ctx)
         {
@@ -191,7 +192,7 @@ namespace Survivor
             var anim = ctx.Sprites.Frog;
             if (anim != null && anim.Frames.Length >= 6 && anim.Frames[0] != null)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
-                    Radius * 2.6f, Color.white, flipX: facingLeft, sortY: feet);
+                    Radius * 2.6f, Color.white, flipX: Facing(facingLeft), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, Radius, new Color(0.45f, 0.8f, 0.35f), 0f, feet);
 

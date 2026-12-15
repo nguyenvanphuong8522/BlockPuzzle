@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ca9f66f3e05b714aab6c0aa8d05e003, type: 3}
   m_Name: Buddha
   m_EditorClassIdentifier: Survivor::Survivor.BuddhaData
+  PreviewImage:
+    Guid: fcb879da4b8e800498279e9c5d5c990e
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Ph\u1EADt T\u1ED5 Nh\u01B0 Lai"
   Description: "H\u1EE2P TH\u1EC2 L\u1EE3n C\u1EA7m Tr\xF9y + S\u01B0 Th\u1EA7y G\xF5
@@ -24,6 +27,7 @@ MonoBehaviour:
   SortOrder: 14
   MaxLevel: 1
   BodyScale: 1.55
+  FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: 3e666bf1bd79f1f4ea72125e900b3ed1, type: 2}
   - {fileID: 11400000, guid: c3241b93666add9449eb1bc57cfc5652, type: 2}
@@ -33,15 +37,15 @@ MonoBehaviour:
   MaxRadius:
   - 6.5
   PulseInterval: 1
-  ExpandSpeed: 5
+  ExpandSpeed: 1.7
   StartRadius: 0.4
-  HitWidth: 0.35
+  HitWidth: 0.2
   Knockback: 3.5
   FollowHero: 1
   OnlyWhenEnemies: 1
-  RingColor: {r: 1, g: 0.88, b: 0.4, a: 1}
+  RingColor: {r: 1, g: 0.73848116, b: 0.39999998, a: 0.8235294}
   RingThickness: 0.14
-  GlowColor: {r: 1, g: 0.75, b: 0.25, a: 0.25}
+  GlowColor: {r: 1, g: 0.61687654, b: 0.25098038, a: 0.62352943}
   GlowThickness: 0.45
   FadePart: 0.45
   TapPitch: 1.6

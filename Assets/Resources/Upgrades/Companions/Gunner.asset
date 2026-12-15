@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7417f10ae6bdc8242b0749956c403e43, type: 3}
   m_Name: Gunner
   m_EditorClassIdentifier: Survivor::Survivor.GunnerData
+  PreviewImage:
+    Guid: 22b1ad8a7b327aa41a34acdfc831a547
+    FileId: 21300000
   Enabled: 1
   DisplayName: "X\u1EA1 Th\u1EE7 Nh\xED"
   Description: "B\u1EAFn li\xEAn t\u1EE5c v\xE0o k\u1EBB \u0111\u1ECBch g\u1EA7n
@@ -27,27 +30,34 @@ MonoBehaviour:
   SortOrder: 3
   MaxLevel: 5
   BodyScale: 1.2
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
-  - 30
+  - 20
+  - 25
   - 40
   - 50
   - 70
-  - 90
   Range:
   - 6
   - 6.5
-  - 7
   - 7.5
   - 8
-  Pierce: 0000000000000000010000000100000002000000
+  - 9
+  Pierce: 0000000000000000000000000000000000000000
   SpreadDegrees:
   - 8
   - 7
   - 6
   - 5
   - 4
-  FireInterval: 0.14
+  FireInterval: 0.1
   BulletSpeed: 16
   TracerColor: {r: 1, g: 0.9, b: 0.5, a: 0.85}
+  GunSize: 0.5
+  HandsOffset: {x: 0.17, y: 0}
+  GripOffset: 0.17
+  MuzzleOffset: 1.07
+  FlashSize: 0.32
+  Recoil: 0.05

@@ -6,8 +6,14 @@ namespace Survivor
     // How that type behaves is in <Id>_Settings.asset next to it. Live-tunable in Play mode (applies to enemies
     // spawned after the change). Rules shared by every type are in EnemyStats.asset / EnemySettings.asset.
     [CreateAssetMenu(menuName = "Survivor/Enemy Type Stats", fileName = "Enemy_Stats")]
-    public sealed class EnemyTypeStats : ScriptableObject
+    public sealed class EnemyTypeStats : ScriptableObject, IHasEditorPreview
     {
+        [Header("Editor")]
+        [Tooltip("Picture shown for this asset in the Game Config window and the Inspector. Editor only: the game never " +
+                 "uses it and it is not packed into a build. Fill empty ones: Survivor/Editor Previews/Fill Empty.")]
+        public EditorPreview PreviewImage;
+        EditorPreview IHasEditorPreview.Preview { get => PreviewImage; set => PreviewImage = value; }
+
         [Header("Chỉ số")]
         [Tooltip("Health at the start of the run (grows over time: EnemyStats Hp Growth Per Minute).")]
         [Min(1f)] public float Hp = 100f;

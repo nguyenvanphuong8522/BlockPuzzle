@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd0b64e710a617242b1319c9ad4058c6, type: 3}
   m_Name: Cowboy
   m_EditorClassIdentifier: Survivor::Survivor.CowboyData
+  PreviewImage:
+    Guid: b2cf0f39d1f409c428582f28340da458
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Cao B\u1ED3i S\xFAng M\xE1y"
   Description: "S\xFAng m\xE1y 6 n\xF2ng kh\u1ED5ng l\u1ED3, quay n\xF2ng r\u1ED3i
@@ -21,25 +24,26 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 8
   MaxLevel: 1
-  BodyScale: 1.2
+  BodyScale: 1.25
+  FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: a2cb306c9f77aca4f9e146e02ca81c07, type: 2}
   - {fileID: 11400000, guid: c4c7f8673cbf70745997a60c091cf938, type: 2}
   ConsumeIngredients: 1
   Damage: 180
-  FireInterval: 0.05
-  Range: 9
-  Pierce: 2
-  SpreadDegrees: 6
+  FireInterval: 0.015
+  Range: 12
+  Pierce: 3
+  SpreadDegrees: 5
   SpinUpTime: 0.45
   SpinDownTime: 1.2
   BarrelSpinFps: 36
   AimTurnSpeed: 540
-  BulletSpeed: 22
-  BulletRadius: 0.12
+  BulletSpeed: 25
+  BulletRadius: 0.1
   Knockback: 2.5
-  TracerColor: {r: 1, g: 0.85, b: 0.4, a: 0.9}
-  GunSize: 0.62
+  TracerColor: {r: 0.9528302, g: 0.6542425, b: 0.18427375, a: 0.9}
+  GunSize: 0.8
   Recoil: 0.05
   FlashSize: 0.5
   SoundPitch: 0.75

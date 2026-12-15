@@ -5,8 +5,14 @@ namespace Survivor
     // One asset per companion (Assets/Resources/Upgrades/Companions). Card text, icon, color and every number
     // of that companion. Edit it in the Inspector: changes apply immediately, even in Play Mode.
     // Arrays "per level" have 5 elements: element 0 = level 1 ... element 4 = level 5.
-    public abstract class CompanionData : ScriptableObject
+    public abstract class CompanionData : ScriptableObject, IHasEditorPreview
     {
+        [Header("Editor")]
+        [Tooltip("Picture shown for this asset in the Game Config window and the Inspector. Editor only: the game never " +
+                 "uses it and it is not packed into a build. Fill empty ones: Survivor/Editor Previews/Fill Empty.")]
+        public EditorPreview PreviewImage;
+        EditorPreview IHasEditorPreview.Preview { get => PreviewImage; set => PreviewImage = value; }
+
         [Header("Thẻ chọn")]
         [Tooltip("Off = never offered on level-up / chest cards (a companion you already have keeps working).")]
         public bool Enabled = true;
@@ -27,6 +33,9 @@ namespace Survivor
         [Header("Hình")]
         [Tooltip("Drawn size of its body (1 = normal). Its shadow and hands follow; attack numbers and range do not change.")]
         [Min(0.3f)] public float BodyScale = 1f;
+        [Tooltip("Seconds it must want to face the other way before it turns (left / right). Stops it flickering " +
+                 "when its target is straight above or below. 0 = turns at once.")]
+        [Min(0f)] public float FlipDelay = 0.1f;
 
         [Header("Hợp thể (fusion)")]
         [Tooltip("Empty = a normal companion. Otherwise it is a fusion: never offered normally; once you own every " +
@@ -74,6 +83,10 @@ namespace Survivor
         [Min(0.5f)] public float ReturnSpeed = 13f;
         [Tooltip("Longest a dash may last (seconds). Raise this when you lower Dash Speed.")]
         [Min(0.05f)] public float MaxDashTime = 0.45f;
+        [Tooltip("Where it stops, as a share of the current Arc Radius from the enemy. 0.45 = goes close so the arc also " +
+                 "covers the enemies around the target; 0.9 = only steps in until the target is just inside its reach " +
+                 "(an enemy already that close is hit without moving).")]
+        [Range(0.1f, 1f)] public float DashStop = 0.45f;
         [Tooltip("How long it stays where it hit before running back (seconds, after the last swing). 0 = right away.")]
         [Min(0f)] public float StayTime = 0.22f;
         [Tooltip("Time between the two swings when it swings twice (seconds).")]

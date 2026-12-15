@@ -12,10 +12,10 @@ namespace Survivor
         [Tooltip("After a hit the pellet jumps to the nearest enemy within this distance, per level. " +
                  "Nobody that close around the first target = double damage.")]
         public float[] BounceRadius = { 2.5f, 2.7f, 3.0f, 3.2f, 3.5f };
+        [Tooltip("Most times a pellet bounces, per level (2 = A -> B -> C; 0 = no bounce). 0..10.")]
+        public int[] MaxBounces = { 2, 2, 3, 3, 4 };
 
         [Header("Khác")]
-        [Tooltip("How many times a pellet bounces (2 = A -> B -> C).")]
-        [Range(0, 6)] public int MaxBounces = 2;
         [Tooltip("Damage multiplier when the target stands alone.")]
         [Min(1f)] public float LoneMultiplier = 2f;
         [Min(1f)] public float ShotSpeed = 13f;

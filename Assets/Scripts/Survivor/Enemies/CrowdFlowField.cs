@@ -15,8 +15,12 @@ namespace Survivor
     //   2. Cost of walking through a cell: 1 + Flow Crowd Cost x density. Cells outside the map walls are blocked.
     //   3. Dijkstra from the hero's cell: the cheapest way from every cell to him.
     //   4. Direction of each cell: down the slope of that distance.
-    // EnemySystem's MoveJob reads it (Sample, bilinear between cells) and blends it with walking straight at the hero
-    // (Flow Strength). Outside the grid, and close to the hero (Flow Near Hero), enemies walk straight.
+    //   5. Stored as a TURN, not a direction: how far that direction is rotated from the direction the same Dijkstra
+    //      gives on an empty map (octile distance). An 8-neighbour grid bends every way into 8 bands (straight / diagonal,
+    //      up to ~20 degrees off); when the hero stepped into the next cell, whole bands of enemies flipped direction at
+    //      once. Keeping only the turn caused by crowds and walls, open ground = no turn = straight at the hero.
+    // EnemySystem's MoveJob reads it (Sample, bilinear between cells), turns its straight-at-the-hero direction by it and
+    // blends that in (Flow Strength). Outside the grid, and close to the hero (Flow Near Hero), enemies walk straight.
     // Cost: one Burst job on the main thread per update (48 x 48 cells: ~0.1 ms), whatever the number of enemies.
     public sealed class CrowdFlowField : IDisposable
     {
@@ -96,21 +100,28 @@ namespace Survivor
             hasDensity = true;
         }
 
-        // Direction from the field at p (bilinear between the four nearest cell centres), or zero outside the grid or
-        // where no way to the hero is known. Burst-safe: give it the arrays and numbers from this class.
+        // No turn: (cos 0, sin 0).
+        public static float2 NoTurn => new float2(1f, 0f);
+
+        // Turn from the field at p (bilinear between the four nearest cell centres) as a unit (cos, sin), or NoTurn
+        // outside the grid or where no way to the hero is known. Burst-safe: give it the arrays and numbers from this class.
         public static float2 Sample(NativeArray<float2> flow, int size, int2 origin, float2 p)
         {
             var local = p / CellSize - origin - 0.5f; // in cells, 0 = centre of the first cell
             var c0 = (int2)math.floor(local);
-            if (math.any(c0 < 0) || math.any(c0 >= size - 1)) return float2.zero;
+            if (math.any(c0 < 0) || math.any(c0 >= size - 1)) return NoTurn;
             var t = local - c0;
             var i = c0.y * size + c0.x;
             var a = math.lerp(flow[i], flow[i + 1], t.x);
             var b = math.lerp(flow[i + size], flow[i + size + 1], t.x);
             var v = math.lerp(a, b, t.y);
             var len = math.length(v);
-            return len > 0.05f ? v / len : float2.zero;
+            return len > 0.05f ? v / len : NoTurn;
         }
+
+        // Direction `dir` turned by `turn` (unit cos, sin).
+        public static float2 Turn(float2 dir, float2 turn) =>
+            new float2(dir.x * turn.x - dir.y * turn.y, dir.x * turn.y + dir.y * turn.x);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // Debug "Hiện flow field": each cell on screen tinted by its crowd density (clear = empty, red = packed, dark =
@@ -141,7 +152,10 @@ namespace Survivor
                         Color.Lerp(new Color(0.2f, 1f, 0.3f, 0.12f), new Color(1f, 0.15f, 0.1f, 0.45f), density));
                 var f = flow[c];
                 if (f.x == 0f && f.y == 0f) continue;
-                var dir = new Vector2(f.x, f.y);
+                var toHero = hero - centre;
+                if (toHero.sqrMagnitude < 0.0001f) continue;
+                var d = Turn(((float2)toHero.normalized), f); // the way an enemy there is sent (straight, turned)
+                var dir = new Vector2(d.x, d.y);
                 var tail = centre - dir * (CellSize * 0.3f);
                 var tip = centre + dir * (CellSize * 0.3f);
                 var arrow = new Color(0.3f, 0.85f, 1f, 0.9f);
@@ -284,25 +298,50 @@ namespace Survivor
                     var gy = At(x, y + 1, dHere) - At(x, y - 1, dHere);
                     var g = new float2(-gx, -gy);
                     var len = math.length(g);
-                    if (len > 0.01f)
-                    {
-                        Flow[c] = g / len;
-                        continue;
-                    }
-                    var best = dHere;
                     var dir = float2.zero;
-                    for (var n = 0; n < 8; n++)
+                    if (len > 0.01f) dir = g / len;
+                    else
                     {
-                        Neighbour(n, out var ox, out var oy, out _);
-                        var dn = At(x + ox, y + oy, float.MaxValue);
-                        if (dn < best)
+                        var best = dHere;
+                        for (var n = 0; n < 8; n++)
                         {
-                            best = dn;
-                            dir = math.normalize(new float2(ox, oy));
+                            Neighbour(n, out var ox, out var oy, out _);
+                            var dn = At(x + ox, y + oy, float.MaxValue);
+                            if (dn < best)
+                            {
+                                best = dn;
+                                dir = math.normalize(new float2(ox, oy));
+                            }
                         }
                     }
-                    Flow[c] = dir;
+                    Flow[c] = dir.x == 0f && dir.y == 0f ? float2.zero : TurnFromOpenGround(x, y, heroCell, dir);
                 }
+            }
+
+            // 5. The turn from the direction the same steps give on open ground (octile distance to the hero's cell, same
+            // edge handling as At) to `dir`, as a unit (cos, sin). Where open ground has no slope (the hero's cell): no turn.
+            float2 TurnFromOpenGround(int x, int y, int2 hero, float2 dir)
+            {
+                var here = Octile(x, y, hero);
+                var gx = OctileAt(x + 1, y, hero, here) - OctileAt(x - 1, y, hero, here);
+                var gy = OctileAt(x, y + 1, hero, here) - OctileAt(x, y - 1, hero, here);
+                var open = new float2(-gx, -gy);
+                var len = math.length(open);
+                if (len < 0.01f) return NoTurn;
+                open /= len;
+                // dir x conjugate(open): the rotation that takes `open` onto `dir`.
+                return new float2(dir.x * open.x + dir.y * open.y, dir.y * open.x - dir.x * open.y);
+            }
+
+            float OctileAt(int x, int y, int2 hero, float fallback) =>
+                x < 0 || y < 0 || x >= Size || y >= Size ? fallback : Octile(x, y, hero);
+
+            // Cheapest 8-neighbour walk on an empty grid (every cell costs 1): straight steps 1, diagonal steps sqrt 2.
+            static float Octile(int x, int y, int2 hero)
+            {
+                var d = math.abs(new int2(x, y) - hero);
+                int lo = math.min(d.x, d.y), hi = math.max(d.x, d.y);
+                return hi - lo + lo * 1.41421356f;
             }
 
             // Distance of a cell, or `fallback` outside the grid / unreachable (so the slope ignores it).

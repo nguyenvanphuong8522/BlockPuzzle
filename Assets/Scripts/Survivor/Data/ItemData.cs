@@ -5,8 +5,14 @@ namespace Survivor
     // One asset per item (Assets/Resources/Upgrades/Items). Duplicate one to make a new item with the same kind
     // of bonus (e.g. a stronger boot). Changes apply immediately, even in Play Mode.
     [CreateAssetMenu(menuName = "Survivor/Item", fileName = "Item")]
-    public sealed class ItemData : ScriptableObject
+    public sealed class ItemData : ScriptableObject, IHasEditorPreview
     {
+        [Header("Editor")]
+        [Tooltip("Picture shown for this asset in the Game Config window and the Inspector. Editor only: the game never " +
+                 "uses it and it is not packed into a build. Fill empty ones: Survivor/Editor Previews/Fill Empty.")]
+        public EditorPreview PreviewImage;
+        EditorPreview IHasEditorPreview.Preview { get => PreviewImage; set => PreviewImage = value; }
+
         [Header("Thẻ chọn")]
         [Tooltip("Off = never offered on the item cards.")]
         public bool Enabled = true;

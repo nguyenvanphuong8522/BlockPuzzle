@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c7c76b44d3153847bdd82b961a269fa, type: 3}
   m_Name: BoltKangaroo
   m_EditorClassIdentifier: Survivor::Survivor.BoltKangarooData
+  PreviewImage:
+    Guid: 738d54e5b41939041a285c7fdbab07b4
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Chu\u1ED9t T\xFAi Tia Ch\u1EDBp"
   Description: "H\u1EE2P TH\u1EC2 Chu\u1ED9t T\xFAi \u0110\u1EA5m B\u1ED1c + C\xFA
@@ -25,6 +28,7 @@ MonoBehaviour:
   SortOrder: 18
   MaxLevel: 1
   BodyScale: 1
+  FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: 4d5d32b6520a6514ebef6be4e37f81ba, type: 2}
   - {fileID: 11400000, guid: 0a604865985a11640a5c082f475d2a7e, type: 2}
@@ -36,6 +40,19 @@ MonoBehaviour:
   PunchReach: 0.55
   PunchSplash: 0.7
   Knockback: 0.6
+  NormalCooldown: 1.2
+  NormalRange: 6
+  Punches: 2
+  ComboGap: 0.1
+  ComboSpread: 10
+  FistDamage: 200
+  FistKnockback: 4
+  FistSpeed: 18
+  FistReach: 3
+  FistRadius: 0.55
+  FistSize: 1.3
+  Pierce: 2
+  StreakColor: {r: 1, g: 0.75, b: 0.3, a: 0.45}
   RunSpeed: 17
   ReturnSpeed: 20
   SightRange: 9

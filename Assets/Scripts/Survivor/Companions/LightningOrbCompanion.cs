@@ -5,7 +5,8 @@ namespace Survivor
 {
     // Art: companion_lightningorb_0..3 (crackling idle), 4 = bright flash when it strikes.
     // A floating orb of lightning. Every Cooldown seconds it strikes the nearest enemies in Range all at once
-    // (Targets per level): each bolt hurts and slows its enemy (EnemySystem.Slow). Numbers: LightningOrb.asset.
+    // (Targets per level): each bolt hurts and slows its enemy (EnemySystem.Slow). With Chain on, each of those bolts
+    // then jumps Chain Jumps more times, each to the nearest enemy not struck yet. Numbers: LightningOrb.asset.
     public sealed class LightningOrbCompanion : Companion
     {
         readonly LightningOrbData data;
@@ -62,30 +63,56 @@ namespace Survivor
             Strike(origin, ctx);
         }
 
+        readonly List<(int index, int id, Vector2 pos, Vector2 from, float damage)> targets =
+            new List<(int, int, Vector2, Vector2, float)>(32);
+        readonly HashSet<int> struckIds = new HashSet<int>();
+        readonly List<int> near = new List<int>(32);
+
         void Strike(Vector2 origin, CompanionContext ctx)
         {
             var enemies = ctx.Enemies;
             var damage = At(data.Damage) * ctx.Player.Stats.Might;
             var slow = At(data.SlowFactor);
             var slowTime = At(data.SlowDuration);
-            if (data.Chain) SortAsChain(origin, enemies);
-            var from = origin;
+
             // Read every target first: a kill swap-removes and would shift the indexes of the others.
-            var targets = new List<(int index, int id, Vector2 pos)>(found.Count);
-            foreach (var e in found) targets.Add((e, enemies.Id[e], enemies.Position[e]));
-            foreach (var t in targets)
+            // One bolt from the orb to each of the nearest enemies; with Chain on, each bolt then jumps on.
+            targets.Clear();
+            struckIds.Clear();
+            foreach (var e in found)
             {
-                bolts.Add(new Bolt { From = from, To = t.pos, Seed = Random.Range(0, 100000) });
-                if (data.Chain) from = t.pos;
+                targets.Add((e, enemies.Id[e], enemies.Position[e], origin, damage));
+                struckIds.Add(enemies.Id[e]);
             }
+            if (data.Chain)
+            {
+                var jumps = Mathf.Max(0, At(data.ChainJumps));
+                var firstCount = targets.Count;
+                for (var b = 0; b < firstCount; b++)
+                {
+                    var last = targets[b];
+                    for (var j = 0; j < jumps; j++)
+                    {
+                        var next = NearestNotStruck(enemies, last.pos);
+                        if (next < 0) break;
+                        var t = (next, enemies.Id[next], enemies.Position[next], last.pos, last.damage * data.ChainDamageFalloff);
+                        targets.Add(t);
+                        struckIds.Add(t.Item2);
+                        last = t;
+                    }
+                }
+            }
+
+            foreach (var t in targets)
+                bolts.Add(new Bolt { From = t.from, To = t.pos, Seed = Random.Range(0, 100000) });
             foreach (var t in targets)
             {
                 var i = FindById(enemies, t.index, t.id);
                 if (i < 0) continue;
                 enemies.Slow(i, slow, slowTime);
                 slowedIds.Add(t.id);
-                var push = t.pos - origin;
-                enemies.Damage(i, damage, push.sqrMagnitude > 0.0001f ? push.normalized : Vector2.up, 0.5f);
+                var push = t.pos - t.from;
+                enemies.Damage(i, t.damage, push.sqrMagnitude > 0.0001f ? push.normalized : Vector2.up, 0.5f);
                 ctx.Effects.Burst(t.pos, 0.45f, data.GlowColor, 0.15f);
             }
             flash = FlashTime;
@@ -102,22 +129,19 @@ namespace Survivor
             return -1;
         }
 
-        // Chain mode: each next target is the nearest one to the previous.
-        void SortAsChain(Vector2 origin, EnemySystem enemies)
+        // Chain mode: the nearest enemy within Chain Range of `from` that no bolt of this strike has hit yet (-1 = none).
+        int NearestNotStruck(EnemySystem enemies, Vector2 from)
         {
-            var from = origin;
-            for (var k = 0; k < found.Count; k++)
+            enemies.QueryRadius(from, data.ChainRange, near);
+            var best = -1;
+            var bestSq = float.MaxValue;
+            foreach (var e in near)
             {
-                var best = k;
-                var bestSq = float.MaxValue;
-                for (var j = k; j < found.Count; j++)
-                {
-                    var d = (enemies.Position[found[j]] - from).sqrMagnitude;
-                    if (d < bestSq) { bestSq = d; best = j; }
-                }
-                (found[k], found[best]) = (found[best], found[k]);
-                from = enemies.Position[found[k]];
+                if (!enemies.IsAlive(e) || struckIds.Contains(enemies.Id[e])) continue;
+                var sq = (enemies.Position[e] - from).sqrMagnitude;
+                if (sq < bestSq) { bestSq = sq; best = e; }
             }
+            return best;
         }
 
         public override void Draw(InstancedRenderer renderer, CompanionContext ctx)

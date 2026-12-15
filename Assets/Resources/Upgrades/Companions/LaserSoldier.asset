@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 07a40b842d5decc4fbd5833c8a6757dc, type: 3}
   m_Name: LaserSoldier
   m_EditorClassIdentifier: Survivor::Survivor.LaserSoldierData
+  PreviewImage:
+    Guid: d48c7ad2fc74c5b43b6e25db87924bb9
+    FileId: 21300000
   Enabled: 1
   DisplayName: "L\xEDnh Laser"
   Description: "Kho\xE1 tia laser v\xE0o m\u1ED9t k\u1EBB \u0111\u1ECBch cho \u0111\u1EBFn
@@ -28,7 +31,8 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 13
   MaxLevel: 5
-  BodyScale: 1
+  BodyScale: 1.3
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Dps:
@@ -61,7 +65,7 @@ MonoBehaviour:
   RetargetDelay: 0.12
   AimTurnSpeed: 14
   CoreWidth: 0.07
-  GlowWidth: 0.36
+  GlowWidth: 0.4
   MaxWidthScale: 1.8
   CoreColor: {r: 1, g: 1, b: 1, a: 1}
   GlowColor: {r: 0.2, g: 0.55, b: 1, a: 0.6}
@@ -70,6 +74,6 @@ MonoBehaviour:
   PulseSpacing: 1.2
   ThrobSpeed: 9
   ImpactSize: 0.32
-  GunSize: 0.3
+  GunSize: 0.6
   GripOffset: 0.12
-  MuzzleOffset: 0.31
+  MuzzleOffset: 0.55

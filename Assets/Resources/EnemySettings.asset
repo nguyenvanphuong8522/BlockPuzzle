@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: EnemySettings
   m_EditorClassIdentifier: Survivor::Survivor.EnemySettings
   HordeInterval: 60
-  EliteEnabled: 1
+  EliteEnabled: 0
   EliteFirstTime: 75
   EliteInterval: 50
   EliteIntervalJitter: 10
@@ -36,7 +36,7 @@ MonoBehaviour:
   RangedRetreatSpeed: 0.8
   RangedOnlyOnScreen: 1
   OnScreenMinDistance: 3.5
-  OnScreenEdgeMargin: 0.6
+  OnScreenEdgeMargin: 0.1
   TelegraphDelay: 1
   TelegraphBlinkRate: 2
   TelegraphBlinkOnOpacity: 1
@@ -62,12 +62,14 @@ MonoBehaviour:
   SeparationMaxNeighbors: 48
   SeparationMaxOverlaps: 10
   SeparationSmoothing: 0.05
-  FlowStrength: 0.7
+  FlowStrength: 0.2
   FlowCrowdCost: 15
   FlowGridSize: 48
   FlowInterval: 0.1
   FlowSmoothing: 0.4
   FlowNearHero: 2
+  TurnSpeed: 240
+  TurnSpeedVariation: 0.35
   MergeNumbers: 2
   MergeWindow: 0.3
   MergeCrits: 0

@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 789d7746b3ea4af45974cfb462925778, type: 3}
   m_Name: Armor
   m_EditorClassIdentifier: Survivor::Survivor.ItemData
+  PreviewImage:
+    Guid: 7e5d3b16e6c3b3641899a77c55182076
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Gi\xE1p S\u1EAFt"
   Description: "Gi\u1EA3m {0}% s\xE1t th\u01B0\u01A1ng nh\u1EADn v\xE0o (t\u1ED1i

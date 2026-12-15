@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 789d7746b3ea4af45974cfb462925778, type: 3}
   m_Name: Regen
   m_EditorClassIdentifier: Survivor::Survivor.ItemData
+  PreviewImage:
+    Guid: 9d0cc64553e6eab45a11af8fa15a4209
+    FileId: 21300000
   Enabled: 1
   DisplayName: "B\xECnh H\u1ED3i Ph\u1EE5c"
   Description: "H\u1ED3i {0} m\xE1u m\u1ED7i gi\xE2y."

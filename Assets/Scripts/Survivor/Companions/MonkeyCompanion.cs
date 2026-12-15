@@ -69,7 +69,7 @@ namespace Survivor
             {
                 var frame = PickFrame(anim);
                 renderer.Sprite(RenderLayer.World, frame, new Vector2(Position.x, Position.y + Radius * 0.4f),
-                    Radius * 2.6f, Color.white, flipX: facingLeft, sortY: feet);
+                    Radius * 2.6f, Color.white, flipX: Facing(facingLeft), sortY: feet);
             }
             else
             {

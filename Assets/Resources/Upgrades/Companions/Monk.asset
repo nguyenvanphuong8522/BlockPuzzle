@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3fdff3b3ed996f846be50af5475d1211, type: 3}
   m_Name: Monk
   m_EditorClassIdentifier: Survivor::Survivor.MonkData
+  PreviewImage:
+    Guid: ea35a23b76d550a4fa4de3901d80fadd
+    FileId: 21300000
   Enabled: 1
   DisplayName: "S\u01B0 Th\u1EA7y G\xF5 M\xF5"
   Description: "M\u1ED7i gi\xE2y m\u1ED9t v\xF2ng s\xF3ng n\u1EDF ra t\u1EEB hero,
@@ -26,6 +29,7 @@ MonoBehaviour:
   SortOrder: 9
   MaxLevel: 5
   BodyScale: 1.2
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:

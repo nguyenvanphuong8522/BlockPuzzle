@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d164e077e8413544bf8c0290fc1794d, type: 3}
   m_Name: SlingFrog
   m_EditorClassIdentifier: Survivor::Survivor.SlingFrogData
+  PreviewImage:
+    Guid: 360a20a60db7cdf43919197b81633d2f
+    FileId: 21300000
   Enabled: 1
   DisplayName: "\u1EBEch N\xE1 Thun"
   Description: "B\u1EAFn \u0111\u1EA1n cao su n\u1EA3y qua 2 k\u1EBB \u0111\u1ECBch
@@ -26,7 +29,8 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 4
   MaxLevel: 5
-  BodyScale: 1
+  BodyScale: 1.25
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
@@ -47,12 +51,12 @@ MonoBehaviour:
   - 6
   - 6.4
   - 7
-  MaxBounces: 3
+  MaxBounces: 030000000500000007000000090000000a000000
   LoneMultiplier: 2
   ShotSpeed: 13
   BounceSpeed: 11
   SightRange: 8.5
-  PelletSize: 0.4
+  PelletSize: 0.6
   PelletTrailColor: {r: 1, g: 0.15, b: 0.1, a: 0.8}
   PelletTrailLength: 1.5
-  PelletTrailWidth: 0.18
+  PelletTrailWidth: 0.3

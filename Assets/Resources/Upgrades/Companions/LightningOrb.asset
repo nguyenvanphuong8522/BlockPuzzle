@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 424ce2d726009844d9a1018dd7f59964, type: 3}
   m_Name: LightningOrb
   m_EditorClassIdentifier: Survivor::Survivor.LightningOrbData
+  PreviewImage:
+    Guid: c9c211f9abe098a42bbd31d10ec49cb0
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Qu\u1EA3 C\u1EA7u S\xE9t"
   Description: "Qu\u1EA3 c\u1EA7u s\xE9t l\u01A1 l\u1EEDng: c\u1EE9 v\xE0i gi\xE2y
@@ -27,7 +30,8 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 12
   MaxLevel: 5
-  BodyScale: 1
+  BodyScale: 1.3
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:
@@ -37,12 +41,12 @@ MonoBehaviour:
   - 420
   - 560
   Cooldown:
-  - 2.6
-  - 2.4
+  - 3
+  - 2.8
   - 2.2
-  - 2
-  - 1.8
-  Targets: 0500000005000000050000000500000005000000
+  - 1.5
+  - 1
+  Targets: 0300000005000000060000000700000009000000
   SlowFactor:
   - 0.6
   - 0.55
@@ -55,8 +59,11 @@ MonoBehaviour:
   - 1.9
   - 2.2
   - 2.5
-  Range: 7.5
-  Chain: 0
+  Range: 8
+  Chain: 1
+  ChainJumps: 0100000002000000030000000200000003000000
+  ChainRange: 3.5
+  ChainDamageFalloff: 0.85
   BoltTime: 0.25
   BoltWidth: 0.07
   GlowWidth: 0.24
@@ -68,5 +75,5 @@ MonoBehaviour:
   ShowSlowSparks: 1
   SparkColor: {r: 0.6, g: 0.9, b: 1, a: 0.9}
   ScreenShake: 0.05
-  HoverHeight: 0.35
-  BobAmount: 0.08
+  HoverHeight: 0.4
+  BobAmount: 0.2

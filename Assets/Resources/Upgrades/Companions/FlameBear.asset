@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8055b46c2691b73479d3a57706f77d23, type: 3}
   m_Name: FlameBear
   m_EditorClassIdentifier: Survivor::Survivor.FlameBearData
+  PreviewImage:
+    Guid: 8168899ec44e7af49a96f8a7caba70d0
+    FileId: 21300000
   Enabled: 1
   DisplayName: "G\u1EA5u Say Phun L\u1EEDa"
   Description: "H\u1EE2P TH\u1EC2 G\u1EA5u S\xFAng S\u0103n + Ch\xED Ph\xE8o: v\xE1c
@@ -24,20 +27,27 @@ MonoBehaviour:
   SortOrder: 19
   MaxLevel: 1
   BodyScale: 1.15
+  FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: a2cb306c9f77aca4f9e146e02ca81c07, type: 2}
   - {fileID: 11400000, guid: bfdac861572add342b54e2f1bc3b3f98, type: 2}
   ConsumeIngredients: 1
   Dps: 1200
   TickInterval: 0.1
-  Range: 5.5
-  ConeAngle: 75
-  IgniteTime: 0.2
+  Range: 9
+  ConeAngle: 90
+  IgniteTime: 0
   AimTurnSpeed: 240
   Knockback: 0.6
-  GunSize: 0.36
-  FlamesPerSecond: 130
-  FlameSize: {x: 0.5, y: 2.2}
+  GunSize: 0.54
+  FlamesPerSecond: 170
+  FlameSize: {x: 1, y: 2.2}
   FlameTint: {r: 1, g: 0.75, b: 0.45, a: 0.95}
+  CoreTint: {r: 1, g: 0.97, b: 0.7, a: 1}
+  TipTint: {r: 0.95, g: 0.3, b: 0.12, a: 0.85}
+  CorePerSecond: 45
+  EmbersPerSecond: 22
+  GlowAlpha: 0.059
+  Flicker: 0.18
   SoundEvery: 0.28
   SoundPitch: 0.55

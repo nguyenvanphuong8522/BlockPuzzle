@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18d9eadf08656f84e99613a7d9c04a5e, type: 3}
   m_Name: CayAnThitChua_Settings
   m_EditorClassIdentifier: Survivor::Survivor.BossSettings
+  PreviewImage:
+    Guid: e0480fbe5158a974096d9d7f5bcfb3df
+    FileId: 21300000
   Icon: {fileID: 0}
   WarningSeconds: 5
   GemsOnFence: 1

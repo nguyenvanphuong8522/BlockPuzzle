@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 64671124932c7c34bbc8960a00e76a86, type: 3}
   m_Name: NamCon_Stats
   m_EditorClassIdentifier: Survivor::Survivor.EnemyTypeStats
+  PreviewImage:
+    Guid: d571e2d7ac717f840986a127a9e337cc
+    FileId: 21300000
   Hp: 300
   Speed: 1.6
   Damage: 6

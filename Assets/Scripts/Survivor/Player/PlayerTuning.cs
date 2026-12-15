@@ -161,11 +161,12 @@ namespace Survivor
         public StartingCompanion[] StartingCompanions = { new StartingCompanion { Kind = CompanionKind.Gunner, Level = 1 } };
 
         [Header("Kinh nghiệm lên cấp")]
-        [Tooltip("Experience needed for each level-up. Element 0 = level 1 -> 2, element 1 = level 2 -> 3, and so on. " +
-                 "Add more elements for more levels; after the last one each level needs Xp Growth After Table more.")]
-        public int[] XpToLevelUp = DefaultXpTable();
-        [Tooltip("Past the end of the table, every next level needs this much more experience than the previous one.")]
-        [Min(0)] public int XpGrowthAfterTable = 11;
+        [Tooltip("Experience to go from level L to L + 1 = Xp Multiplier x (L + Xp Level Offset)^2 (Brotato-style). " +
+                 "Offset 3, multiplier 1: level 1 needs 16, level 10 needs 169, level 20 needs 529, level 70 needs 5329. " +
+                 "The gap between two levels grows by 2 x multiplier every level, forever.")]
+        [Min(0f)] public float XpLevelOffset = 3f;
+        [Tooltip("Multiplies the whole curve: 1.5 = every level needs 50% more experience.")]
+        [XpCurvePreview(100)] public float XpMultiplier = 1f; // kept >= 0.01 by the drawer and XpRequired
 
         [Header("Lên cấp: đệ tử / đồ")]
         [Tooltip("Every Nth level-up shows ITEMS instead of companions. 3 = level-ups 1,2 companions, 3 items, " +
@@ -192,25 +193,12 @@ namespace Survivor
         [Tooltip("Magnet card: pulls every gem on the map at once.")]
         public bool FallbackMagnet = true;
 
-        // Default table for the first 30 levels (the original formula, scaled by XpScale).
-        // 0.7 = 30% less than the original curve: since every 3rd level-up is an item, companions still come often.
-        const float XpScale = 0.7f;
-
-        static int[] DefaultXpTable()
-        {
-            var table = new int[30];
-            for (var level = 1; level <= table.Length; level++)
-                table[level - 1] = Mathf.Max(3, Mathf.RoundToInt(XpScale * (5 + (level - 1) * 6 + Mathf.Max(0, level - 20) * 10)));
-            return table;
-        }
-
-        // Experience needed to go from `level` to level + 1.
+        // Experience needed to go from `level` to level + 1: multiplier x (level + offset)^2.
         public int XpRequired(int level)
         {
-            var table = XpToLevelUp;
-            if (table == null || table.Length == 0) return 5 + (level - 1) * 6;
-            if (level <= table.Length) return Mathf.Max(1, table[level - 1]);
-            return Mathf.Max(1, table[table.Length - 1] + (level - table.Length) * XpGrowthAfterTable);
+            double x = Mathf.Max(1, level) + XpLevelOffset;
+            var xp = System.Math.Round(Mathf.Max(0.01f, XpMultiplier) * x * x);
+            return (int)System.Math.Max(1.0, System.Math.Min(int.MaxValue, xp));
         }
 
         [Header("Hero chết")]

@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c34b7bc949da464c9774449ea8360a8, type: 3}
   m_Name: Monkey
   m_EditorClassIdentifier: Survivor::Survivor.MonkeyData
+  PreviewImage:
+    Guid: 173b8833399a76945bf0fb4af89e0457
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Kh\u1EC9 N\xE9m Chu\u1ED1i"
   Description: "N\xE9m chu\u1ED1i boomerang:g\xE2y s\xE1t th\u01B0\u01A1ng c\u1EA3
@@ -26,6 +29,7 @@ MonoBehaviour:
   SortOrder: 0
   MaxLevel: 5
   BodyScale: 1.2
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   Damage:

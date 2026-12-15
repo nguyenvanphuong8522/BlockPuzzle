@@ -38,6 +38,10 @@ namespace Survivor
         // Separation push of the last frame (smoothed, Separation Smoothing), double-buffered like knockback.
         NativeArray<Vector2> sepPush;
         NativeArray<Vector2> sepPushNext;
+        // Way a walking enemy is heading (unit; zero = not set yet: takes the wanted way at once). It turns toward the
+        // way it wants to go at EnemySettings Turn Speed. Double-buffered like knockback.
+        NativeArray<Vector2> heading;
+        NativeArray<Vector2> headingNext;
         NativeArray<float> moveSpeed; // base speed x current multiplier (bosses charge)
         NativeArray<float> weight;    // collision weight (<Id>_Settings Collision Weight), refilled every frame
         float[] typeWeight, eliteWeight;
@@ -133,6 +137,8 @@ namespace Survivor
             knockbackNext = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             sepPush = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             sepPushNext = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
+            heading = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
+            headingNext = new NativeArray<Vector2>(InitialCapacity, Allocator.Persistent);
             moveSpeed = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
             weight = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
             flash = new NativeArray<float>(InitialCapacity, Allocator.Persistent);
@@ -167,6 +173,7 @@ namespace Survivor
             Id[i] = nextId++;
             knockback[i] = Vector2.zero;
             sepPush[i] = Vector2.zero;
+            heading[i] = Vector2.zero;
             speed[i] = def.IsBoss ? def.Speed : def.Speed * UnityEngine.Random.Range(0.9f, 1.1f);
             moveSpeed[i] = speed[i];
             damage[i] = def.Damage;
@@ -383,6 +390,7 @@ namespace Survivor
                 Pos = positions,
                 KnockIn = knockback.Reinterpret<float2>(),
                 PushIn = sepPush.Reinterpret<float2>(),
+                HeadIn = heading.Reinterpret<float2>(),
                 Hp = Hp,
                 Radius = Radius,
                 MoveSpeed = moveSpeed,
@@ -397,6 +405,9 @@ namespace Survivor
                 PosOut = positionNext.Reinterpret<float2>(),
                 KnockOut = knockbackNext.Reinterpret<float2>(),
                 PushOut = sepPushNext.Reinterpret<float2>(),
+                HeadOut = headingNext.Reinterpret<float2>(),
+                TurnSpeed = tuning.TurnSpeed * Mathf.Deg2Rad,
+                TurnVariation = Mathf.Clamp01(tuning.TurnSpeedVariation),
                 PushSmoothing = tuning.SeparationSmoothing > 0f ? 1f - Mathf.Exp(-dt / tuning.SeparationSmoothing) : 1f,
                 Player = player.Position,
                 Dt = dt,
@@ -443,6 +454,7 @@ namespace Survivor
             (Position, positionNext) = (positionNext, Position);
             (knockback, knockbackNext) = (knockbackNext, knockback);
             (sepPush, sepPushNext) = (sepPushNext, sepPush);
+            (heading, headingNext) = (headingNext, heading);
 
             BossIndex = bossFound[0];
             // Boss walking speed for the next frame; BossSkillSystem stops it while casting / moves it itself while dashing.
@@ -514,6 +526,9 @@ namespace Survivor
             [ReadOnly] public NativeArray<float2> PushIn;  // last frame's separation push (per frame of Dt)
             [WriteOnly] public NativeArray<float2> PushOut;
             public float PushSmoothing; // share of the new push taken each frame (1 = no smoothing)
+            [ReadOnly] public NativeArray<float2> HeadIn;  // last frame's heading (EnemySystem.heading)
+            [WriteOnly] public NativeArray<float2> HeadOut;
+            public float TurnSpeed, TurnVariation; // radians per second; how much each enemy's speed differs (share)
 
             public float2 Player;
             public float Dt, DecayNear, DecayFar, RingRadius, DespawnSq, FarSq, InverseCellSize;
@@ -547,6 +562,7 @@ namespace Survivor
                     PosOut[i] = p;
                     KnockOut[i] = kb;
                     PushOut[i] = float2.zero;
+                    HeadOut[i] = float2.zero;
                     return;
                 }
 
@@ -559,6 +575,7 @@ namespace Survivor
                     PosOut[i] = ConfineFlyers ? Map.Confine(p, next, Radius[i]) : next;
                     KnockOut[i] = kb;
                     PushOut[i] = float2.zero;
+                    HeadOut[i] = float2.zero;
                     return;
                 }
 
@@ -572,6 +589,7 @@ namespace Survivor
                         Radius[i] + 0.5f);
                     KnockOut[i] = float2.zero;
                     PushOut[i] = float2.zero;
+                    HeadOut[i] = float2.zero;
                     return;
                 }
 
@@ -582,6 +600,7 @@ namespace Survivor
                     PosOut[i] = p;
                     KnockOut[i] = kb;
                     PushOut[i] = PushIn[i];
+                    HeadOut[i] = HeadIn[i];
                     return;
                 }
                 var step = far ? Dt * 2f : Dt;
@@ -590,17 +609,38 @@ namespace Survivor
                 var dist = math.sqrt(distSq);
                 var velocity = dist > 0.001f ? toPlayer * (MoveSpeed[i] / dist) : float2.zero;
                 var keepSigned = Keep[i];
-                // Flow field (CrowdFlowField): the fastest way round the crowd, blended in from Flow Near Hero outwards.
-                if (FlowStrength > 0f && keepSigned == 0f && IsBoss[i] == 0 && dist > FlowNearHero)
+                var walker = keepSigned == 0f && IsBoss[i] == 0 && dist > 0.001f; // melee, not the boss
+                var head = float2.zero;
+                if (walker)
                 {
-                    var flow = CrowdFlowField.Sample(Flow, FlowSize, FlowOrigin, p);
-                    if (flow.x != 0f || flow.y != 0f)
+                    var straight = toPlayer / dist;
+                    var want = straight;
+                    // Flow field (CrowdFlowField): the turn round crowds and walls at this spot, applied to the straight
+                    // way and blended in from Flow Near Hero outwards.
+                    if (FlowStrength > 0f && dist > FlowNearHero)
                     {
+                        var turned = CrowdFlowField.Turn(straight, CrowdFlowField.Sample(Flow, FlowSize, FlowOrigin, p));
                         var share = FlowStrength * math.saturate((dist - FlowNearHero) / math.max(FlowNearHero, 0.5f));
-                        var dir = math.normalizesafe(math.lerp(toPlayer / dist, flow, share), toPlayer / dist);
-                        velocity = dir * MoveSpeed[i];
+                        want = math.normalizesafe(math.lerp(straight, turned, share), straight);
                     }
+                    // Turn toward it at Turn Speed (each enemy a little faster or slower; up to 4x near the hero so they
+                    // keep up with him), instead of the whole crowd snapping round when the field changes.
+                    head = HeadIn[i];
+                    if (TurnSpeed <= 0f || (head.x == 0f && head.y == 0f)) head = want;
+                    else
+                    {
+                        var near = math.max(FlowNearHero, 0.5f);
+                        var boost = 1f + 3f * math.saturate((2f * near - dist) / near);
+                        var spread = 1f + TurnVariation * (math.hash(new uint2((uint)i, 0x9E3779B9u)) * (2f / uint.MaxValue) - 1f);
+                        var maxTurn = TurnSpeed * spread * boost * step;
+                        var angle = math.atan2(head.x * want.y - head.y * want.x, math.dot(head, want));
+                        var turn = math.clamp(angle, -maxTurn, maxTurn);
+                        math.sincos(turn, out var sin, out var cos);
+                        head = math.normalizesafe(CrowdFlowField.Turn(head, new float2(cos, sin)), want);
+                    }
+                    velocity = head * MoveSpeed[i];
                 }
+                HeadOut[i] = head;
                 if (keepSigned != 0f && dist > 0.001f)
                 {
                     // Ranged: walk in when too far, back off when too close, circle the hero inside the comfort zone.
@@ -872,6 +912,7 @@ namespace Survivor
                 Id[i] = nextId++;
                 knockback[i] = Vector2.zero;
                 sepPush[i] = Vector2.zero;
+                heading[i] = Vector2.zero;
                 speed[i] = spd;
                 moveSpeed[i] = spd;
                 damage[i] = dmg;
@@ -923,6 +964,7 @@ namespace Survivor
             Id[i] = Id[last];
             knockback[i] = knockback[last];
             sepPush[i] = sepPush[last];
+            heading[i] = heading[last];
             moveSpeed[i] = moveSpeed[last];
             maxHp[i] = maxHp[last];
             speed[i] = speed[last];
@@ -1057,6 +1099,8 @@ namespace Survivor
             GrowNative(ref knockbackNext, size);
             GrowNative(ref sepPush, size);
             GrowNative(ref sepPushNext, size);
+            GrowNative(ref heading, size);
+            GrowNative(ref headingNext, size);
             GrowNative(ref moveSpeed, size);
             GrowNative(ref weight, size);
             GrowNative(ref flash, size);
@@ -1099,6 +1143,8 @@ namespace Survivor
             knockbackNext.Dispose();
             sepPush.Dispose();
             sepPushNext.Dispose();
+            heading.Dispose();
+            headingNext.Dispose();
             moveSpeed.Dispose();
             weight.Dispose();
             flash.Dispose();

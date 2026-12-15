@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d21ea0af4af4bc94da30c93c7276667a, type: 3}
   m_Name: ChiPheo
   m_EditorClassIdentifier: Survivor::Survivor.ChiPheoData
+  PreviewImage:
+    Guid: 0fc89534b48a0bc4198246fe350cd0f1
+    FileId: 21300000
   Enabled: 1
   DisplayName: "Ch\xED Ph\xE8o"
   Description: "N\xE9m chai bom x\u0103ng v\xE0o k\u1EBB \u0111\u1ECBch g\u1EA7n
@@ -27,6 +30,7 @@ MonoBehaviour:
   SortOrder: 10
   MaxLevel: 5
   BodyScale: 1.05
+  FlipDelay: 0.1
   FusionOf: []
   ConsumeIngredients: 1
   FireDps:
@@ -37,29 +41,29 @@ MonoBehaviour:
   - 360
   FireRadius:
   - 1.2
-  - 1.35
-  - 1.5
+  - 1.55
   - 1.7
   - 2
+  - 3
   FireDuration:
   - 3
-  - 3
   - 3.5
-  - 3.5
+  - 4.5
   - 4
+  - 5
   Cooldown:
   - 2.4
   - 2.2
   - 2
   - 1.8
   - 1.6
-  Bottles: 0100000001000000020000000200000003000000
+  Bottles: 0100000001000000020000000300000004000000
   SightRange: 7.5
   ThrowSpeed: 8
   FlightTime: {x: 0.45, y: 0.9}
   ArcHeight: 2.2
-  BottleSpin: 720
-  BottleSize: 0.42
+  BottleSpin: 500
+  BottleSize: 1.3
   ImpactBurstSeconds: 0.5
   TickInterval: 0.25
   Flames: 14

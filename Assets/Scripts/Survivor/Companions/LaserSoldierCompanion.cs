@@ -29,7 +29,7 @@ namespace Survivor
         public override float SightRadius(CompanionContext ctx) => At(data.Range);
 
         bool AimsLeft => aim.x < 0f;
-        Vector2 Hands => Position + new Vector2(AimsLeft ? -0.17f : 0.17f, -0.02f) * Data.BodyScale;
+        Vector2 Hands => Position + new Vector2(ShownFacingLeft ? -0.17f : 0.17f, -0.02f) * Data.BodyScale;
         Vector2 GunCenter => Hands + aim * data.GripOffset;
         Vector2 Muzzle => GunCenter + aim * data.MuzzleOffset;
         bool Firing => targetIndex >= 0 && retarget <= 0f;
@@ -117,7 +117,7 @@ namespace Survivor
             var anim = ctx.Sprites.LaserSoldier;
             if (anim != null && anim.Frames.Length > BlinkFrame && anim.Frames[0] != null)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
-                    Radius * 2.6f, Color.white, flipX: AimsLeft, sortY: feet);
+                    Radius * 2.6f, Color.white, flipX: Facing(AimsLeft), sortY: feet);
             else
                 renderer.Circle(RenderLayer.World, Position, Radius, new Color(0.35f, 0.55f, 0.35f), 0f, feet);
 
