@@ -17,18 +17,9 @@ namespace Survivor
             this.analytics = analytics;
             fallback = ScriptableObject.CreateInstance<ChapterData>(); // no chapter assets yet: a plain normal run
             fallback.name = "Chapter1";
-            UpdateUserProperty();
         }
 
         readonly AnalyticsService analytics;
-
-        // Analytics user property chapter_max: chapters cleared so far (0 = none).
-        void UpdateUserProperty()
-        {
-            var cleared = 0;
-            while (cleared < Count && IsCleared(cleared)) cleared++;
-            analytics?.SetUserProperty("chapter_max", cleared.ToString());
-        }
 
         public int Count => settings.Chapters != null ? settings.Chapters.Length : 0;
 
@@ -84,7 +75,6 @@ namespace Survivor
             if (seconds > p.BestSeconds) p.BestSeconds = seconds;
             if (survived) p.Cleared = true;
             save.Commit();
-            UpdateUserProperty();
         }
 
         // Debug: open every chapter.

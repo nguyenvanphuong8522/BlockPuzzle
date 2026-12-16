@@ -25,7 +25,6 @@ namespace Survivor
                 State.Id = UnityEngine.Random.Range(1000, 10000); // default name "Player 4821" until renamed
                 save.Commit();
             }
-            analytics?.SetUserProperty("player_level", level.ToString());
         }
 
         readonly AnalyticsService analytics;
@@ -105,11 +104,6 @@ namespace Survivor
             }
             if (IsMaxLevel) exp = 0;
             Save();
-            if (level > start)
-            {
-                analytics?.Event("player_level_up").Add("player_level", level).Send();
-                analytics?.SetUserProperty("player_level", level.ToString());
-            }
             return level - start;
         }
 

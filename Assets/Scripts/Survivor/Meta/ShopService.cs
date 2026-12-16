@@ -72,8 +72,6 @@ namespace Survivor
                     if (!save.Data.Shop.BoughtPacks.Contains(pack.Id)) save.Data.Shop.BoughtPacks.Add(pack.Id);
                     gems.Add(amount, "iap:" + pack.Id); // commits the save
                 }
-                analytics?.Event(ok ? "iap_purchase" : "iap_fail").Add("pack", pack.Id).Add("product", pack.ProductId)
-                    .Add("price", PriceOf(pack)).Add("gems", amount).Send();
                 Changed?.Invoke();
                 done?.Invoke(amount);
             });

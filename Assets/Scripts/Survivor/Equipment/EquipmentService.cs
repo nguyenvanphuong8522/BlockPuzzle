@@ -223,7 +223,6 @@ namespace Survivor
             }
             keep.Rarity++;
             Commit();
-            analytics?.Event("equip_merge").Add("item", keep.Id).Add("rarity", RarityOf(keep).ToString()).Send();
             return keep;
         }
 
@@ -251,8 +250,6 @@ namespace Survivor
             s.Materials[(int)data.Slot] += SalvageValue(item);
             s.Items.Remove(item);
             Commit();
-            analytics?.Event("equip_salvage").Add("item", item.Id).Add("rarity", RarityOf(item).ToString())
-                .Add("materials", SalvageValue(item)).Send();
             return EquipResult.Ok;
         }
 
@@ -297,8 +294,6 @@ namespace Survivor
             s.Materials[(int)slot] -= materials;
             s.SlotLevels[(int)slot] = SlotLevel(slot) + 1;
             Commit();
-            analytics?.Event("equip_upgrade").Add("slot", slot.ToString()).Add("slot_level", SlotLevel(slot))
-                .Add("materials", materials).Send();
             return EquipResult.Ok;
         }
 

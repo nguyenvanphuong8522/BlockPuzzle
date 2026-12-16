@@ -91,9 +91,6 @@ namespace Survivor
 #if FIREBASE_ANALYTICS && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
             if (settings.Firebase) providers.Add(new FirebaseAnalyticsProvider(InstallId));
 #endif
-
-            SetUserProperty("app_version", Application.version);
-            Event("app_open").Add("session_number", SessionNumber).Add("platform", Application.platform.ToString()).Send();
         }
 
         public AnalyticsEvent Event(string name) => new AnalyticsEvent(this, name);

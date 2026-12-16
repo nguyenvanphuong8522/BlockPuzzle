@@ -96,7 +96,6 @@ namespace Survivor
             builder.Register<CompanionContext>(Lifetime.Singleton);
             builder.Register<CompanionSystem>(Lifetime.Singleton);
             builder.Register<UpgradeService>(Lifetime.Singleton);
-            builder.Register<RunAnalytics>(Lifetime.Singleton); // the run's analytics events (GameController)
             builder.Register<RunSaveService>(Lifetime.Singleton); // unfinished run snapshot (continue after the app was closed)
 
             builder.Register<InstancedRenderer>(Lifetime.Singleton);

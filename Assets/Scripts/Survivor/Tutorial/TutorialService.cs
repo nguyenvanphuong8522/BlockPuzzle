@@ -88,7 +88,6 @@ namespace Survivor
             if (IsDone(id)) return;
             save.Data.Tutorial.Done.Add(id);
             save.Commit();
-            analytics?.Event("tutorial_complete").Add("tutorial", id).Send();
         }
 
         // Back to the put-aside hint, if any. True when one was resumed.
@@ -132,7 +131,6 @@ namespace Survivor
                 if (active == null) Resume();
                 return;
             }
-            analytics?.Event("tutorial_step").Add("tutorial", active.Id).Add("step", step + 1).Send();
             Overlay().Show(active.Steps[step]);
         }
 

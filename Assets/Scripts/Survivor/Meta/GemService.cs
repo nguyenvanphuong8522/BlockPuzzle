@@ -50,9 +50,6 @@ namespace Survivor
         {
             Stored += delta;
             save.Commit();
-            if (delta != 0)
-                analytics?.Event(delta > 0 ? "resource_earn" : "resource_spend").Add("currency", Id)
-                    .Add("amount", Mathf.Abs(delta)).Add("reason", reason).Add("balance", Stored).Send();
             Transaction?.Invoke(delta, reason);
             Changed?.Invoke();
         }

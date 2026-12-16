@@ -57,7 +57,6 @@ namespace Survivor
             if (s.Value < cost) return false;
             if (s.Value >= Max) s.SinceTicks = Now; // the refill clock starts when it drops below the max
             s.Value -= cost;
-            Log("resource_spend", cost, reason);
             save.Commit();
             return true;
         }
@@ -67,7 +66,6 @@ namespace Survivor
         {
             Update();
             State.Value = Mathf.Max(0, State.Value + amount);
-            if (amount != 0) Log(amount > 0 ? "resource_earn" : "resource_spend", Mathf.Abs(amount), reason);
             save.Commit();
         }
 
@@ -77,10 +75,6 @@ namespace Survivor
             State.SinceTicks = Now;
             save.Commit();
         }
-
-        void Log(string name, int amount, string reason) =>
-            analytics?.Event(name).Add("currency", "energy").Add("amount", amount).Add("reason", reason)
-                .Add("balance", State.Value).Send();
 
         // Adds the energy earned since the last +1. Only writes the save when energy was gained.
         void Update()

@@ -87,8 +87,6 @@ namespace Survivor
             stack.Add(popup);
             popup.SetOrder(BaseSortingOrder + stack.Count * SortingStep);
             popup.Show(data, animated);
-            if (typeof(T) != typeof(LevelUpPopup)) // level-up cards have their own events
-                analytics?.Event("popup_open").Add("popup", typeof(T).Name).Send();
             return (T)popup;
         }
 

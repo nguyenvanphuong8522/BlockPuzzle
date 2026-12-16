@@ -95,8 +95,6 @@ namespace Survivor
             if (!gold.TrySpend(NodeCost(node), "talent_node")) return TalentUnlockResult.NoGold;
             owned++;
             Save();
-            analytics?.Event("talent_buy").Add("node", node).Add("stat", NodeStat(node).ToString())
-                .Add("talent_level", NodeLevel(node)).Add("cost", NodeCost(node)).Send();
             return TalentUnlockResult.Ok;
         }
 
@@ -130,8 +128,6 @@ namespace Survivor
             if (!gold.TrySpend(settings.Milestones[i].Cost, "talent_milestone")) return TalentUnlockResult.NoGold;
             milestones.Add(settings.Milestones[i].Level);
             Save();
-            analytics?.Event("talent_milestone").Add("milestone", settings.Milestones[i].Level)
-                .Add("cost", settings.Milestones[i].Cost).Send();
             return TalentUnlockResult.Ok;
         }
 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "317603006759",
+    "project_id": "palrushsurvivor",
+    "storage_bucket": "palrushsurvivor.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:317603006759:android:621b6eb63b9a36db768102",
+        "android_client_info": {
+          "package_name": "com.IronTurtle.PalRushSurvivors"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyACeRITkDajDFXgeLW0dzJqtnFhtoS2hgM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
