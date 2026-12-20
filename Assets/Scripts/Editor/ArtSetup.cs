@@ -53,7 +53,6 @@ public static class ArtSetup
         LoadOrCreate<PlayerTuning>(PlayerTuningPath);
         LoadOrCreate<GunSettings>(GunSettingsPath);
         var drops = LoadOrCreate<Survivor.EnemyDropSettings>("Assets/Resources/EnemyDropSettings.asset"); // keeps edited values
-        drops.Sync();
         EditorUtility.SetDirty(drops);
         AssetDatabase.SaveAssets();
         Debug.Log("Survivor: art & audio setup done.");

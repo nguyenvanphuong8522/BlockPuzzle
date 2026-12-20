@@ -72,6 +72,12 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
     out). Editor open on the project = it invokes the `Build/...` menu there; closed = Unity batch mode, log in
     `Logs/build-<Method>.log`. A new build = one entry in its `$platforms` list.
   - Windows and WebGL.
+  - Scripting defines for the mobile builds (`FIREBASE_ANALYTICS`, `FIREBASE_CRASHLYTICS`) are ticked in menu
+    "Survivor/Flags" (`Editor/DefineFlagsMenu.cs`, Android + iOS together). A new flag = a const + two menu methods there.
+  - Android signing: menu "Survivor/Android Signing" (`Editor/AndroidSigningWindow.cs`). The keystore passwords are
+    saved in EditorPrefs on each machine (`Editor/BuildPasswordStore.cs`, never in the repo), filled into Player
+    Settings at Editor start and before every Android build; CI can pass `ANDROID_KEYSTORE_PASS` / `ANDROID_KEYALIAS_PASS`.
+  - Analytics events: `AnalyticsService` (Firebase / DataBuckets / Console), listed in `Analytics/AnalyticsEvents.md`.
   - Release (non-Development) builds drop Log / Warning at runtime (`Core/ReleaseLogging.cs`, errors kept) and
     `BuildScript` builds them without Log / Warning / Assert stack traces (restored after the build).
   - Before building Addressables, builds run `AddressablesDupeReport.FixBundleDuplicates` (menu "Survivor/Addressables/Fix
@@ -246,5 +252,8 @@ to code defaults.
   pattern; it has corrupted files before.
 - On the instanced shader, a white flash on a half-transparent sprite shows the whole quad as a rectangle.
 - `ArtGen.cs` must stay C# 5 (old `csc`).
+- The project path has a space ("Unity Documents"): the Firebase resolver's local Maven repo URI then breaks Gradle 9
+  ("Cannot convert URI ... to a file"). `Editor/GradleRepoPathFix.cs` encodes it as %20 in the generated settings.gradle;
+  do not fix it in `settingsTemplate.gradle` (EDM4U rewrites that block).
 - Every ScriptableObject / MonoBehaviour class needs its own file named like the class. Otherwise its assets are saved
   with `m_Script: {fileID: 0}`: they still work in the Editor, but in a build they have no script and load as null.

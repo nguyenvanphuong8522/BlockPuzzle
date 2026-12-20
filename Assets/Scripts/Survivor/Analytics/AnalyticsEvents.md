@@ -23,7 +23,12 @@ analytics.SetUserProperty("player_level", level.ToString());
 
 ## Events
 
-None yet: every event was removed on 2026-12-16, to be redone. List each new event here.
+Every event was removed on 2026-12-16; they come back one step at a time. List each new event here.
+
+| Event | Where | Parameters |
+|---|---|---|
+| `run_start` | `GameController.BeginRun` (a new run, not a resumed one) | `chapter` (chapter or challenge asset name) |
+| `run_end` | `GameController.End` (result screen) | `chapter`, `result` (win / lose), `seconds` (game time) |
 
 Names follow Firebase limits: event / parameter names up to 40 characters, at most 25 parameters, text values up to 100
 characters, user property values up to 36.

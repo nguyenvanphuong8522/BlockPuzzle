@@ -132,6 +132,20 @@ public static class BuildScript
         EditorUserBuildSettings.selectedBuildTargetGroup = group;
         if (group == BuildTargetGroup.Standalone) EditorUserBuildSettings.selectedStandaloneTarget = target;
 
+        // Signing passwords saved on this machine (Survivor > Android Signing) or given by CI env vars. Called here
+        // too: in batch mode the Editor-start delayCall may not have run yet.
+        if (target == BuildTarget.Android)
+        {
+            BuildPasswordStore.ApplySaved();
+            var missing = BuildPasswordStore.MissingReason();
+            if (missing != null)
+            {
+                Debug.LogError("Android build stopped: " + missing);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+                return;
+            }
+        }
+
         // Art shared by the popups and the Main scene (atlas, fonts, UI art) goes to the "Shared Assets" group first,
         // so new sprites never end up copied into both bundles.
         AddressablesDupeReport.FixBundleDuplicates();

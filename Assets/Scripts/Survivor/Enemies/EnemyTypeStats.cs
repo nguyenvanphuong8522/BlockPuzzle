@@ -47,6 +47,11 @@ namespace Survivor
         [Tooltip("Damage of one shot.")]
         [Min(0f)] public float ShotDamage = 8f;
 
+        [Header("Đồ rơi khi chết")]
+        [Tooltip("What it drops when it dies; every line is rolled on its own. Empty = the defaults: a gem with its " +
+                 "experience, a magnet 0.15%, a drumstick 0.4%. Sizes and glow of the drops: EnemyDropSettings.")]
+        public DropReward[] Rewards = new DropReward[0];
+
         // Code defaults of a type (used when its asset is missing, and to create it).
         public static EnemyTypeStats CreateDefault(EnemyDefinition def)
         {

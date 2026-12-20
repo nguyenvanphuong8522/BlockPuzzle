@@ -30,6 +30,8 @@ namespace Survivor
         [SerializeField] TapButton restartButton;
         [Tooltip("Quit row (bottom): back to the Home screen after a Yes / No question.")]
         [FormerlySerializedAs("languageButton")] [SerializeField] TapButton quitButton;
+        [Tooltip("Opens the DPS table (damage per second and total damage of each companion). Optional.")]
+        [SerializeField] TapButton dpsButton;
         [Tooltip("Rows in navigation order (top to bottom). Each needs an Outline (the highlight). A row with a Slider " +
                  "inside moves it with left / right; a row with a TapButton is pressed with Submit.")]
         [SerializeField] Outline[] rows;
@@ -67,6 +69,9 @@ namespace Survivor
             resumeButton.OnPressed = () => data?.OnResume?.Invoke();
             restartButton.OnPressed = () => data?.OnRestart?.Invoke();
             if (quitButton != null) quitButton.OnPressed = () => data?.OnQuit?.Invoke();
+            // The pause menu hides while the table is open and comes back when it closes.
+            if (dpsButton != null)
+                dpsButton.OnPressed = () => Controller.Show<DpsPopup>(null, PopupShowAction.PauseCurrent);
         }
 
         protected override void OnShow(object d)

@@ -69,6 +69,7 @@ namespace Survivor
             builder.Register<CameraShake>(Lifetime.Singleton);
             builder.Register<CameraZoom>(Lifetime.Singleton);
 
+            builder.Register<DamageTracker>(Lifetime.Singleton); // damage per companion (pause DPS table)
             builder.Register<EnemyDrawer>(Lifetime.Singleton);
             builder.Register<EnemyDeathSystem>(Lifetime.Singleton);
             builder.Register<EnemySystem>(Lifetime.Singleton);

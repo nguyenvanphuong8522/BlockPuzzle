@@ -69,6 +69,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: c5252dad90ec7044fadc1e2273af7996
+    m_Address: UI/DpsPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: d53e3e649c62fd44ca25ff8d06badfec
     m_Address: UI/RenamePopup
     m_ReadOnly: 0

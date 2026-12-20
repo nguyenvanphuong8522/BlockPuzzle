@@ -113,3 +113,13 @@ MonoBehaviour:
     Preload: 1
     KeepLoaded: 1
     KeepAsset: 1
+  - TypeName: DpsPopup
+    Asset:
+      m_AssetGUID: c5252dad90ec7044fadc1e2273af7996
+      m_SubObjectName: 
+      m_SubObjectType: 
+      m_SubObjectGUID: 
+      m_EditorAssetChanged: 0
+    Preload: 1
+    KeepLoaded: 1
+    KeepAsset: 1

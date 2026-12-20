@@ -28,8 +28,12 @@ namespace Survivor
 
         public int Count => count;
 
-        public ProjectileSystem(EnemySystem enemies, SpriteCatalog sprites, GunSettings gun)
+        readonly DamageTracker damageTracker;
+        Companion[] source = new Companion[128]; // who fired it (null = the hero), for the DPS table
+
+        public ProjectileSystem(EnemySystem enemies, SpriteCatalog sprites, GunSettings gun, DamageTracker damageTracker)
         {
+            this.damageTracker = damageTracker;
             this.enemies = enemies;
             this.sprites = sprites;
             this.gun = gun;
@@ -48,6 +52,7 @@ namespace Survivor
             knock[i] = knockback;
             pierce[i] = pierceCount;
             color[i] = tint;
+            source[i] = damageTracker.Source; // spawned during a companion's Tick = that companion's shot
             for (var s = 0; s < HitSlots; s++) hitIds[i * HitSlots + s] = 0;
         }
 
@@ -67,7 +72,9 @@ namespace Survivor
                 foreach (var e in hits)
                 {
                     if (AlreadyHit(i, enemies.Id[e])) continue;
+                    damageTracker.Source = source[i];
                     enemies.Damage(e, damage[i], velocity[i].normalized, knock[i]);
+                    damageTracker.Source = null;
                     RememberHit(i, enemies.Id[e]);
                     if (--pierce[i] < 0) break;
                 }
@@ -100,6 +107,8 @@ namespace Survivor
             knock[i] = knock[last];
             pierce[i] = pierce[last];
             color[i] = color[last];
+            source[i] = source[last];
+            source[last] = null;
             for (var s = 0; s < HitSlots; s++) hitIds[i * HitSlots + s] = hitIds[last * HitSlots + s];
         }
 
@@ -132,6 +141,7 @@ namespace Survivor
             Array.Resize(ref knock, size);
             Array.Resize(ref pierce, size);
             Array.Resize(ref color, size);
+            Array.Resize(ref source, size);
             Array.Resize(ref hitIds, size * HitSlots);
         }
     }

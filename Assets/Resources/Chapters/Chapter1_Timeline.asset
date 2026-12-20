@@ -287,7 +287,7 @@ MonoBehaviour:
     Rows: 1
     March: 0
     MarchSpeed: 2.2
-    HpMultiplier: 1
+    HpMultiplier: 0.75
     Elite: 1
     SpawnOverSeconds: 0
     RepeatEvery: 0
@@ -397,7 +397,7 @@ MonoBehaviour:
     Rows: 1
     March: 0
     MarchSpeed: 2.2
-    HpMultiplier: 1
+    HpMultiplier: 0.75
     Elite: 1
     SpawnOverSeconds: 0
     RepeatEvery: 0

@@ -19,9 +19,13 @@ namespace Survivor
         BossSettings boss;                // settings of the boss that just died (fence of gems, trail)
         readonly IDisposable subscription;
 
+        readonly GameConfig config;
+
         public RewardDropSystem(EnemyDropSettings settings, GemSystem gems, PickupSystem pickups, Player player,
-            EnemySettings tuning, ISubscriber<EnemyKilledEvent> killed, BossRoster roster, BossArenaSystem arena)
+            EnemySettings tuning, ISubscriber<EnemyKilledEvent> killed, BossRoster roster, BossArenaSystem arena,
+            GameConfig config)
         {
+            this.config = config;
             this.arena = arena;
             this.player = player;
             this.tuning = tuning;
@@ -35,12 +39,19 @@ namespace Survivor
         void OnEnemyKilled(EnemyKilledEvent e)
         {
             boss = (e.IsBoss ? roster.FindType(e.Type)?.Settings : null) ?? roster.Settings;
-            foreach (var reward in settings.RewardsFor(e.Type))
+            foreach (var reward in RewardsFor(e.Type, e.IsBoss))
             {
                 if (reward == null || UnityEngine.Random.value * 100f >= reward.ChancePercent) continue;
                 Give(reward, e.Position, e.IsBoss);
             }
             if (e.IsElite) GiveEliteRewards(e.Position);
+        }
+
+        // The type's own list (<Id>_Stats.asset > Rewards); empty = the defaults.
+        DropReward[] RewardsFor(int type, bool isBoss)
+        {
+            DropReward[] list = isBoss ? roster.FindType(type)?.Stats?.Rewards : config.Enemies[type].Stats.Rewards;
+            return list != null && list.Length > 0 ? list : DropReward.Defaults(isBoss, config.Enemies[type].Xp);
         }
 
         // Elite bonus (EnemySettings "Quái tinh anh: phần thưởng"): chest, a line of gems, maybe a drumstick.
@@ -53,7 +64,7 @@ namespace Survivor
                 SpawnPickups(PickupKind.Heal, at + UnityEngine.Random.insideUnitCircle.normalized * 0.8f, 1);
         }
 
-        void Give(EnemyDropSettings.Reward reward, Vector2 at, bool fromBoss)
+        void Give(DropReward reward, Vector2 at, bool fromBoss)
         {
             switch (reward.Type)
             {

@@ -98,6 +98,7 @@ namespace Survivor
         readonly List<int> dead = new List<int>(128);
         // Direction of the killing blow per dead index (for types that roll away on death). Valid until RemoveDead.
         readonly Dictionary<int, Vector2> killPush = new Dictionary<int, Vector2>(32);
+        readonly DamageTracker damageTracker; // per-companion damage totals (pause DPS table)
         int nextId = 1;
         int frame;
 
@@ -113,8 +114,10 @@ namespace Survivor
 
         public EnemySystem(GameConfig config, Player player, IPublisher<EnemyKilledEvent> killedPublisher,
             DamageNumberSystem damageNumbers, EnemyDrawer drawer, AudioService audio, EnemyDeathSystem deaths, EnemySettings tuning,
-            BloodSystem blood, BossRoster bosses, ChapterService chapters, DebugSettings debug, MapArea map)
+            BloodSystem blood, BossRoster bosses, ChapterService chapters, DebugSettings debug, MapArea map,
+            DamageTracker damageTracker)
         {
+            this.damageTracker = damageTracker;
             this.map = map;
             this.tuning = tuning;
             this.deaths = deaths;
@@ -768,6 +771,7 @@ namespace Survivor
             if (Hp[i] <= 0f) return;
             var crit = canCrit && UnityEngine.Random.value < player.Stats.CritChance;
             if (crit) amount *= player.Stats.CritDamage;
+            damageTracker.Record(Mathf.Min(amount, Hp[i])); // what really landed, not the overkill
             Hp[i] -= amount;
             var boss = isBoss[i] != 0;
             // White for Hit Flash Time, then at least Hit Flash Gap seconds of normal look before it can flash again, so

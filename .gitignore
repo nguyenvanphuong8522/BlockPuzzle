@@ -112,3 +112,7 @@ workspace.xml
 # itch.io butler (downloaded tool)
 /Tools/butler/
 /Tools/itch-target.txt
+
+# Android signing keys (passwords: Survivor > Android Signing, saved in EditorPrefs)
+*.keystore
+*.jks

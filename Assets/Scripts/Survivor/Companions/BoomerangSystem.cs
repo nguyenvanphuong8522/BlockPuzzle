@@ -49,8 +49,11 @@ namespace Survivor
         int[] hitIds = new int[32 * HitMemory];
         int[] hitCount = new int[32];
 
-        public BoomerangSystem(EnemySystem enemies, SpriteCatalog sprites)
+        readonly DamageTracker damageTracker;
+
+        public BoomerangSystem(EnemySystem enemies, SpriteCatalog sprites, DamageTracker damageTracker)
         {
+            this.damageTracker = damageTracker;
             this.enemies = enemies;
             this.sprites = sprites;
         }
@@ -140,7 +143,9 @@ namespace Survivor
                 if (AlreadyHit(i, id)) continue;
                 if (hitCount[i] >= HitMemory) break; // memory full: the rest wait for the next pass
                 var push = returning[i] ? (enemies.Position[e] - position[i]).normalized : direction[i];
+                damageTracker.Source = owner[i];
                 enemies.Damage(e, damage[i], push, style[i].Knockback);
+                damageTracker.Source = null;
                 hitIds[i * HitMemory + hitCount[i]++] = id;
             }
         }

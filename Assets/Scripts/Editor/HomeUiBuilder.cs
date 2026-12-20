@@ -1895,6 +1895,169 @@ public static class HomeUiBuilder
         return root;
     }
 
+    // ---------------- DPS table (Pause) ----------------
+
+    // Menu: the DPS table popup (opened from a new "DPS" button in the Pause menu), added to PopupCatalog. An existing
+    // DpsPopup prefab (maybe edited by hand) is kept; the Pause button is added only once.
+    [MenuItem("Survivor/Add DPS popup (Pause)")]
+    public static void AddDpsPopup()
+    {
+        CreateUiSprites();
+        AddToCatalog(Save("DpsPopup", BuildDps, false));
+        AddDpsButtonToPause();
+        AssetDatabase.SaveAssets();
+        Debug.Log("Survivor: DpsPopup ready (Assets/Prefabs/UI/DpsPopup.prefab, in PopupCatalog, button in PausePopup). " +
+                  "Run Survivor > Localization > Setup to add the new keys.");
+    }
+
+    const float DpsRowWidth = 900f;
+    const float DpsNameX = -215f, DpsValueX = 95f, DpsTotalX = 305f;
+
+    static GameObject BuildDps()
+    {
+        var center = new Vector2(0.5f, 0.5f);
+        var (root, group) = PopupRoot<DpsPopup>("DpsPopup", 0.75f);
+        var popup = root.GetComponent<DpsPopup>();
+        var panel = Img(group, "Panel", square, PanelColor);
+        panel.rectTransform.Place(center, Vector2.zero, new Vector2(960, 1300));
+        var p = panel.transform;
+
+        Label(p, "Title", "dps.title", "SÁT THƯƠNG ĐỆ TỬ", 64, Gold).rectTransform.Place(center, new Vector2(0, 570), new Vector2(880, 100));
+
+        // Column headers.
+        var gray = new Color(0.75f, 0.75f, 0.8f);
+        var hName = Label(p, "HeaderName", "dps.col_name", "Đệ tử", 30, gray);
+        hName.rectTransform.Place(center, new Vector2(DpsNameX, 480), new Vector2(330, 44));
+        hName.alignment = TextAlignmentOptions.Left;
+        Label(p, "HeaderDps", "dps.col_dps", "DPS", 30, gray).rectTransform.Place(center, new Vector2(DpsValueX, 480), new Vector2(170, 44));
+        Label(p, "HeaderTotal", "dps.col_total", "Tổng sát thương", 30, gray).rectTransform.Place(center, new Vector2(DpsTotalX, 480), new Vector2(230, 44));
+
+        // The list: rows stack from the top; the template is copied once per companion.
+        var list = Rect(p, "List");
+        list.Place(center, new Vector2(0, 80), new Vector2(DpsRowWidth, 710));
+        var layout = list.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.UpperCenter;
+        layout.spacing = 10;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        var template = BuildDpsRow(list);
+
+        var empty = Label(p, "Empty", "dps.empty", "Chưa có đệ tử nào.", 40, gray);
+        empty.rectTransform.Place(center, new Vector2(0, 80), new Vector2(800, 80));
+        var summary = CodeText(p, "Summary", "", 36, Gold);
+        summary.rectTransform.Place(center, new Vector2(0, -330), new Vector2(880, 60));
+        LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -490), new Vector2(460, 110),
+            new Color(0.2f, 0.6f, 1f), out var close);
+
+        Wire(popup, "listRoot", list);
+        Wire(popup, "rowTemplate", template);
+        Wire(popup, "emptyText", empty);
+        Wire(popup, "summaryText", summary);
+        Wire(popup, "closeButton", close);
+        return root;
+    }
+
+    static DpsRow BuildDpsRow(Transform parent)
+    {
+        var center = new Vector2(0.5f, 0.5f);
+        var bg = Img(parent, "RowTemplate", square, new Color(1f, 1f, 1f, 0.05f));
+        bg.raycastTarget = false;
+        var le = bg.gameObject.AddComponent<LayoutElement>();
+        le.preferredHeight = 100;
+
+        var bar = Img(bg.transform, "Bar", square, new Color(1f, 1f, 1f, 0.3f));
+        bar.rectTransform.Stretch();
+        bar.type = Image.Type.Filled;
+        bar.fillMethod = Image.FillMethod.Horizontal;
+        bar.fillOrigin = (int)Image.OriginHorizontal.Left;
+        bar.fillAmount = 1f;
+        bar.raycastTarget = false;
+
+        var icon = Img(bg.transform, "Icon", null, Color.white);
+        icon.rectTransform.Place(center, new Vector2(-395, 0), new Vector2(84, 84));
+        icon.preserveAspect = true;
+        icon.raycastTarget = false;
+
+        var name = CodeText(bg.transform, "Name", "Đệ tử", 32);
+        name.rectTransform.Place(center, new Vector2(DpsNameX + 10, 0), new Vector2(330, 60));
+        name.alignment = TextAlignmentOptions.Left;
+        var dps = CodeText(bg.transform, "Dps", "0", 38, Gold);
+        dps.rectTransform.Place(center, new Vector2(DpsValueX, 0), new Vector2(170, 60));
+        var total = CodeText(bg.transform, "Total", "0", 34);
+        total.rectTransform.Place(center, new Vector2(DpsTotalX, 0), new Vector2(230, 60));
+
+        var row = bg.gameObject.AddComponent<DpsRow>();
+        Wire(row, "icon", icon);
+        Wire(row, "nameText", name);
+        Wire(row, "dpsText", dps);
+        Wire(row, "totalText", total);
+        Wire(row, "bar", bar);
+        return row;
+    }
+
+    // A "DPS" button row under Restart in the Pause prefab (copy of the Restart row, gamepad row list updated).
+    static void AddDpsButtonToPause()
+    {
+        const string path = "Assets/Prefabs/UI/PausePopup.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        try
+        {
+            var popup = root.GetComponent<PausePopup>();
+            var so = new SerializedObject(popup);
+            if (so.FindProperty("dpsButton").objectReferenceValue != null)
+            {
+                Debug.Log(path + ": already has the DPS button.");
+                return;
+            }
+            var restart = root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(t => t.name == "RestartButton");
+            if (restart == null)
+            {
+                Debug.LogError(path + ": RestartButton not found.");
+                return;
+            }
+            var panel = (RectTransform)restart.parent;
+            // Make room: the DPS row goes right under Restart, everything lower (Quit) and the panel's bottom move down.
+            const float step = 100f;
+            var restartY = restart.anchoredPosition.y;
+            foreach (RectTransform child in panel)
+                if (child.anchoredPosition.y < restartY - 1f) child.anchoredPosition -= new Vector2(0f, step);
+            panel.sizeDelta += new Vector2(0f, step);
+
+            var row = Object.Instantiate(restart.gameObject, panel);
+            row.name = "DpsButton";
+            row.transform.SetSiblingIndex(restart.GetSiblingIndex() + 1);
+            var rt = (RectTransform)row.transform;
+            rt.anchoredPosition = restart.anchoredPosition - new Vector2(0f, step);
+            row.GetComponent<Image>().color = new Color(0.3f, 0.5f, 0.35f);
+            var label = row.GetComponentInChildren<TMP_Text>(true);
+            var font = label.GetComponent<LocalizedFont>();
+            if (font != null) Object.DestroyImmediate(font);
+            var lt = label.GetComponent<LocalizedText>() ?? label.gameObject.AddComponent<LocalizedText>();
+            lt.Key = "pause.dps";
+            label.text = "DPS đệ tử";
+
+            so.FindProperty("dpsButton").objectReferenceValue = row.GetComponent<TapButton>();
+            var rows = so.FindProperty("rows");
+            var restartOutline = restart.GetComponent<Outline>();
+            for (var i = 0; i < rows.arraySize; i++)
+            {
+                if (rows.GetArrayElementAtIndex(i).objectReferenceValue != restartOutline) continue;
+                rows.InsertArrayElementAtIndex(i + 1);
+                rows.GetArrayElementAtIndex(i + 1).objectReferenceValue = row.GetComponent<Outline>();
+                break;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            Debug.Log(path + ": DPS button added.");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
     // ---------------- Catalog, settings, chapters ----------------
 
     static void AddToCatalog(params GameObject[] popups)

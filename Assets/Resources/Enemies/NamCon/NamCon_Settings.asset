@@ -37,7 +37,7 @@ MonoBehaviour:
   RollSpread: 15
   KnockbackScale: 1
   CollisionWeight: 1
-  NumberScale: 1
+  NumberScale: 1.25
   NumberHeight: 0.5
   NumberSpread: 2
   OwnNumberColor: 0

@@ -46,6 +46,11 @@ namespace Survivor
         [Tooltip("Damage when the hero touches the arena wall.")]
         [Min(0f)] public float ArenaWallDamage = 12f;
 
+        [Header("Đồ rơi khi chết")]
+        [Tooltip("What it drops when it dies; every line is rolled on its own. Empty = the defaults: a boss chest and " +
+                 "a gem with its experience. Gem: a line of gems (or the arena fence, see _Settings). Sizes: EnemyDropSettings.")]
+        public DropReward[] Rewards = new DropReward[0];
+
         public static BossStats LoadOrDefault()
         {
             var stats = Resources.Load<BossStats>("BossStats");

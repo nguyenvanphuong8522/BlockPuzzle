@@ -44,7 +44,7 @@ MonoBehaviour:
   TelegraphSize: 0.7
   TelegraphThickness: 0.12
   TelegraphColor: {r: 0.7075472, g: 0.015793465, b: 0, a: 1}
-  SwarmSpeed: 14
+  SwarmSpeed: 18
   SwarmWidth: 10
   SwarmDepth: 4
   SwarmAimOffset: 1
@@ -54,7 +54,7 @@ MonoBehaviour:
   SwarmKnockbackMultiplier: 0.15
   SeparationScale: 1.022
   SeparationStrength: 0.425
-  SeparationMaxSpeed: 10
+  SeparationMaxSpeed: 4
   FacingDeadZone: 0.3
   CrowdSlide: 1
   StopAtHero: 1
@@ -62,14 +62,14 @@ MonoBehaviour:
   SeparationMaxNeighbors: 48
   SeparationMaxOverlaps: 10
   SeparationSmoothing: 0.05
-  FlowStrength: 0.2
-  FlowCrowdCost: 15
-  FlowGridSize: 48
-  FlowInterval: 0.1
-  FlowSmoothing: 0.4
+  FlowStrength: 1
+  FlowCrowdCost: 25
+  FlowGridSize: 64
+  FlowInterval: 0.05
+  FlowSmoothing: 0.8
   FlowNearHero: 2
-  TurnSpeed: 240
-  TurnSpeedVariation: 0.35
+  TurnSpeed: 360
+  TurnSpeedVariation: 0.15
   MergeNumbers: 2
   MergeWindow: 0.3
   MergeCrits: 0

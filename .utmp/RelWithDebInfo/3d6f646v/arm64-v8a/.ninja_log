@@ -1,12 +1,23 @@
 # ninja log v5
-293	1382	8182469697701532	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	2b73d4a73c237c23
-1385	4841	8182469728460692	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libswappywrapper.so	5bcc94ede26d963f
-89	5347	8182469738397798	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	fe22dfaeae97074c
-69	5405	8182469738923255	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	83c08d79cd7276e4
-139	5580	8182469740641500	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	7a8d9f934f9ee616
-19	5635	8182469741367476	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	8e23c399cd0db6a3
-33	5711	8182469742153390	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	2afed674b31f6984
-253	5944	8182469744528382	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	126a45e108121834
-51	6088	8182469745970362	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	8f60437260ecf2bf
-2	6268	8182469747720277	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	a01a258e0f2af18f
-6269	6442	8182469749514543	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libgame.so	a5c768570d084a7b
+123	25028	8191444183330954	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	a01a258e0f2af18f
+306	3101	8191443963748580	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	2b73d4a73c237c23
+3102	5983	8191443987428685	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libswappywrapper.so	5bcc94ede26d963f
+84	23724	8191444168523230	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	fe22dfaeae97074c
+256	23547	8191444167009099	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	83c08d79cd7276e4
+206	23918	8191444171912447	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	7a8d9f934f9ee616
+140	23965	8191444172600612	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	2afed674b31f6984
+156	23899	8191444171703018	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	8e23c399cd0db6a3
+277	25039	8191444183409063	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	126a45e108121834
+178	24952	8191444182549252	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	8f60437260ecf2bf
+25039	25752	8191444190169551	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libgame.so	a5c768570d084a7b
+220	1122	8191452555112285	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	2b73d4a73c237c23
+1123	1555	8191452559069256	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libswappywrapper.so	5bcc94ede26d963f
+176	12205	8191452665652469	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	83c08d79cd7276e4
+80	12224	8191452665802076	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	8e23c399cd0db6a3
+90	12246	8191452665522926	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	fe22dfaeae97074c
+145	12251	8191452665981607	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	7a8d9f934f9ee616
+52	12288	8191452666639819	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	2afed674b31f6984
+159	12798	8191452671802024	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	8f60437260ecf2bf
+192	12803	8191452671881250	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	126a45e108121834
+132	12985	8191452673710411	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	a01a258e0f2af18f
+12986	13226	8191452676160271	C:/Users/ADMIN/MyData/Unity Documents/Projects/PalRushSurvivor/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/3d6f646v/obj/arm64-v8a/libgame.so	a5c768570d084a7b

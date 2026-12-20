@@ -28,6 +28,7 @@ namespace Survivor
         readonly RewardService rewards;
         readonly ChallengeService challenges; // Boss Rush: set when this run is a challenge (Home > Thử thách)
         readonly HomeSettings home;      // scene change timing (Chuyển cảnh)
+        readonly AnalyticsService analytics; // run_start / run_end (Analytics/AnalyticsEvents.md)
         ScreenFader fader;
         bool leaving;                     // going back to Home / restarting: the scene is about to reload
         readonly FloatingTextSystem floatingText;
@@ -90,8 +91,9 @@ namespace Survivor
             BossArenaSystem arena, FloatingTextSystem floatingText, BossSkillSystem bossSkills,
             EnemyBulletSystem enemyBullets, PoisonPoolSystem poison, EliteSystem elites, TimelineSystem timeline, BossRoster bossRoster, PlayerTuning tuning, BloodSystem blood,
             ChapterService chapters, EnergyService energy, HomeSettings home, RewardService rewards, MapArea map,
-            ChallengeService challenges, SpawnTelegraphSystem telegraph)
+            ChallengeService challenges, SpawnTelegraphSystem telegraph, AnalyticsService analytics)
         {
+            this.analytics = analytics;
             this.telegraph = telegraph;
             this.challenges = challenges;
             this.map = map;
@@ -216,6 +218,7 @@ namespace Survivor
             if (challenges.Active != null) progress.PendingLevelUps += challenges.Active.StartLevelUps; // Boss Rush head start
             state = State.Playing;
             tutorial?.Signal(TutorialSignals.RunStarted);
+            analytics.Event("run_start").Add("chapter", RunChapter).Send();
         }
 
         // ---- Unfinished run snapshot (RunSaveService) ----
@@ -294,6 +297,10 @@ namespace Survivor
                     if (popups.IsOpen<ConfirmPopup>()) // "Quit to Home?" on top: Submit = yes, Esc / B = no
                     {
                         if (MenuReady) popups.Get<ConfirmPopup>().HandleInput(input.SubmitPressed, input.PausePressed || input.CancelPressed);
+                    }
+                    else if (popups.IsOpen<DpsPopup>()) // DPS table on top: Submit / Esc / B = back to the pause menu
+                    {
+                        if (MenuReady) popups.Get<DpsPopup>().HandleInput(input.SubmitPressed, input.PausePressed || input.CancelPressed);
                     }
                     else if (input.PausePressed) Resume();
                     else popups.Get<PausePopup>()?.HandleNavigation(input.NavigateVertical(), input.NavigateHorizontal(), input.SubmitPressed);
@@ -621,6 +628,10 @@ namespace Survivor
             return next >= 0f && next <= stats.Elapsed;
         }
 
+        // Analytics: the chapter (or Boss Rush challenge) asset name of this run.
+        string RunChapter => challenges.Active != null ? challenges.Active.name
+            : chapters.Current != null ? chapters.Current.name : "";
+
         void End(bool survived)
         {
             state = State.Ended;
@@ -644,6 +655,8 @@ namespace Survivor
                 runRewards = rewards.RunRewards(chapters.Current, stats.Elapsed, survived);
                 rewards.Grant(runRewards, "run_end");
             }
+            analytics.Event("run_end").Add("chapter", RunChapter).Add("result", survived ? "win" : "lose")
+                .Add("seconds", stats.Elapsed).Send();
             haptics.Stop();
             menuOpenedAt = Time.unscaledTime;
             audio.StopMusic();

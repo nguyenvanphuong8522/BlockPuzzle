@@ -34,6 +34,7 @@ namespace Survivor
         readonly List<int> found = new List<int>(4);
         readonly List<int> hits = new List<int>(64);
         readonly List<Bottle> bottles = new List<Bottle>();
+        readonly List<(Vector2, float)> occupied = new List<(Vector2, float)>(16);
         readonly List<Patch> patches = new List<Patch>();
         readonly Stack<Patch> pool = new Stack<Patch>();
         float timer = 0.6f;
@@ -53,19 +54,65 @@ namespace Survivor
             timer -= dt;
             if (timer > 0f) return;
             var n = Mathf.Max(1, At(data.Bottles));
-            ctx.Enemies.FindNearest(Position, data.SightRange, n, found);
+            ctx.Enemies.FindNearest(Position, data.SightRange, Mathf.Max(n, 6), found);
             if (found.Count == 0) return;
 
             timer = At(data.Cooldown) * ctx.Player.Stats.Haste;
             throwPose = ThrowPoseTime;
             facingLeft = ctx.Enemies.Position[found[0]].x < Position.x;
+
+            var radius = At(data.FireRadius);
+            occupied.Clear();
+            foreach (var p in patches) occupied.Add((p.Center, p.Radius));
+            foreach (var b in bottles) occupied.Add((b.To, b.Radius));
             for (var k = 0; k < n; k++)
             {
-                var target = ctx.Enemies.Position[found[k % found.Count]];
-                if (k >= found.Count) target += Random.insideUnitCircle * At(data.FireRadius); // fewer enemies: spread
+                var target = PickTarget(ctx, k, radius);
+                occupied.Add((target, radius));
                 Throw(ctx, target);
             }
             ctx.Audio.PlayAtPitch(Sfx.Throw, 0.85f, 0.6f, 0.05f);
+        }
+
+        // Nearest enemy whose fire would not overlap another patch / bottle; if none is free, the nearest one
+        // (fewer enemies than bottles: spread around it) pushed outward until it clears the others.
+        Vector2 PickTarget(CompanionContext ctx, int k, float radius)
+        {
+            var gap = data.PatchSpacing;
+            if (gap > 0f)
+                foreach (var e in found)
+                {
+                    var pos = ctx.Enemies.Position[e];
+                    if (IsFree(pos, radius, gap)) return pos;
+                }
+
+            var want = ctx.Enemies.Position[found[k % found.Count]];
+            if (k >= found.Count) want += Random.insideUnitCircle * radius;
+            if (gap <= 0f) return want;
+
+            for (var pass = 0; pass < 4; pass++)
+            {
+                var moved = false;
+                foreach (var (c, r) in occupied)
+                {
+                    var need = radius + r + gap;
+                    var d = want - c;
+                    var dist = d.magnitude;
+                    if (dist >= need) continue;
+                    var dir = dist > 0.001f ? d / dist : Random.insideUnitCircle.normalized;
+                    want = c + dir * need;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return want;
+        }
+
+        bool IsFree(Vector2 pos, float radius, float gap)
+        {
+            foreach (var (c, r) in occupied)
+                if ((pos - c).sqrMagnitude < (radius + r + gap) * (radius + r + gap)) return false;
+            return true;
         }
 
         void Throw(CompanionContext ctx, Vector2 target)

@@ -41,9 +41,9 @@ MonoBehaviour:
   - 360
   FireRadius:
   - 1.2
-  - 1.55
-  - 1.7
+  - 1.5
   - 2
+  - 2.5
   - 3
   FireDuration:
   - 3
@@ -66,9 +66,10 @@ MonoBehaviour:
   BottleSize: 1.3
   ImpactBurstSeconds: 0.5
   TickInterval: 0.25
-  Flames: 14
+  Flames: 15
   FlameSize: 0.75
   FlameTint: {r: 1, g: 1, b: 1, a: 1}
   GroundGlow: {r: 1, g: 0.45, b: 0.1, a: 0.35}
   Scorch: {r: 0.15, g: 0.08, b: 0.05, a: 0.35}
   FadeTime: 0.5
+  PatchSpacing: 0.2

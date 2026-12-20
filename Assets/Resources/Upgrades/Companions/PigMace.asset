@@ -45,15 +45,16 @@ MonoBehaviour:
   - 1.9
   - 1.6
   ArcRadius:
-  - 1.6
-  - 1.7
+  - 1.8
   - 2.5
   - 3
+  - 3.5
   - 4
   Swings: 0100000001000000010000000100000001000000
   DashSpeed: 18
   ReturnSpeed: 18
   MaxDashTime: 0.25
+  DashStop: 0.45
   StayTime: 0.1
   DoubleSwingGap: 0.25
   SightRange: 5

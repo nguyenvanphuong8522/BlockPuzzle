@@ -21,8 +21,11 @@ namespace Survivor
 
         readonly DebugSettings debug;
 
-        public CompanionSystem(CompanionContext context, PlayerTuning tuning, DebugSettings debug)
+        readonly DamageTracker damage;
+
+        public CompanionSystem(CompanionContext context, PlayerTuning tuning, DebugSettings debug, DamageTracker damage)
         {
+            this.damage = damage;
             this.debug = debug;
             this.context = context;
             this.tuning = tuning;
@@ -57,6 +60,7 @@ namespace Survivor
                 return;
             }
             context.Boomerangs.RemoveOwnedBy(old);
+            damage.Retire(old);
             replacement.Slot = i;
             companions[i] = replacement;
             replacement.Home = context.Player.Position + offsets[i];
@@ -71,6 +75,7 @@ namespace Survivor
             var i = companions.IndexOf(companion);
             if (i < 0) return;
             context.Boomerangs.RemoveOwnedBy(companion);
+            damage.Retire(companion);
             context.Effects.Ring(companion.Position, 0.9f, companion.Tint, 0.35f);
             companions.RemoveAt(i);
             offsets.RemoveAt(i);
@@ -93,7 +98,10 @@ namespace Survivor
                 offsets[i] = Vector2.Lerp(offsets[i], TargetOffset(c.Slot), ease);
                 c.Home = context.Player.Position + offsets[i];
                 if (c.StaysHome) c.Position = c.Home; // locked to the hero
+                damage.Source = c; // every hit made during its Tick counts for it
                 c.Tick(dt, context);
+                damage.Source = null;
+                damage.AddTime(c, dt);
                 c.TickFacing(dt);
             }
         }

@@ -27,3 +27,10 @@ MonoBehaviour:
   OrbitDamage: 15
   RootDamage: 20
   ArenaWallDamage: 14
+  Rewards:
+  - Type: 3
+    ChancePercent: 100
+    Amount: 1
+  - Type: 0
+    ChancePercent: 100
+    Amount: 120

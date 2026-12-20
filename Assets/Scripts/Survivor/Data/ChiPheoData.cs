@@ -52,6 +52,8 @@ namespace Survivor
         [Min(0.01f)] public float FadeTime = 0.5f;
 
         [Header("Khác")]
+        [Tooltip("Extra empty gap (world units) kept between a new fire patch and any other patch or bottle in the air, on top of both radii. Targets that would overlap are skipped, or pushed outward when no free enemy is in range. 0 = patches may overlap.")]
+        [Min(0f)] public float PatchSpacing = 0.2f;
 
         public override CompanionKind Kind => CompanionKind.ChiPheo;
         public override Companion Create() => new ChiPheoCompanion(this);
