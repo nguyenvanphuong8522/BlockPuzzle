@@ -20,13 +20,13 @@ MonoBehaviour:
   Damage: 12
   Radius: 0.45833334
   SpriteHeight: 1.35
-  EliteHpMultiplier: 15
+  EliteHpMultiplier: 12
   EliteDamageMultiplier: 1.5
   EliteSpeedMultiplier: 2
   EliteSizeMultiplier: 1.8
   EliteXpMultiplier: 5
   EliteKnockbackMultiplier: 0.01
-  EliteCollisionWeightMultiplier: 5
+  EliteCollisionWeightMultiplier: 7
   ShotDamage: 8
   Rewards:
   - Type: 0

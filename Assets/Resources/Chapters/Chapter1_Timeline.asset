@@ -128,7 +128,7 @@ MonoBehaviour:
     HpMultiplier: 1
   - Note: "4:40-5:20 sao bi\u1EC3n + m\u1EF1c (m\u1EABu 7p-8p)"
     From: 280
-    To: 320
+    To: 300
     Enemies:
     - Enemy: 3
       Weight: 6
@@ -141,7 +141,7 @@ MonoBehaviour:
     Area: 1
     HpMultiplier: 1
   - Note: "5:20-6:00 to\xE0n c\xE1 bay (m\u1EABu 8p-9p)"
-    From: 320
+    From: 300
     To: 360
     Enemies:
     - Enemy: 1
@@ -204,7 +204,7 @@ MonoBehaviour:
     HpMultiplier: 1.5
   - Note: "8:40-9:20 b\u1EA1ch tu\u1ED9c (m\u1EABu 13p-14p)"
     From: 520
-    To: 560
+    To: 540
     Enemies:
     - Enemy: 4
       Weight: 10
@@ -215,18 +215,18 @@ MonoBehaviour:
     Area: 1
     HpMultiplier: 1
   - Note: "9:20-10:00 b\u1EA1ch tu\u1ED9c + c\xE1 bay (m\u1EABu 14p-15p)"
-    From: 560
+    From: 540
     To: 600
     Enemies:
     - Enemy: 5
       Weight: 6
     - Enemy: 1
       Weight: 4
-    RateStart: 30
-    RateEnd: 50
+    RateStart: 15
+    RateEnd: 20
     MaxAlive: 0
-    MaxTotal: 2000
-    Area: 1
+    MaxTotal: 1200
+    Area: 0
     HpMultiplier: 1
   ReplaceAutoHordes: 1
   ShowWarnings: 1
@@ -556,7 +556,7 @@ MonoBehaviour:
     Elite: 1
     SpawnOverSeconds: 0
     RepeatEvery: 35
-    RepeatTimes: 1
+    RepeatTimes: 0
     WarningTime: 3
     ShowWarningUI: 1
     WarningSound: 1

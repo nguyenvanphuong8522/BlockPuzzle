@@ -429,11 +429,14 @@ namespace Survivor
                 StopAtHero = tuning.StopAtHero,
                 HeroPushWeight = tuning.HeroPushWeight,
                 IsBoss = isBoss,
+                Elite = elite,
                 Flow = flowField.Flow,
                 FlowSize = flowField.Size,
                 FlowOrigin = flowField.Origin,
                 FlowStrength = tuning.FlowStrength,
                 FlowNearHero = tuning.FlowNearHero,
+                EliteStraight = tuning.EliteGoStraight,
+                BossStraight = tuning.BossGoStraight,
                 MaxNeighborScan = Mathf.Max(1, tuning.SeparationMaxNeighbors),
                 MaxRadiusAlive = MaxRadiusAlive(),
                 CellOrder = cellOrder,
@@ -531,6 +534,7 @@ namespace Survivor
             public float PushSmoothing; // share of the new push taken each frame (1 = no smoothing)
             [ReadOnly] public NativeArray<float2> HeadIn;  // last frame's heading (EnemySystem.heading)
             [WriteOnly] public NativeArray<float2> HeadOut;
+            public bool EliteStraight, BossStraight; // EnemySettings "Elite / boss đi thẳng": skip the flow field and turn limit
             public float TurnSpeed, TurnVariation; // radians per second; how much each enemy's speed differs (share)
 
             public float2 Player;
@@ -543,6 +547,7 @@ namespace Survivor
             // touch range (radius + hero radius), so touch damage works.
             const float HeroTouchShare = 0.85f;
             [ReadOnly] public NativeArray<byte> IsBoss;
+            [ReadOnly] public NativeArray<byte> Elite; // elites ignore the flow field: straight at the hero, shoving others aside
             [ReadOnly] public NativeArray<float2> Flow; // CrowdFlowField
             public int FlowSize;
             public int2 FlowOrigin;
@@ -612,7 +617,9 @@ namespace Survivor
                 var dist = math.sqrt(distSq);
                 var velocity = dist > 0.001f ? toPlayer * (MoveSpeed[i] / dist) : float2.zero;
                 var keepSigned = Keep[i];
-                var walker = keepSigned == 0f && IsBoss[i] == 0 && dist > 0.001f; // melee, not the boss
+                var isBoss = IsBoss[i] != 0;
+                // Melee walkers; a boss only when Boss Go Straight is off (then it goes round crowds like the rest).
+                var walker = keepSigned == 0f && (!isBoss || !BossStraight) && dist > 0.001f;
                 var head = float2.zero;
                 if (walker)
                 {
@@ -620,7 +627,8 @@ namespace Survivor
                     var want = straight;
                     // Flow field (CrowdFlowField): the turn round crowds and walls at this spot, applied to the straight
                     // way and blended in from Flow Near Hero outwards.
-                    if (FlowStrength > 0f && dist > FlowNearHero)
+                    var isElite = Elite[i] != 0 && EliteStraight; // straight at the hero, no way round anything
+                    if (FlowStrength > 0f && dist > FlowNearHero && !isElite)
                     {
                         var turned = CrowdFlowField.Turn(straight, CrowdFlowField.Sample(Flow, FlowSize, FlowOrigin, p));
                         var share = FlowStrength * math.saturate((dist - FlowNearHero) / math.max(FlowNearHero, 0.5f));
@@ -629,7 +637,7 @@ namespace Survivor
                     // Turn toward it at Turn Speed (each enemy a little faster or slower; up to 4x near the hero so they
                     // keep up with him), instead of the whole crowd snapping round when the field changes.
                     head = HeadIn[i];
-                    if (TurnSpeed <= 0f || (head.x == 0f && head.y == 0f)) head = want;
+                    if (TurnSpeed <= 0f || isElite || (head.x == 0f && head.y == 0f)) head = want;
                     else
                     {
                         var near = math.max(FlowNearHero, 0.5f);
@@ -713,6 +721,7 @@ namespace Survivor
             {
                 var push = float2.zero;
                 var r = Radius[i];
+                var unstoppable = (EliteStraight && Elite[i] != 0) || (BossStraight && IsBoss[i] != 0);
                 var cx = SpatialGrid.Cell(p.x, InverseCellSize);
                 var cy = SpatialGrid.Cell(p.y, InverseCellSize);
                 var reach = (r + MaxRadiusAlive) * SeparationScale * 1.1f; // farthest neighbour that can matter (slide distance)
@@ -747,6 +756,9 @@ namespace Survivor
                         // Weight = size x Collision Weight (<Id>_Settings).
                         var wi = r * Weight[i];
                         var wj = rj * Weight[j];
+                        // A straight-walking elite is not held up by lighter enemies at all (no sliding round them, no push
+                        // from them): they get out of its way (their own push, computed from their side).
+                        if (unstoppable && wj < wi) continue;
                         var into = math.dot(velocity, toNeighbour);
                         // Going around / waiting only for a neighbour at least as heavy: a heavier enemy keeps walking
                         // into a lighter one (twice as heavy: half of it), and the push below moves that one aside.

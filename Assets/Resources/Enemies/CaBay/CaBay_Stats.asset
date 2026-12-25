@@ -30,7 +30,7 @@ MonoBehaviour:
   ShotDamage: 8
   Rewards:
   - Type: 0
-    ChancePercent: 100
+    ChancePercent: 80
     Amount: 1
   - Type: 2
     ChancePercent: 0.05

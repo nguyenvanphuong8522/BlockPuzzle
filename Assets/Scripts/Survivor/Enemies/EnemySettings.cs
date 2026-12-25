@@ -145,6 +145,13 @@ namespace Survivor
         [Range(0f, 2f)] public float FlowSmoothing = 0.4f;
         [Tooltip("Closer to the hero than this (world units), enemies walk straight at him (the field is too coarse there).")]
         [Range(0f, 6f)] public float FlowNearHero = 2f;
+        [Tooltip("On = elites do not look for a way round crowds: they walk straight at the hero (no flow field, no " +
+                 "turn limit) and shove lighter enemies aside (their weight: Elite Collision Weight Multiplier in <Id>_Stats). " +
+                 "Off = they follow the flow field like normal enemies.")]
+        public bool EliteGoStraight = true;
+        [Tooltip("Same for bosses (also never held up by lighter enemies). On = straight at the hero (how bosses always " +
+                 "walked). Off = the boss follows the flow field and turns at Turn Speed like a normal enemy.")]
+        public bool BossGoStraight = true;
         [Tooltip("How fast walking enemies turn toward the way they want to go (degrees per second), so a change of the " +
                  "field (the hero moving) bends their path instead of the whole crowd snapping round on one frame. Near the " +
                  "hero they turn up to 4x faster, so they still keep up with him. 0 = turn at once (the old behaviour). " +

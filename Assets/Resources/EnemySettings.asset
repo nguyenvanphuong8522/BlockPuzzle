@@ -27,7 +27,7 @@ MonoBehaviour:
   EliteBarBackground: {r: 0.1, g: 0.1, b: 0.1, a: 0.8}
   EliteAnnounce: announce.elite
   EliteAnnounceColor: {r: 1, g: 0.55, b: 0.25, a: 1}
-  EliteChestChance: 0
+  EliteChestChance: 100
   EliteBonusXp: 30
   EliteBonusGems: 10
   EliteHealChance: 36.5
@@ -54,7 +54,7 @@ MonoBehaviour:
   SwarmKnockbackMultiplier: 0.15
   SeparationScale: 1.022
   SeparationStrength: 0.425
-  SeparationMaxSpeed: 4
+  SeparationMaxSpeed: 8
   FacingDeadZone: 0.3
   CrowdSlide: 1
   StopAtHero: 1
@@ -68,6 +68,8 @@ MonoBehaviour:
   FlowInterval: 0.05
   FlowSmoothing: 0.8
   FlowNearHero: 2
+  EliteGoStraight: 1
+  BossGoStraight: 1
   TurnSpeed: 360
   TurnSpeedVariation: 0.15
   MergeNumbers: 2
