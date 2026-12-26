@@ -32,5 +32,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Monkey;
         public override Companion Create() => new MonkeyCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) * AtLevel(Bananas, level) * 2f / AtLevel(Cooldown, level); // hits going out and coming back
+        }
     }
 }

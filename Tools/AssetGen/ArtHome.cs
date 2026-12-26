@@ -42,7 +42,6 @@ static partial class ArtGen
         c.Gradient(Paint.Poly(-50, -14, -20, -14, 0, 48), Paint.Hex("FF5CC6"), dark, 90f);
         c.Gradient(Paint.Poly(-20, -14, 20, -14, 0, 48), Paint.Hex("FF8FDC"), Paint.Hex("E82AA8"), 90f);
         c.Gradient(Paint.Poly(20, -14, 50, -14, 0, 48), dark, deep, 90f);
-        c.FillFlat(Paint.Poly(-31, -32, -25, -38, -13, -38, -27, -20), Color.FromArgb(210, 255, 255, 255));
     }
 
     // Coin seen from the front, 100 across.
@@ -56,7 +55,6 @@ static partial class ArtGen
         c.Gradient(Paint.Ellipse(1.5f, 2, 34.5f, 34.5f), Paint.Hex("FFD84E"), Paint.Hex("FFAE1C"), 70f);
         c.FillFlat(Paint.Star(1.5f, 4, 25, 11.5f, 5, -90), Paint.Hex("D87808"));
         c.Gradient(Paint.Star(0, 1, 25, 11.5f, 5, -90), Color.White, Paint.Hex("FFE98A"), 90f);
-        c.FillFlat(Paint.Ellipse(-24, -31, 10, 4.5f), Color.FromArgb(220, 255, 255, 255));
     }
 
     // Coin lying flat, 100 across.
@@ -72,7 +70,6 @@ static partial class ArtGen
         }
         c.Gradient(Paint.Ellipse(0, 0, 50, 22), Paint.Hex("FFE36A"), Paint.Hex("FFB01E"), 90f);
         c.Gradient(Paint.Ellipse(0, 0.5f, 35, 14), Paint.Hex("F09A14"), Paint.Hex("FFCB3C"), 90f);
-        c.FillFlat(Paint.Ellipse(-24, -9, 11, 3.6f), Color.FromArgb(230, 255, 255, 255));
     }
 
     static void Stack(Canvas c, float x, float y, int count, float w)
@@ -391,9 +388,7 @@ static partial class ArtGen
             c.Flush();
             foreach (var m in new[] { -1f, 1f })
             {
-                c.FillFlat(Paint.Ellipse(128 + m * 36, 134, 25, 27), Paint.Ink);
-                c.Glow(128 + m * 36, 140, 20, 20, Color.FromArgb(255, 255, 60, 40));
-                c.FillFlat(Paint.Ellipse(128 + m * 36 - 6, 127, 6, 7), Color.White);
+                c.FillFlat(Paint.Poly(128 + m * 12, 128, 128 + m * 56, 110, 128 + m * 62, 136, 128 + m * 48, 158, 128 + m * 20, 154), Paint.Ink);
             }
             c.FillFlat(Paint.Poly(128, 156, 117, 176, 139, 176), Paint.Ink);
             foreach (var x in new[] { 108f, 128f, 148f }) c.Line(Paint.Ink, 6f, x, 200, x, 216);
@@ -545,6 +540,7 @@ static partial class ArtGen
             Isle(c, 660, horizon, 150, 80, Paint.Hex("4CC49A"));
             SandPlane(c, PageW, shore - 20, PageH);
             Sea(c, PageW, horizon, shore, 11, 0.8f);
+            c.Mute(CalmUi);
             var g = c.G;
             Place(g, Capture(2.2f, Palm), 34, 1270, 0.94f, true);
             Place(g, Capture(2.1f, Palm), 700, 1250, 0.94f, false);
@@ -578,6 +574,7 @@ static partial class ArtGen
                     c.FillFlat(Paint.Smooth(x - 80, PageH + 30, x - 44, PageH - h * 0.55f, x, PageH - h, x + 46, PageH - h * 0.5f, x + 84, PageH + 30), col);
                 }
             }
+            c.Mute(CalmUi);
             SavePage(c, "ui_bg_page");
         }
     }

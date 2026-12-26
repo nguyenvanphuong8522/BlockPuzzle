@@ -114,7 +114,7 @@ namespace Survivor
             var feet = Position.y - Radius;
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(Radius * 1.8f, Radius * 0.55f),
                 new Color(0f, 0f, 0f, 0.22f));
-            var anim = ctx.Sprites.LaserSoldier;
+            var anim = LevelLook(ctx, ctx.Sprites.LaserSoldier);
             if (anim != null && anim.Frames.Length > BlinkFrame && anim.Frames[0] != null)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
                     Radius * 2.6f, Color.white, flipX: Facing(AimsLeft), sortY: feet);
@@ -123,7 +123,7 @@ namespace Survivor
 
             var angle = Mathf.Atan2(aim.y, aim.x);
             if (ctx.Sprites.LaserRifle != null)
-                renderer.SpriteRotated(RenderLayer.World, ctx.Sprites.LaserRifle, GunCenter, data.GunSize, angle, Color.white,
+                renderer.SpriteRotated(RenderLayer.World, LevelWeapon(ctx, ctx.Sprites.LaserRifle), GunCenter, data.GunSize, angle, Color.white,
                     flipY: AimsLeft, sortY: feet - 0.01f);
             else
                 renderer.Streak(RenderLayer.World, GunCenter, 0.5f, 0.12f, angle, new Color(0.85f, 0.88f, 0.95f));

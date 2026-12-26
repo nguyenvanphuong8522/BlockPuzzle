@@ -5,136 +5,69 @@ using System.Drawing.Drawing2D;
 
 static partial class ArtGen
 {
-    // Young pirate captain: wild auburn hair held by a teal headband, red scarf, blue vest, boots with gold cuffs.
-    // bob = the body sinks (y down), step = walking swing, flutter = headband tails and scarf in the wind.
+    // Young pirate captain: swept auburn hair held by a teal band, red scarf over the mouth, dark coat, gloves and boots.
+    // bob = the body sinks (y down), step = walking swing, flutter = band and coat tails in the wind.
     static void DrawPlayer(string name, float bob, float step, float flutter, bool blink)
     {
-        using (var c = new Canvas(128, 128, 2.8f))
+        using (var c = new Canvas(128, 128, 3.1f))
         {
-            c.Fit(0.96f, 66, 124);   // room above the hair
-            var skin = Paint.Hex("FFD0A6");
-            var hair = Paint.Hex("E8651F");
-            var teal = Paint.Hex("14C8B8");
-            var red = Paint.Hex("F23A44");
-            var vest = Paint.Hex("2F62E8");
-            var boot = Paint.Hex("9A5426");
-            var gold = Paint.Hex("FFC93A");
-            Canvas.Iris = Paint.Hex("1FA0E8");
-            var b = bob;
-            var wind = flutter + Math.Abs(step) * 0.7f;
-
-            // Headband tails and scarf tail, blown to the left
+            c.Fit(0.95f, 64, 124);   // room above the hair
+            Canvas.OwnColors = true;
+            Color skin = Paint.Hex("E3B08A"), hair = Paint.Hex("A8431F"), band = Paint.Hex("1F7F80"), scarf = Paint.Hex("B8282E");
+            Color coat = Paint.Hex("2C3C63"), dark = Paint.Hex("33272B"), gold = Paint.Hex("D9A534"), leather = Paint.Hex("5A3522");
+            float b = bob, wind = flutter + Math.Abs(step) * 0.8f;
             c.Matter = Matter.Cloth;
-            c.Add(Paint.Smooth(38, 36 + b, 24, 33 + b - wind, 9, 24 + b - wind * 1.3f, 5, 33 + b - wind, 20, 43 + b - wind * 0.4f, 36, 43 + b), teal);
-            c.Add(Paint.Smooth(38, 40 + b, 24, 45 + b + wind * 0.2f, 10, 46 + b - wind * 0.3f, 9, 55 + b, 24, 54 + b, 38, 46 + b), Paint.Shadow(teal, 0.35f));
-            c.Add(Paint.Smooth(48, 76 + b, 32, 76 + b - wind * 0.4f, 17, 70 + b - wind, 14, 81 + b - wind * 0.6f, 30, 88 + b, 50, 84 + b), Paint.Shadow(red, 0.3f));
+
+            // Band tails and coat tails, blown to the left
+            c.Add(Paint.Poly(40, 34 + b, 13, 25 + b - wind, 18, 33 + b - wind * 0.7f, 8, 41 + b - wind * 0.5f, 38, 44 + b), band);
+            c.Flush();
+            c.Add(Paint.Poly(44, 72 + b, 86, 72 + b, 95, 110, 80, 105, 66, 110, 51, 105, 33 - wind * 0.6f, 111 - wind * 0.4f), Paint.Shadow(coat, 0.6f));
             c.Flush();
 
-            // Legs, boots with gold cuffs
-            c.Add(Paint.RoundRect(50 + step * 0.6f, 95, 12, 15, 4), Paint.Hex("2A3B78"));
-            c.Add(Paint.RoundRect(69 - step * 0.6f, 95, 12, 15, 4), Paint.Hex("2A3B78"));
-            c.Flush();
-            c.Matter = Matter.Soft;
-            foreach (var x in new[] { 54.5f + step, 76.5f - step })
+            // Legs in tall boots with gold cuffs
+            foreach (var x in new[] { 48f + step, 70f - step })
             {
-                c.Add(Paint.Smooth(x - 9, 106, x + 6, 106, x + 13, 114, x + 11, 120, x - 9, 120), boot);
+                c.Add(Paint.RoundRect(x, 98, 13, 22, 3), dark);
                 c.Flush();
-                c.Fill(Paint.RoundRect(x - 11, 117.5f, 25, 4, 2), Paint.Hex("5A2E18"));
-                c.Add(Paint.RoundRect(x - 10, 102, 18, 6.5f, 3), gold);
-                c.Flush();
+                c.Patch(Paint.RoundRect(x, 103, 13, 4, 1), gold);
             }
 
-            // Back arm, shorts, striped shirt with an open vest, sash
-            c.AddLimb(skin, 9, 48, 80 + b, 41, 87 + b + step * 0.4f);
+            // Coat, shirt front, belt
+            c.Add(Paint.Poly(43, 70 + b, 88, 70 + b, 90, 101 + b * 0.4f, 41, 101 + b * 0.4f), coat);
             c.Flush();
-            c.Matter = Matter.Cloth;
-            c.Add(Paint.RoundRect(46, 88 + b, 39, 14, 6), Paint.Hex("33479A"));
-            c.Add(Paint.Smooth(47, 74 + b, 66, 71 + b, 84, 74 + b, 87, 92 + b, 66, 95 + b, 45, 92 + b), Color.White);
-            c.Flush();
-            c.Line(Paint.Hex("5AB8FF"), 3f, 56, 82 + b, 66, 83 + b, 77, 82 + b);
-            c.Line(Paint.Hex("5AB8FF"), 3f, 56, 88.5f + b, 66, 89.5f + b, 77, 88.5f + b);
-            c.Add(Paint.Smooth(46, 74 + b, 55, 72 + b, 59, 84 + b, 57, 96 + b, 44, 94 + b), vest);
-            c.Add(Paint.Smooth(86, 74 + b, 77, 72 + b, 74, 84 + b, 76, 96 + b, 88, 94 + b), vest);
-            c.Flush();
-            c.Add(Paint.RoundRect(45, 91 + b, 42, 7.5f, 3.5f), red);
-            c.Flush();
-            c.Matter = Matter.Shiny;
-            c.Add(Paint.RoundRect(60, 89.5f + b, 12, 10.5f, 3), gold);
-            c.Flush();
-            c.Matter = Matter.Soft;
+            c.Patch(Paint.Poly(57, 70 + b, 76, 70 + b, 70, 92 + b * 0.6f, 63, 92 + b * 0.6f), Paint.Hex("D8D2C4"));
+            c.Patch(Paint.RoundRect(42, 91 + b * 0.5f, 47, 6, 1), leather);
+            c.Patch(Paint.RoundRect(61, 89.5f + b * 0.5f, 11, 9, 2), gold);
 
-            // Front arm with a rolled sleeve, fist
-            c.AddLimb(skin, 9.5f, 85, 80 + b, 91, 88 + b - step * 0.4f);
+            // Arms and gloves
+            c.AddLimb(coat, 11, 43, 77 + b, 35, 90 + b + step * 0.4f);
+            c.AddLimb(coat, 11, 89, 77 + b, 96, 90 + b - step * 0.4f);
             c.Flush();
-            c.Add(Paint.Ellipse(91, 88 + b - step * 0.4f, 6.8f, 6.6f), skin);
-            c.Add(Paint.Ellipse(40, 88 + b + step * 0.4f, 6.4f, 6.2f), skin);
+            c.Add(Paint.RoundRect(28, 87 + b + step * 0.4f, 13, 12, 4), dark);
+            c.Add(Paint.RoundRect(90, 87 + b - step * 0.4f, 13, 12, 4), dark);
             c.Flush();
 
-            // Scarf around the neck
-            c.Matter = Matter.Cloth;
-            c.Add(Paint.Smooth(45, 74 + b, 66, 80 + b, 87, 73 + b, 85, 81 + b, 66, 88 + b, 47, 82 + b), red);
+            // Head with a square jaw, scarf over the mouth
+            c.Add(Paint.RoundRect(39, 27 + b, 54, 44, 12), skin);
             c.Flush();
-
-            // Hair behind the head: a crown of big swept locks
-            var hy = 48 + b;
-            c.Matter = new Matter { Gloss = 0.30f, Rim = 0.65f, Relief = 1.05f };
-            c.Add(Paint.Spike(38, hy + 10, 40, hy - 8, 17, hy + 13 - wind * 0.4f, 0.10f), hair);
-            c.Add(Paint.Spike(37, hy - 2, 46, hy - 18, 14, hy - 12 - wind * 0.3f, 0.12f), hair);
-            c.Add(Paint.Spike(40, hy - 12, 58, hy - 22, 23, hy - 33, 0.14f), hair);
-            c.Add(Paint.Spike(48, hy - 18, 72, hy - 24, 43, hy - 46, 0.14f), hair);
-            c.Add(Paint.Spike(60, hy - 20, 86, hy - 20, 71, hy - 47, 0.10f), hair);
-            c.Add(Paint.Spike(74, hy - 20, 96, hy - 12, 98, hy - 38, -0.12f), hair);
-            c.Add(Paint.Spike(86, hy - 14, 98, hy, 111, hy - 19, -0.12f), hair);
-            c.Add(Paint.Ellipse(66, hy - 6, 32, 24), hair);
+            c.Add(Paint.Poly(36, 59 + b, 66, 63 + b, 96, 58 + b, 93, 76 + b, 66, 82 + b, 41, 77 + b), scarf);
             c.Flush();
-            c.Matter = Matter.Soft;
-
-            // Ear, face with a soft jaw
-            c.Add(Paint.Ellipse(37, hy + 11, 6, 7.5f), skin);
-            c.Add(Paint.Smooth(36, hy - 2, 37, hy + 15, 49, hy + 27, 67, hy + 30, 86, hy + 26, 97, hy + 13, 97, hy - 4, 84, hy - 20, 50, hy - 20), skin);
-            c.Flush();
-            c.Line(Paint.Shadow(skin, 1.2f), 1.6f, 35, hy + 9, 38, hy + 12);
-
-            // Eyes, brows, grin
             if (blink)
             {
-                c.Smile(58, hy + 9, 15, 5);
-                c.Smile(81, hy + 9, 15, 5);
+                c.Line(Paint.Ink, 2.8f, 55, 53 + b, 63, 53 + b);
+                c.Line(Paint.Ink, 2.8f, 78, 53 + b, 86, 53 + b);
             }
             else
-            {
-                c.Eye(58, hy + 8, 7.4f, 9.6f, 0.75f, 0.05f);
-                c.Eye(81, hy + 8, 7.0f, 9.6f, 0.65f, 0.05f);
-            }
-            c.Blush(47, hy + 19);
-            c.Blush(91, hy + 19);
-            c.Fill(Paint.Ellipse(71, hy + 15.5f, 2.2f, 1.5f), Paint.Shadow(skin, 1.3f));
-            c.Laugh(71, hy + 19.5f, 15, 6.5f);
+                foreach (var x in new[] { 59f, 82f })
+                    using (var p = Paint.Round(x, 52 + b, 3.7f, 4.8f)) c.FillFlat(p, Paint.Ink);
 
-            // Fringe falling over the brow
-            c.Matter = new Matter { Gloss = 0.30f, Rim = 0.45f, Relief = 1.05f };
-            c.Add(Paint.Spike(35, hy - 10, 47, hy - 12, 38, hy + 14, -0.10f), hair);
-            c.Add(Paint.Spike(44, hy - 13, 60, hy - 13, 50, hy + 2, -0.08f), hair);
-            c.Add(Paint.Spike(58, hy - 13, 76, hy - 13, 71, hy + 1, -0.10f), hair);
-            c.Add(Paint.Spike(76, hy - 13, 96, hy - 11, 91, hy + 2, -0.10f), hair);
+            // Hair: a few straight locks and the fringe, held by the band
+            c.Add(Paint.Poly(36, 41 + b, 24, 36 + b, 33, 29 + b, 21, 19 + b, 38, 18 + b, 37, 5 + b, 53, 11 + b, 64, 1 + b, 72, 11 + b, 88, 6 + b, 89, 17 + b, 102, 20 + b,
+                95, 29 + b, 100, 41 + b, 90, 40 + b, 82, 45 + b, 74, 39 + b, 62, 46 + b, 52, 39 + b, 44, 54 + b, 38, 54 + b), hair);
             c.Flush();
-            c.Matter = Matter.Cloth;
-            // Headband with a gold skull-less medallion
-            using (var band = new GraphicsPath())
-            {
-                band.AddCurve(Paint.Points(new[] { 33f, hy - 12, 48, hy - 19, 66, hy - 21, 84, hy - 19, 99, hy - 12 }));
-                band.AddCurve(Paint.Points(new[] { 100f, hy - 3, 84, hy - 9, 66, hy - 11, 48, hy - 9, 33, hy - 2 }));
-                band.CloseFigure();
-                c.Add(band, teal);
-                c.Flush();
-            }
-            c.Fill(Paint.Ellipse(44, hy - 11.5f, 2.3f, 2.3f), Color.White);
-            c.Fill(Paint.Ellipse(56, hy - 14.5f, 2.3f, 2.3f), Color.White);
-            c.Fill(Paint.Ellipse(89, hy - 11.5f, 2.3f, 2.3f), Color.White);
-            c.Matter = Matter.Shiny;
-            c.Add(Paint.Ellipse(73, hy - 15, 6.2f, 6.2f), gold);
+            c.Add(Paint.Poly(35, 28 + b, 66, 22 + b, 97, 28 + b, 97, 38 + b, 66, 32 + b, 35, 38 + b), band);
             c.Flush();
-            c.Fill(Paint.Star(73, hy - 15, 3.8f, 1.7f, 5, -90), Paint.Hex("FFF6C8"));
+            c.Patch(Paint.Round(74, 28.5f + b, 4.8f, 4.8f), gold);
 
             c.Save(P(name));
             // The idle frames also go to Art/UI for the Home hero page (prefabs never use the game atlas).
@@ -397,8 +330,8 @@ static partial class ArtGen
             // Eye stalks + huge eyes
             c.Limb(green, 5f, 80, 50, 77, 38, 76, 32);
             c.Limb(green, 5f, 94, 50, 99, 40, 102, 34);
-            c.Add(Paint.Ellipse(74, 24, 13, 13), Paint.Hex("FF5FB0"));
-            c.Add(Paint.Ellipse(103, 26, 13, 13), Paint.Hex("FF5FB0"));
+            c.Add(Paint.Round(74, 24, 13, 13), Paint.Hex("FF5FB0"));
+            c.Add(Paint.Round(103, 26, 13, 13), Paint.Hex("FF5FB0"));
             c.Flush();
             c.Eye(74.5f, 24, 8.8f, 8.8f, 0.55f, 0.2f);
             c.Eye(103.5f, 26, 8.8f, 8.8f, 0.35f, 0.2f);
@@ -409,7 +342,7 @@ static partial class ArtGen
             // Front club, glowing when it strikes
             if (f == 1) c.Glow(116 + punch - 4, 78, 20, 20, Color.FromArgb(200, 255, 220, 90));
             c.Limb(club, 7f, 88, 85, 103, 101, 111 + punch, 87 + punch * 0.3f);
-            c.Add(Paint.Ellipse(113 + punch, 77 + punch * 0.5f, 10.5f, 12), club);
+            c.Add(Paint.Round(113 + punch, 77 + punch * 0.5f, 10.5f, 12), club);
             c.Flush();
             c.Shine(109 + punch, 71 + punch * 0.5f, 4, 3, 200);
             c.Line(Paint.Hex("FFD54A"), 2.4f, 105 + punch, 83 + punch * 0.5f, 113 + punch, 86 + punch * 0.5f, 121 + punch, 83 + punch * 0.5f);

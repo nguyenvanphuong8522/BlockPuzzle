@@ -160,13 +160,8 @@ static partial class ArtGen
 
     static GraphicsPath HeartPath(float cx, float cy, float s)
     {
-        var p = new GraphicsPath();
-        p.AddBezier(cx, cy + 50 * s, cx - 70 * s, cy + 8 * s, cx - 58 * s, cy - 46 * s, cx - 28 * s, cy - 46 * s);
-        p.AddBezier(cx - 28 * s, cy - 46 * s, cx - 12 * s, cy - 46 * s, cx - 3 * s, cy - 36 * s, cx, cy - 26 * s);
-        p.AddBezier(cx, cy - 26 * s, cx + 3 * s, cy - 36 * s, cx + 12 * s, cy - 46 * s, cx + 28 * s, cy - 46 * s);
-        p.AddBezier(cx + 28 * s, cy - 46 * s, cx + 58 * s, cy - 46 * s, cx + 70 * s, cy + 8 * s, cx, cy + 50 * s);
-        p.CloseFigure();
-        return p;
+        return Paint.Poly(cx, cy + 52 * s, cx - 38 * s, cy + 18 * s, cx - 52 * s, cy - 8 * s, cx - 50 * s, cy - 30 * s, cx - 34 * s, cy - 46 * s, cx - 17 * s, cy - 46 * s,
+            cx, cy - 28 * s, cx + 17 * s, cy - 46 * s, cx + 34 * s, cy - 46 * s, cx + 50 * s, cy - 30 * s, cx + 52 * s, cy - 8 * s, cx + 38 * s, cy + 18 * s);
     }
 
     // ---------- Talents (128) ----------
@@ -266,9 +261,7 @@ static partial class ArtGen
             c.Flush();
             foreach (var m in new[] { -1f, 1f })
             {
-                c.FillFlat(Paint.Ellipse(64 + m * 23, 58, 16, 18), Paint.Ink);
-                c.Glow(64 + m * 23, 62, 12, 13, Color.FromArgb(255, 255, 60, 60));
-                c.FillFlat(Paint.Ellipse(64 + m * 23 - 4, 54, 4, 4.6f), Color.White);
+                c.FillFlat(Paint.Poly(64 + m * 7, 54, 64 + m * 36, 41, 64 + m * 41, 59, 64 + m * 31, 74, 64 + m * 12, 70), Paint.Ink);
             }
             c.FillFlat(Paint.Poly(64, 72, 57, 85, 71, 85), Paint.Ink);
             foreach (var x in new[] { 50f, 64f, 78f }) c.Line(Paint.Ink, 3.6f, x, 98, x, 111);
@@ -298,6 +291,16 @@ static partial class ArtGen
     static void GlossyPanel(Canvas c, float x, float y, float w, float h, float r, float depth, Color light, Color main, Color under, Color ink)
     {
         c.FillFlat(Paint.RoundRect(x, y, w, h, r), ink);
+        if (Canvas.Flat)
+        {
+            // Flat: a dark lower edge, one face color, a hard light line along the top
+            float fw = w - 8, fh = h - 8 - depth;
+            var face = Paint.Mix(main, light, 0.18f);
+            c.FillFlat(Paint.RoundRect(x + 4, y + 4 + depth, fw, fh, r - 4), under);
+            c.FillFlat(Paint.RoundRect(x + 4, y + 4, fw, fh, r - 4), Paint.Mix(face, Color.White, 0.32f));
+            c.FillFlat(Paint.RoundRect(x + 4, y + 8, fw, fh - 4, r - 4), face);
+            return;
+        }
         c.Gradient(Paint.RoundRect(x + 4, y + 4 + depth, w - 8, h - 8 - depth, r - 4), under, Paint.Shadow(under, 0.6f), 90f);
         c.Gradient(Paint.RoundRect(x + 4, y + 4, w - 8, h - 8 - depth, r - 4), light, main, 90f);
         var saved = c.G.Save();
@@ -324,10 +327,58 @@ static partial class ArtGen
         {
             GlossyPanel(c, 3, 1, 114, 117, 28, 10, Paint.Hex("FF9A8A"), Paint.Hex("F5303E"), Paint.Hex("A8142E"), Paint.Hex("4A0A24"));
             c.Bevel = 5;
-            c.AddLimb(Color.White, 13, 41, 37, 79, 75);
-            c.AddLimb(Color.White, 13, 79, 37, 41, 75);
+            c.Add(Paint.Poly(36, 42, 46, 32, 60, 46, 74, 32, 84, 42, 70, 56, 84, 70, 74, 80, 60, 66, 46, 80, 36, 70, 50, 56), Color.White);
             c.Flush();
             c.Save(PU("ui_close"));
+        }
+    }
+
+    // Pause menu buttons (white pictures with an ink outline) and the check of the fusion recipes.
+    static void UiPauseIcons()
+    {
+        using (var c = new Canvas(128, 128, 5f))
+        {
+            c.AddFlat(Paint.Poly(64, 12, 118, 62, 104, 62, 104, 114, 24, 114, 24, 62, 10, 62), Color.White);
+            c.Flush();
+            c.FillFlat(Paint.RoundRect(51, 74, 26, 41, 6), Paint.Ink);
+            c.Save(PU("ui_home"));
+        }
+        using (var c = new Canvas(128, 128, 5f))
+        {
+            c.AddFlat(Paint.RoundRect(14, 66, 28, 48, 6), Color.White);
+            c.AddFlat(Paint.RoundRect(50, 16, 28, 98, 6), Color.White);
+            c.AddFlat(Paint.RoundRect(86, 44, 28, 70, 6), Color.White);
+            c.Flush();
+            c.Save(PU("ui_chart"));
+        }
+        using (var c = new Canvas(128, 128, 5f))
+        {
+            c.AddFlat(Paint.Poly(12, 46, 34, 46, 64, 18, 64, 110, 34, 82, 12, 82), Color.White);
+            c.Flush();
+            using (var ink = new Pen(Paint.Ink, 20f))
+            using (var white = new Pen(Color.White, 10f))
+            {
+                ink.StartCap = ink.EndCap = white.StartCap = white.EndCap = LineCap.Round;
+                foreach (var r in new[] { 20f, 42f })
+                {
+                    c.G.DrawArc(ink, 66 - r, 64 - r, r * 2, r * 2, -48, 96);
+                    c.G.DrawArc(white, 66 - r, 64 - r, r * 2, r * 2, -48, 96);
+                }
+            }
+            c.Save(PU("ui_sound"));
+        }
+        // Green check: a fusion ingredient that is ready (level-up cards).
+        using (var c = new Canvas(96, 96, 0f))
+        {
+            var points = new[] { new PointF(26, 50), new PointF(42, 66), new PointF(71, 31) };
+            foreach (var layer in new[] { new { W = 34f, C = Paint.Ink }, new { W = 27f, C = Color.White }, new { W = 18f, C = Paint.Hex("22C948") } })
+                using (var pen = new Pen(layer.C, layer.W))
+                {
+                    pen.StartCap = pen.EndCap = LineCap.Square;
+                    pen.LineJoin = LineJoin.Miter;
+                    c.G.DrawLines(pen, points);
+                }
+            c.Save(PU("ui_check"));
         }
     }
 
@@ -476,39 +527,39 @@ static partial class ArtGen
         {
             foreach (var q in puffs) p.AddEllipse(x + (q[0] - q[2]) * s, y + (q[1] - q[2]) * s, q[2] * 2 * s, q[2] * 2 * s);
             using (var flat = Paint.RoundRect(x - 140 * s, y + 4 * s, 286 * s, 54 * s, 27 * s)) p.AddPath(flat, false);
-            c.Gradient(p, top, belly, 90f);
+            // One color with a hard shaded belly
+            c.FillFlat(p, Paint.Mix(top, belly, 0.55f));
             var saved = c.G.Save();
             c.G.SetClip(p, CombineMode.Intersect);
-            foreach (var q in puffs) c.Glow(x + (q[0] - q[2] * 0.2f) * s, y + (q[1] - q[2] * 0.3f) * s, q[2] * 0.95f * s, q[2] * 0.9f * s, Paint.Alpha(Color.White, 150));
+            foreach (var q in puffs) c.FillFlat(Paint.Ellipse(x + (q[0] - 6) * s, y + (q[1] - 16) * s, q[2] * s, q[2] * s), top);
             c.G.Restore(saved);
         }
     }
 
-    // Light rays fanning out from a point, each fading outwards.
+    // Light rays fanning out from a point, flat and faint.
     static void Rays(Canvas c, float x, float y, float r, int count, Color color)
     {
-        using (var disc = Paint.Ellipse(x, y, r, r))
-        using (var brush = new PathGradientBrush(disc) { CenterColor = color, SurroundColors = new[] { Paint.Alpha(color, 0) } })
+        using (var brush = new SolidBrush(Paint.Alpha(color, color.A * 3 / 10)))
             for (var i = 0; i < count; i++)
                 using (var p = Paint.Pie(x, y, r, i * 360f / count, 180f / count)) c.G.FillPath(brush, p);
     }
 
-    // Beach seen at an angle: the ripples get closer together towards the shore line.
+    // Beach seen at an angle, flat: one sand color, a lighter strip far away, a few ripple lines closer together towards the shore.
     static void SandPlane(Canvas c, float width, float top, float bottom)
     {
-        Color far = Paint.Hex("FFE9B4"), near = Paint.Hex("F0B866"), dark = Paint.Hex("D08E48");
+        Color far = Paint.Hex("F0D49C"), near = Paint.Hex("E6C084"), dark = Paint.Hex("CFA064");
         c.Pixels((x, y) =>
         {
             if (y < top || y > bottom) return Color.Transparent;
             var d = (y - top) / (bottom - top);
             var z = 1f / (0.18f + d);
             float u = (x / width - 0.5f) * z * 0.9f, v = z * 0.9f;
-            var n = Noise(u * 6 + 40, v * 6 + 40, 97, 3) * 0.6f + Noise(u * 15 + 40, v * 15 + 40, 97, 5) * 0.4f;
-            var phase = v * 9f + (n - 0.5f) * 3.2f;
-            var wave = phase - (float)Math.Floor(phase);
-            var ripple = wave < 0.7f ? wave / 0.7f : (1f - wave) / 0.3f;
-            var col = Paint.Mix(far, near, Math.Min(1f, d * 1.25f));
-            return Paint.Mix(col, dark, Math.Max(0f, Math.Min(1f, (0.55f - ripple) * 0.42f + (0.5f - n) * 0.6f)));
+            var n = Noise(u * 4 + 40, v * 4 + 40, 97, 3);
+            var phase = v * 7f + (n - 0.5f) * 2.2f;
+            var wave = Math.Abs(phase - (float)Math.Floor(phase) - 0.5f);
+            var half = (Noise(u * 5 + 60, v * 9 + 20, 97, 5) - 0.5f) * 0.16f;   // where a line shows, and how thick
+            if (wave < half) return dark;
+            return n + d * 0.35f > 0.62f ? near : far;
         });
     }
 
@@ -551,7 +602,7 @@ static partial class ArtGen
         using (var c = new Canvas(BannerW, BannerH, 2.4f))
         {
             var g = c.G;
-            using (var clip = Paint.RoundRect(0, 0, BannerW, BannerH, 18)) g.SetClip(clip);
+            using (var clip = Paint.Chamfer(0, 0, BannerW, BannerH, 18)) g.SetClip(clip);
             const float horizon = 168f, shore = 214f;
             c.Gradient(Paint.Poly(0, 0, BannerW, 0, BannerW, horizon + 1, 0, horizon + 1), Paint.Hex("2E8BF2"), Paint.Hex("C9F4FF"), 90f);
             Rays(c, 740, 60, 620, 16, Color.FromArgb(90, 255, 250, 210));
@@ -563,9 +614,11 @@ static partial class ArtGen
             Isle(c, 330, horizon, 130, 52, Paint.Hex("3FB88A"));
             Isle(c, 610, horizon, 90, 34, Paint.Hex("5CC4A0"));
             g.ResetClip();
-            using (var clip = Paint.RoundRect(0, 0, BannerW, BannerH, 18)) g.SetClip(clip);
+            using (var clip = Paint.Chamfer(0, 0, BannerW, BannerH, 18)) g.SetClip(clip);
             SandPlane(c, BannerW, shore - 14, BannerH);
             Sea(c, BannerW, horizon, shore, 7, 0.5f);
+            c.Mute(CalmUi);
+            Canvas.OwnColors = false;
             Place(g, Capture(1.1f, Palm), 74, 300, 0.94f, true);
             Place(g, Capture(0.96f, Palm), 846, 290, 0.94f, false);
             Place(g, Capture(0.7f, Rock), 168, 312, 0.84f, false);
@@ -574,8 +627,46 @@ static partial class ArtGen
             Place(g, Capture(0.5f, BeachGrass), 676, 322, 0.86f, true);
             // Cut the corners: nothing may stick out of the rounded frame
             g.ResetClip();
-            c.KeepInside(Paint.RoundRect(0, 0, BannerW, BannerH, 18));
+            c.KeepInside(Paint.Chamfer(0, 0, BannerW, BannerH, 18));
+            Canvas.OwnColors = true;   // muted above
             c.Save(PU("ui_patrol_banner"));
+            Canvas.OwnColors = false;
+        }
+    }
+
+    // ---------- App icon (800 x 800, Player Settings use this file): the hero with six companions ----------
+    static void AppIcon()
+    {
+        const int size = 800;
+        using (var c = new Canvas(size, size, 5f))
+        {
+            var g = c.G;
+            c.FillFlat(Paint.RoundRect(-20, -20, size + 40, size + 40, 1), Paint.Hex("D98A3C"));
+            Rays(c, 400, 420, 900, 14, Color.FromArgb(255, 255, 222, 150));
+            c.FillFlat(Paint.Ellipse(400, 420, 330, 330), Color.FromArgb(70, 255, 232, 170));
+            c.FillFlat(Paint.Ellipse(400, 420, 235, 235), Color.FromArgb(110, 255, 238, 190));
+            Action<Action, float, float, float, bool> actor = (draw, scale, x, y, flip) =>
+            {
+
+                c.FillFlat(Paint.Ellipse(x, y, scale * 46, scale * 9), Color.FromArgb(70, 60, 30, 20));
+                Place(g, Figure(scale, draw), x, y + scale * 4, 0.95f, flip);
+            };
+            Canvas.EyeScale = 1.28f;
+            Canvas.Sclera = Blank;
+            actor(() => Turtle(0), 1.75f, 205, 300, false);
+            actor(() => Frog(0), 1.75f, 605, 300, true);
+            actor(() => Monkey(0), 2.0f, 135, 520, true);
+            actor(() => Pig(0), 2.0f, 665, 520, true);
+            actor(() => PlayerIdle(0), 3.7f, 400, 600, false);
+            actor(() => Otter(0), 2.2f, 200, 730, false);
+            Canvas.Sclera = Color.White;   // people: two dark dots
+            actor(() => Gunner(0), 2.2f, 600, 730, true);
+            using (var rgb = new Bitmap(size, size, PixelFormat.Format24bppRgb))
+            {
+                g.Flush(FlushIntention.Sync);
+                using (var o = Graphics.FromImage(rgb)) o.DrawImage(c.Bitmap, new Rectangle(0, 0, size, size));
+                rgb.Save(Path.Combine(dir, "youtube_avatar.png"), ImageFormat.Png);
+            }
         }
     }
 
@@ -593,13 +684,22 @@ static partial class ArtGen
                     Colors = new[] { Paint.Hex("2B1E8C"), Paint.Hex("7A2FC4"), Paint.Hex("FF5C8A"), Paint.Hex("FFB04A"), Paint.Hex("FFF0A0") },
                     Positions = new[] { 0f, 0.34f, 0.66f, 0.86f, 1f }
                 };
-                g.FillRectangle(sky, 0, 0, LoadW, horizon + 1);
+                // Flat bands: sample the blend every few steps
+                using (var strip = new Bitmap(1, (int)horizon + 2))
+                {
+                    using (var sg = Graphics.FromImage(strip)) sg.FillRectangle(sky, 0, 0, 1, horizon + 2);
+                    const int bands = 11;
+                    for (var i = 0; i < bands; i++)
+                        using (var b = new SolidBrush(strip.GetPixel(0, (int)(horizon * (i + 0.5f) / bands)))) g.FillRectangle(b, 0, horizon * i / bands, LoadW, horizon / bands + 2);
+                }
             }
             const float sunX = 720f, sunY = 1010f;
             Rays(c, sunX, sunY, 1900, 22, Color.FromArgb(230, 255, 130, 170));
             Rays(c, sunX, sunY, 900, 22, Color.FromArgb(150, 255, 240, 160));
             c.Glow(sunX, sunY, 780, 780, Color.FromArgb(255, 255, 224, 110));
-            c.FillFlat(Paint.Ellipse(sunX, sunY, 300, 300), Paint.Hex("FFFBD6"));
+            c.FillFlat(Paint.Ellipse(sunX, sunY, 470, 470), Color.FromArgb(90, 255, 232, 150));
+            c.FillFlat(Paint.Ellipse(sunX, sunY, 380, 380), Color.FromArgb(130, 255, 236, 160));
+            c.FillFlat(Paint.Ellipse(sunX, sunY, 300, 300), Paint.Hex("FFF3C4"));
             var rnd = new Random(7);
             for (var i = 0; i < 40; i++)
             {
@@ -619,25 +719,27 @@ static partial class ArtGen
             Sea(c, LoadW, horizon, shore, 7, 1.6f);
             for (var i = 0; i < 16; i++) c.FillFlat(Paint.Ellipse(sunX + (float)(rnd.NextDouble() - 0.5) * 120, horizon + 12 + i * 13, 330 - i * 14, 4.5f), Color.FromArgb(150, 255, 244, 180));
 
+            c.Mute(CalmUi);   // the characters placed below are already muted
+
             // The king crab rising out of the sea, back-lit by the sun
-            Place(g, Capture(4.6f, () => Crab("king", 0, 256, Paint.Hex("E8333A"), true)), 720, 1530, 0.94f, false);
+            Place(g, Figure(4.6f, () => Crab("king", 0, 256, Paint.Hex("E8333A"), true)), 720, 1530, 0.94f, false);
             for (var i = 0; i < 12; i++) SoftCloud(c, 250 + i * 85, 1512 + (i % 3) * 14, 0.42f, Color.White, Paint.Hex("9FF0F0"));
 
             // Its horde from both sides and from the air
-            Place(g, Capture(2.0f, () => FlyingFish(0)), 180, 640, 0.5f, false);
-            Place(g, Capture(1.9f, () => Seagull(0)), 1250, 640, 0.5f, true);
-            Place(g, Capture(1.5f, () => Jelly(0)), 1090, 420, 0.5f, false);
-            Place(g, Capture(1.4f, () => FlyingFish(1)), 400, 440, 0.5f, false);
+            Place(g, Figure(2.0f, () => SmallFlyingFish(0)), 180, 640, 0.5f, false);
+            Place(g, Figure(1.9f, () => SmallSeagull(0)), 1250, 640, 0.5f, true);
+            Place(g, Figure(1.5f, () => SmallJelly(0)), 1090, 420, 0.5f, false);
+            Place(g, Figure(1.4f, () => SmallFlyingFish(1)), 400, 440, 0.5f, false);
 
             Place(g, Capture(3.6f, Palm), 60, 1760, 0.94f, true);
             Place(g, Capture(3.5f, Palm), 1390, 1740, 0.94f, false);
             Action<Action, float, float, float, bool> actor = (draw, scale, x, y, flip) =>
             {
                 GroundShadow(g, x, y, scale * 44, scale * 11);
-                Place(g, Capture(scale, draw), x, y + scale * 4, 0.95f, flip);
+                Place(g, Figure(scale, draw), x, y + scale * 4, 0.95f, flip);
             };
-            actor(() => Octopus(0), 2.2f, 130, 1760, false);
-            actor(() => Hermit(0), 2.2f, 1310, 1760, false);
+            actor(() => SmallOctopus(0), 2.2f, 130, 1760, false);
+            actor(() => SmallHermit(0), 2.2f, 1310, 1760, false);
 
             // The crew: a wedge with the hero in front
             Canvas.Iris = Paint.Hex("9C4E16");
@@ -656,8 +758,8 @@ static partial class ArtGen
             Canvas.EyeScale = 1.18f;
             Canvas.Iris = Paint.Hex("FF3D1A");
             Canvas.Sclera = Paint.Hex("FFF3C0");
-            actor(() => Crab("crab", 0, 128, Paint.Hex("FF6B4A"), false), 2.2f, 130, 2270, false);
-            actor(() => Starfish(0), 2.0f, 1310, 2280, false);
+            actor(() => SmallCrab(0), 2.2f, 130, 2270, false);
+            actor(() => SmallStarfish(0), 2.0f, 1310, 2280, false);
 
             // Embers in the air, darker bottom so the progress bar and the tips read well
             for (var i = 0; i < 46; i++)

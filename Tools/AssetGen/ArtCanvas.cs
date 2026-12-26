@@ -2,6 +2,7 @@
 // Every part added to a Canvas is inflated like a balloon (a small Poisson solve gives its height and normals) and lit
 // per pixel: warm key light from the top left, hue-shifted shadows, a cool rim light and a glossy highlight. Parts also
 // drop a soft contact shadow on what is below them. So a drawing function only says shapes and colors.
+// With Canvas.Flat (characters, weapons, items, props) the same shapes get a flat cartoon look instead: see that field.
 // Written for the C# 5 compiler that ships with Windows (csc.exe), so no newer syntax here.
 using System;
 using System.Collections.Generic;
@@ -86,7 +87,57 @@ static class Paint
         return Hsv(h + shift * amount, s * (1 - 0.36f * amount), max + (1 - max) * 0.8f * amount, c.A);
     }
 
+    // Characters are cut from flat facets: large round parts (heads, shells) come out as chiselled polygons, curves as
+    // straighter edges, boxes with tight corners, feet as boots. Never as rounded squares: that looks like toy bricks.
+    // Set per job; a drawing can switch it off for something that must stay round.
+    [ThreadStatic] public static bool Boxy;
+
+    // UI, icons and items: corners are cut straight instead of rounded, curves become facets, no white shine spots.
+    // Coins, clocks and medals stay true circles (Ellipse); a round body that should be faceted uses Facet.
+    [ThreadStatic] public static bool Cut;
+
+    // Box with its four corners cut off, `r` = the radius a rounded box would have.
+    public static GraphicsPath Chamfer(float x, float y, float w, float h, float r)
+    {
+        var k = Math.Min(r, Math.Min(w, h) / 2f) * 0.5f;
+        return Poly(x + k, y, x + w - k, y, x + w, y + k, x + w, y + h - k, x + w - k, y + h, x + k, y + h, x, y + h - k, x, y + k);
+    }
+
+    // Round body cut into straight facets: flat top and bottom, upright sides.
+    public static GraphicsPath Facet(float cx, float cy, float rx, float ry, int sides)
+    {
+        var pts = new PointF[sides];
+        for (var i = 0; i < sides; i++)
+        {
+            var a = (i + 0.5) * 2 * Math.PI / sides + Math.PI / 2;
+            pts[i] = new PointF(cx + (float)Math.Cos(a) * rx * 1.04f, cy + (float)Math.Sin(a) * ry * 1.04f);
+        }
+        var p = new GraphicsPath();
+        p.AddPolygon(pts);
+        return p;
+    }
+
     public static GraphicsPath Ellipse(float cx, float cy, float rx, float ry)
+    {
+        var p = new GraphicsPath();
+        if (Boxy && cy > 108f && cy < 124f && rx >= 8f && rx <= 14f && ry <= 8f) return RoundRect(cx - rx * 0.86f, cy - ry, rx * 1.72f, ry * 2f, 3f);
+        if (Boxy && rx >= 12f && ry >= 9f)
+        {
+            var pts = new PointF[10];   // flat top and bottom, upright sides
+            for (var i = 0; i < pts.Length; i++)
+            {
+                var a = (18 + i * 36) * Math.PI / 180;
+                pts[i] = new PointF(cx + (float)Math.Cos(a) * rx * 1.05f, cy + (float)Math.Sin(a) * ry * 1.05f);
+            }
+            p.AddClosedCurve(pts, 0.26f);
+            return p;
+        }
+        p.AddEllipse(cx - rx, cy - ry, rx * 2, ry * 2);
+        return p;
+    }
+
+    // Always a true ellipse, also on blocky characters: eyes, spots, balls.
+    public static GraphicsPath Round(float cx, float cy, float rx, float ry)
     {
         var p = new GraphicsPath();
         p.AddEllipse(cx - rx, cy - ry, rx * 2, ry * 2);
@@ -95,8 +146,10 @@ static class Paint
 
     public static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
     {
+        if (Cut) return Chamfer(x, y, w, h, r);
         var p = new GraphicsPath();
         r = Math.Min(r, Math.Min(w, h) / 2f);
+        if (Boxy && r > 4f) r = 4f + (r - 4f) * 0.35f;
         var d = r * 2;
         p.AddArc(x, y, d, d, 180, 90);
         p.AddArc(x + w - d, y, d, d, 270, 90);
@@ -116,7 +169,7 @@ static class Paint
     public static GraphicsPath Smooth(params float[] xy)
     {
         var p = new GraphicsPath();
-        p.AddClosedCurve(Points(xy), 0.5f);
+        p.AddClosedCurve(Points(xy), Cut ? 0.06f : Boxy ? 0.22f : 0.5f);
         return p;
     }
 
@@ -191,6 +244,9 @@ sealed class Canvas : IDisposable
     readonly float k;              // working pixels per logical unit
     readonly List<Part> parts = new List<Part>();
 
+    // This drawing already uses the muted palette: Save() does not grade its colors. Reset before every job.
+    [ThreadStatic] public static bool OwnColors;
+
     // Set by ArtGen.Capture: canvases are drawn this many times bigger (vector, so still sharp) and Save() hands the
     // bitmap to `Captured` instead of writing a file. Used to reuse the sprite drawings in big pictures (loading screen).
     [ThreadStatic] static float scale;
@@ -202,12 +258,18 @@ sealed class Canvas : IDisposable
     [ThreadStatic] public static float EyeScale;
     // Color saturation of the finished sprite; 0 = unchanged (1). Set per job like the eyes.
     [ThreadStatic] public static float Vibrance;
+    // Flat cartoon look (hero, companions, enemies, bosses, their weapons): one color and one hard-edged shade per part, an
+    // even near-black outline, plain eyes; no gloss, rim light, soft shadow or gradient. Off = the inflated, glossy look
+    // (items, effects, props, UI). Set per job in ArtGen.AddJobs.
+    [ThreadStatic] public static bool Flat;
+    static readonly Color FlatInk = Color.FromArgb(255, 26, 16, 32);
 
     // Edge roundness in logical units: 0 = fully inflated; a small value = flat face with rounded edges (buttons, boxes).
     public float Bevel;
     public Matter Matter = global::Matter.Soft;
     public float ShadowStrength = 0.42f;
 
+    const float FlatEdge = 0.02f;   // flat look: where the shade starts (higher = more shade)
     const float LightX = -0.46f, LightY = -0.66f, LightZ = 0.595f;
 
     public Canvas(int w, int h, float outlineWidth)
@@ -223,7 +285,10 @@ sealed class Canvas : IDisposable
         G.CompositingQuality = CompositingQuality.HighQuality;
         G.InterpolationMode = InterpolationMode.HighQualityBicubic;
         G.Clear(Color.Transparent);
-        outline = outlineWidth;
+        // Outline of the flat look = 2.3 to 2.9 % of the sprite's size. Big bosses need a bolder line to get there.
+        var bolder = Flat && outline > 0f && Math.Max(w, h) > 128 && Math.Max(w, h) <= 512;   // not panels and big scenes: they must fill the picture
+        outline = bolder ? outlineWidth * 1.3f : outlineWidth;
+        if (bolder && Captured == null) Fit(0.965f, w * 0.5f, h * 0.5f);   // room for it
     }
 
     public void Add(GraphicsPath path, Color color)
@@ -258,6 +323,7 @@ sealed class Canvas : IDisposable
 
     static Color OutlineOf(Color c)
     {
+        if (Flat) return FlatInk;
         return Paint.Alpha(Paint.Mix(Paint.Ink, Paint.Shadow(Paint.Shadow(c, 1f), 1.2f), 0.30f), 255);
     }
 
@@ -275,6 +341,29 @@ sealed class Canvas : IDisposable
     {
         G.TranslateTransform(cx * (1 - s), cy * (1 - s));
         G.ScaleTransform(s, s);
+    }
+
+    // Older proportions for the companions: Body() = a longer body and legs, Head() = a smaller head on top of it,
+    // Whole() = back to normal (hands and what they hold: the game puts the weapons there).
+    Matrix whole;
+    public void Body()
+    {
+        if (whole == null) whole = G.Transform;
+        G.Transform = whole;
+        G.TranslateTransform(0f, 120f * (1f - 1.2f));
+        G.ScaleTransform(1f, 1.2f);
+    }
+
+    public void Head(float cx, float neck)
+    {
+        G.Transform = whole;
+        G.TranslateTransform(cx * 0.16f, neck * 0.16f - (120f - neck) * 0.2f);
+        G.ScaleTransform(0.84f, 0.84f);
+    }
+
+    public void Whole()
+    {
+        G.Transform = whole;
     }
 
     public void Flush()
@@ -347,7 +436,7 @@ sealed class Canvas : IDisposable
 
         G.Flush(FlushIntention.Sync);
         var full = new Rectangle(0, 0, Bitmap.Width, Bitmap.Height);
-        if (castShadow && ShadowStrength > 0f) ContactShadow(mask, box, full);
+        if (castShadow && ShadowStrength > 0f && !Flat) ContactShadow(mask, box, full);
 
         var clip = Rectangle.Intersect(box, full);
         if (clip.Width <= 0 || clip.Height <= 0) return;
@@ -414,6 +503,12 @@ sealed class Canvas : IDisposable
         public void Shade(float nx, float ny, float nz, out float r, out float g, out float bl)
         {
             var d = nx * LightX + ny * LightY + nz * LightZ;
+            if (Flat)
+            {
+                var dark = 1f - Smooth(FlatEdge - 0.035f, FlatEdge + 0.035f, d);
+                r = baseC.R + (shadow.R - baseC.R) * dark; g = baseC.G + (shadow.G - baseC.G) * dark; bl = baseC.B + (shadow.B - baseC.B) * dark;
+                return;
+            }
             var toShadow = 1f - Smooth(-0.22f, 0.42f, d);
             var toDeep = 1f - Smooth(-0.95f, -0.12f, d);
             var toLight = Smooth(0.62f, 0.98f, d);
@@ -615,8 +710,15 @@ sealed class Canvas : IDisposable
     // Glossy highlight blob, fading downwards.
     public void Shine(float cx, float cy, float rx, float ry, int alpha)
     {
+        if (Paint.Cut) return;
         var rect = new RectangleF(cx - rx, cy - ry - 0.5f, rx * 2, ry * 2 + 1);
         if (rect.Width <= 0 || rect.Height <= 0) return;
+        if (Flat)
+        {
+            // One small light spot with a hard edge
+            using (var p = Paint.Ellipse(cx - rx * 0.1f, cy, rx * 0.62f, ry * 0.62f)) FillFlat(p, Color.FromArgb(90, 255, 255, 255));
+            return;
+        }
         using (var b = new LinearGradientBrush(rect, Color.FromArgb(alpha, 255, 255, 255), Color.FromArgb(alpha / 4, 255, 255, 255), 90f))
             G.FillEllipse(b, cx - rx, cy - ry, rx * 2, ry * 2);
     }
@@ -695,12 +797,30 @@ sealed class Canvas : IDisposable
     {
         var r = p.GetBounds();
         r.Inflate(1, 1);
+        if (Flat && a.A != b.A && a.R + a.G + a.B > 740) return;   // a gloss: not on flat pictures
+        if (Flat && a.A == b.A)
+        {
+            // Flat bands instead of a smooth change; small shapes get one color
+            var bands = angle != 90f || r.Height < 170f ? 1 : r.Height < 420f ? 4 : 7;
+            if (bands == 1)
+            {
+                FillFlat(p, Paint.Mix(a, b, 0.4f));
+                return;
+            }
+            var saved = G.Save();
+            G.SetClip(p, CombineMode.Intersect);
+            for (var i = 0; i < bands; i++)
+                using (var br = new SolidBrush(Paint.Mix(a, b, i / (bands - 1f)))) G.FillRectangle(br, r.X, r.Y + r.Height * i / bands, r.Width, r.Height * (bands - i) / bands);
+            G.Restore(saved);
+            return;
+        }
         using (var br = new LinearGradientBrush(r, a, b, angle)) G.FillPath(br, p);
     }
 
     // Soft round light (or shade) fading to nothing at its edge.
     public void Glow(float cx, float cy, float rx, float ry, Color c)
     {
+        if (Flat) return;   // no soft light on flat sprites
         using (var p = Paint.Ellipse(cx, cy, rx, ry))
         using (var b = new PathGradientBrush(p))
         {
@@ -737,6 +857,11 @@ sealed class Canvas : IDisposable
     {
         rx *= EyeScale <= 0f ? 1.1f : EyeScale;
         ry *= EyeScale <= 0f ? 1.1f : EyeScale;
+        if (Flat)
+        {
+            FlatEye(cx, cy, rx, ry, lookX, lookY);
+            return;
+        }
         var line = Math.Max(1.1f, rx * 0.15f);
         var iris = Iris.A == 0 ? Color.FromArgb(255, 122, 66, 24) : Iris;
         var scl = Sclera.A == 0 ? Color.White : Sclera;
@@ -760,6 +885,41 @@ sealed class Canvas : IDisposable
             G.DrawArc(pen, cx - rx - line * 0.4f, cy - ry - line * 0.4f, rx * 2 + line * 0.8f, ry * 2 + line * 0.8f, 200, 140);
     }
 
+    // Older, tougher faces: people and light-colored animals have two dark dots, dark-colored ones and enemies a small blank
+    // white eye with a dot. The picture below decides, so call it after the face is drawn. (Was: white oval. Friends: a big dark pupil with one highlight. Enemies (their eyes are not white): a
+    // small pupil in a flat iris.)
+    void FlatEye(float cx, float cy, float rx, float ry, float lookX, float lookY)
+    {
+        if (Paint.Boxy)
+        {
+            var at = new[] { new PointF(cx, cy) };
+            G.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, at);
+            G.Flush(FlushIntention.Sync);
+            var skin = Bitmap.GetPixel(Math.Max(0, Math.Min(Bitmap.Width - 1, (int)at[0].X)), Math.Max(0, Math.Min(Bitmap.Height - 1, (int)at[0].Y)));
+            var bright = skin.R * 0.3f + skin.G * 0.59f + skin.B * 0.11f;
+            var foe = Sclera.A != 0 && Sclera.R + Sclera.G + Sclera.B <= 760;
+            if (!foe && bright > 118f)
+            {
+                using (var p = Paint.Round(cx + lookX * rx * 0.2f, cy, rx * 0.40f, ry * 0.42f)) FillFlat(p, FlatInk);
+                return;
+            }
+            float r = Math.Min(rx, ry) * (foe ? 0.92f : 0.70f), rim = Math.Max(1.6f, r * 0.2f);
+            using (var p = Paint.Round(cx, cy, r + rim, r + rim)) FillFlat(p, FlatInk);
+            using (var p = Paint.Round(cx, cy, r, r)) FillFlat(p, Color.FromArgb(255, 244, 241, 230));
+            using (var p = Paint.Round(cx + lookX * r * 0.35f, cy + lookY * r * 0.3f, r * 0.30f, r * 0.30f)) FillFlat(p, FlatInk);
+            return;
+        }
+        var line = Math.Max(1.2f, rx * 0.17f);
+        var friend = Sclera.A == 0 || Sclera.R + Sclera.G + Sclera.B > 760;
+        using (var p = Paint.Round(cx, cy, rx + line, ry + line)) FillFlat(p, FlatInk);
+        using (var p = Paint.Round(cx, cy, rx, ry)) FillFlat(p, Color.White);
+        float px = cx + lookX * rx * 0.34f, py = cy + lookY * ry * 0.26f + ry * 0.06f;
+        if (!friend) using (var p = Paint.Round(px, py, rx * 0.60f, ry * 0.62f)) FillFlat(p, Iris.A == 0 ? Color.FromArgb(255, 255, 61, 26) : Iris);
+        float pr = friend ? 0.60f : 0.32f;
+        using (var p = Paint.Round(px, py, rx * pr, ry * (pr + 0.06f))) FillFlat(p, FlatInk);
+        if (friend) using (var p = Paint.Round(px - rx * 0.20f, py - ry * 0.27f, rx * 0.21f, ry * 0.21f)) FillFlat(p, Color.White);
+    }
+
     // Eyebrow above an eye: thick towards the first... second point (the inner end), thin outside.
     public void Brow(float x1, float y1, float x2, float y2)
     {
@@ -780,6 +940,11 @@ sealed class Canvas : IDisposable
 
     public void Smile(float cx, float cy, float w, float h)
     {
+        if (Paint.Boxy)
+        {
+            Line(FlatInk, 2.6f, cx - w * 0.36f, cy + h * 0.4f, cx + w * 0.36f, cy + h * 0.4f);   // closed eye or a closed mouth
+            return;
+        }
         using (var pen = new Pen(Paint.Ink, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             G.DrawArc(pen, cx - w / 2, cy - h, w, h * 2, 20, 140);
     }
@@ -787,6 +952,11 @@ sealed class Canvas : IDisposable
     // Open laughing mouth: flat on top, tongue at the bottom, a row of teeth.
     public void Laugh(float cx, float cy, float w, float h)
     {
+        if (Paint.Boxy)
+        {
+            Line(FlatInk, 2.6f, cx - w * 0.26f, cy + h * 0.35f, cx + w * 0.30f, cy + h * 0.2f);   // a dry half smile
+            return;
+        }
         using (var p = new GraphicsPath())
         {
             p.AddBezier(cx - w / 2, cy, cx - w * 0.2f, cy + h * 0.12f, cx + w * 0.2f, cy + h * 0.12f, cx + w / 2, cy);
@@ -804,6 +974,12 @@ sealed class Canvas : IDisposable
 
     public void Blush(float cx, float cy)
     {
+        if (Paint.Boxy) return;
+        if (Flat)
+        {
+            using (var p = Paint.Ellipse(cx, cy, 5.2f, 3.2f)) FillFlat(p, Color.FromArgb(120, 255, 84, 110));
+            return;
+        }
         Glow(cx, cy, 8.5f, 5.5f, Color.FromArgb(190, 255, 84, 110));
     }
 
@@ -819,6 +995,10 @@ sealed class Canvas : IDisposable
         if (name == "ui_tutorial_hand") return 1f;
         if (name == "ui_round" || name == "ui_card" || name.StartsWith("UICommon_Button_") || name.StartsWith("UICommon_Side") || name == "ui_tutorial_panel" || name.StartsWith("ui_button") || name == "ui_reward_cell" || name == "ui_title_tab") return 1f;
         if (name.StartsWith("fx_slash")) return 1f;
+        // Companion looks of levels 2-5 are many and share one atlas page: only the first frame (also the picture on the cards) is
+        // large, the others are just big enough for the world (about 70 px tall on a 1080 px wide screen).
+        if (name.StartsWith("level") && !name.Contains("_weapon_") && !name.Contains("_projectile_")) return name.EndsWith("_0") ? 1.375f : 1f;
+        if (name.StartsWith("level")) return 1f;
         if (Path.GetFileName(Path.GetDirectoryName(path)) == "UI") return Math.Max(w, h) <= 128 ? 2f : 1f;
         if (name.StartsWith("deco_") && Math.Max(w, h) > 128) return 1.25f;
         return Math.Max(w, h) <= 256 ? 1.5f : 1f;
@@ -828,7 +1008,9 @@ sealed class Canvas : IDisposable
     {
         if (Captured != null)
         {
-            Captured.Add(new Bitmap(Bitmap));
+            var copy = new Bitmap(Bitmap);
+            if (!OwnColors) Saturate(copy, Paint.Boxy ? ArtGen.Calm : ArtGen.CalmUi);
+            Captured.Add(copy);
             return;
         }
         if (ArtGen.IsHandMade(path)) return;
@@ -837,20 +1019,43 @@ sealed class Canvas : IDisposable
         G.Flush(FlushIntention.Sync);
         using (var small = Downsample(Bitmap, (int)Math.Round(logicalW * s), (int)Math.Round(logicalH * s)))
         {
-            if (Vibrance > 0f) Saturate(small, Vibrance);
+            if (Vibrance > 0f && !OwnColors) Saturate(small, Vibrance);
             small.Save(path, ImageFormat.Png);
         }
     }
 
+    // Mutes what has been drawn so far (big pictures: the scenery, before the muted characters are placed on it).
+    public void Mute(float amount)
+    {
+        G.Flush(FlushIntention.Sync);
+        Saturate(Bitmap, amount);
+    }
+
+    // amount < 1 = muted: strong colors also get darker (skin, whites and grays hardly change).
     static void Saturate(Bitmap bmp, float amount)
     {
         var d = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
         var px = new byte[d.Stride * bmp.Height];
         Marshal.Copy(d.Scan0, px, 0, px.Length);
+        var strength = Math.Min(1f, Math.Max(0f, (1f - amount) / 0.26f));   // 1 = as muted as the characters
         for (var i = 0; i < px.Length; i += 4)
         {
             var lum = px[i] * 0.11f + px[i + 1] * 0.59f + px[i + 2] * 0.30f;
-            for (var j = 0; j < 3; j++) px[i + j] = Clamp(lum + (px[i + j] - lum) * amount);
+            float top = Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])), low = Math.Min(px[i], Math.Min(px[i + 1], px[i + 2]));
+            float k = amount, dim = 1f, warm = 0f;
+            if (amount < 1f && top > low)
+            {
+                // Gold and skin (blue lowest, green high) stay warmer and lighter than the other colors, or they turn olive.
+                if (px[i] == low) warm = (Math.Min(px[i + 1], px[i + 2]) - low) / (top - low) * (px[i + 2] >= px[i + 1] ? 1f : 0.5f);
+                if (px[i + 2] < top) k -= 0.16f * strength * (1f - warm);   // greens, blues and purples: grayer
+                k += 0.2f * warm;
+                dim = 1f - 0.36f * strength * (top - low) / top * (1f - 0.7f * warm);
+            }
+            for (var j = 0; j < 3; j++)
+            {
+                var tint = amount >= 1f ? 1f : j == 0 ? 1f - 0.06f * strength * Math.Min(1f, (top - low) / 40f) : j == 1 ? 1f - 0.05f * strength * warm : 1f;   // a little earthy
+                px[i + j] = Clamp((lum + (px[i + j] - lum) * k) * dim * tint);
+            }
         }
         Marshal.Copy(px, 0, d.Scan0, px.Length);
         bmp.UnlockBits(d);

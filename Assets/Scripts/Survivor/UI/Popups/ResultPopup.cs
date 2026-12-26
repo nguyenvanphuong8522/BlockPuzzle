@@ -29,7 +29,7 @@ namespace Survivor
         // Texts: Localization.csv (result.*).
         const string KillsSprite = "<sprite name=\"ui_skull\">";
         [SerializeField] Color survivedColor = new Color(1f, 0.85f, 0.3f);
-        [SerializeField] Color defeatedColor = new Color(0.9f, 0.4f, 0.4f);
+        [SerializeField] Color defeatedColor = new Color(0.72f, 0.37f, 0.37f);
 
         protected override void OnShow(object data)
         {

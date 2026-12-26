@@ -150,7 +150,7 @@ namespace Survivor
             var feet = Position.y - Radius;
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(Radius * 1.6f, Radius * 0.45f),
                 new Color(0f, 0f, 0f, 0.2f));
-            var anim = ctx.Sprites.LightningOrb;
+            var anim = LevelLook(ctx, ctx.Sprites.LightningOrb);
             if (anim != null && anim.Frames.Length > FlashFrame && anim.Frames[0] != null)
             {
                 var frame = flash > 0f ? anim.Frames[FlashFrame] : anim.Frames[(int)((Time.time + Slot * 0.3f) * IdleFps) % IdleFrames];

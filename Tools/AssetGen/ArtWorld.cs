@@ -90,19 +90,23 @@ static partial class ArtGen
         const int size = GroundSize;
         using (var c = new Canvas(size, size, 1.5f))
         {
-            Color low = Paint.Hex("DFA867"), mid = Paint.Hex("EBBB74"), high = Paint.Hex("F8D592");
+            // Flat look: one sand color, large drifts one step lighter with a clean edge, and a few drawn ripple lines that
+            // swell in the middle and thin out at both ends. Low contrast: enemies and pickups must stand out on it.
+            Color sand = Paint.Hex("DDB87E"), lighter = Paint.Hex("E4C28B"), line = Paint.Hex("CBA067");
+            const float ripples = 13f;   // whole number: the tile repeats
             c.Pixels((x, y) =>
             {
                 float u = x / size, v = y / size;
-                var warp = Fbm(u, v, 4, 3, 5);
-                var drift = Fbm(u + warp * 0.08f, v + warp * 0.12f, 3, 4, 21);
-                // Ripples run left to right and bend with the drifts; they fade in and out in patches.
-                var phase = v * 26f + (Fbm(u, v, 3, 3, 9) - 0.5f) * 7f;
-                var wave = phase - (float)Math.Floor(phase);
-                var ripple = wave < 0.72f ? wave / 0.72f : (1f - wave) / 0.28f;       // slow rise, quick fall
-                var patch = Step01(0.42f, 0.66f, Fbm(u, v, 5, 2, 33));
-                var t = Step01(0.32f, 0.70f, drift) + (ripple - 0.5f) * 0.42f * patch + (Hash01((int)x, (int)y, 3) - 0.5f) * 0.09f;
-                return t < 0.5f ? Paint.Mix(low, mid, Math.Max(0f, t * 2f)) : Paint.Mix(mid, high, Math.Min(1f, t * 2f - 1f));
+                var warp = Fbm(u, v, 4, 2, 5);
+                var drift = Fbm(u + warp * 0.06f, v + warp * 0.10f, 3, 2, 21);
+                var color = Paint.Mix(sand, lighter, Step01(0.520f, 0.526f, drift));
+                var phase = v * ripples + (Fbm(u, v, 3, 2, 9) - 0.5f) * 5f;
+                var row = (int)Math.Floor(phase);
+                var off = Math.Abs(phase - row - 0.5f) * size / ripples;             // pixels from the middle of the line
+                var patch = Fbm(u, v, 5, 2, 33);
+                var half = Math.Min(1f, Math.Max(0f, (patch - 0.53f) / 0.10f)) * 3.4f;   // half width of the line here
+                if (half > 0.2f) color = Paint.Mix(color, line, Math.Min(1f, Math.Max(0f, half - off + 0.5f)));
+                return color;
             });
             SaveGround(c, "ground_sand");
         }
@@ -121,74 +125,32 @@ static partial class ArtGen
         const int size = GroundSize;
         using (var c = new Canvas(size, size, 1.5f))
         {
-            Color low = Paint.Hex("3A8A42"), mid = Paint.Hex("4FA342"), high = Paint.Hex("74BC49"), soil = Paint.Hex("8A6238"), soilLight = Paint.Hex("A87B48");
+            // Same idea as the sand: pale grass in two steps, clean bare patches, a few drawn blades. Pale on purpose: many
+            // jungle enemies are green and must stand out.
+            Color grass = Paint.Hex("98A873"), lighter = Paint.Hex("A3B27D"), soil = Paint.Hex("C0A778"), rim = Paint.Hex("AD9468"), blade = Paint.Hex("7F905C");
             c.Pixels((x, y) =>
             {
                 float u = x / size, v = y / size;
-                var warp = Fbm(u, v, 4, 3, 50);
-                var t = Step01(0.30f, 0.72f, Fbm(u + warp * 0.1f, v + warp * 0.1f, 4, 4, 71)) + (Hash01((int)(x / 2), (int)(y / 2), 8) - 0.5f) * 0.10f;
-                var grass = t < 0.5f ? Paint.Mix(low, mid, Math.Max(0f, t * 2f)) : Paint.Mix(mid, high, Math.Min(1f, t * 2f - 1f));
-                var bare = Step01(0.63f, 0.71f, Bare(u, v));
-                if (bare <= 0f) return grass;
-                return Paint.Mix(grass, Paint.Mix(soil, soilLight, Fbm(u, v, 24, 2, 4)), bare * 0.85f);
+                var warp = Fbm(u, v, 4, 2, 50);
+                var bare = Bare(u, v);
+                if (bare > 0.690f) return soil;
+                if (bare > 0.676f) return rim;
+                return Paint.Mix(grass, lighter, Step01(0.520f, 0.526f, Fbm(u + warp * 0.08f, v + warp * 0.08f, 3, 2, 71)));
             });
             var rnd = new Random(7);
-            // Grass tufts, sorted by y so nearer ones overlap farther ones
-            var tufts = new List<float[]>();
-            for (var i = 0; i < 1100; i++) tufts.Add(new[] { rnd.Next(size), rnd.Next(size), (float)rnd.NextDouble(), (float)rnd.NextDouble() });
-            tufts.Sort((a, b) => a[1].CompareTo(b[1]));
-            foreach (var tf in tufts)
+            for (var i = 0; i < 90; i++)
             {
-                float u = tf[0] / size, v = tf[1] / size;
-                var warp = Fbm(u, v, 4, 3, 50);
-                if (Bare(u, v) > 0.665f) continue;
-                var light = Step01(0.30f, 0.72f, Fbm(u + warp * 0.1f, v + warp * 0.1f, 4, 4, 71));
-                var col = Paint.Mix(Paint.Hex("3C9040"), Paint.Hex("9ADB58"), Math.Min(1f, light * 0.75f + tf[2] * 0.3f));
-                var h = 9f + tf[3] * 10f;
-                Tiled(c, size, tf[0], tf[1], 24, 0, 1f, () =>
+                float x = rnd.Next(size), y = rnd.Next(size), h = 10f + (float)rnd.NextDouble() * 7f, lean = ((float)rnd.NextDouble() - 0.5f) * 6f;
+                if (Bare(x / size, y / size) > 0.64f) continue;
+                Tiled(c, size, x, y, 24, 0, 1f, () =>
                 {
                     for (var k = -1; k <= 1; k++)
-                        using (var p = Paint.Spike(k * 3.4f - 1.7f, 0, k * 3.4f + 1.7f, 0, k * (5f + tf[2] * 4f), -h * (k == 0 ? 1f : 0.74f), 0f))
-                            c.FillFlat(p, k == 0 ? col : Paint.Mix(col, Paint.Hex("2F7A3E"), 0.32f));
+                        using (var p = Paint.Spike(k * 4.5f - 1.9f, 0, k * 4.5f + 1.9f, 0, k * 7f + lean, -h * (k == 0 ? 1f : 0.7f), 0f)) c.FillFlat(p, blade);
                 });
             }
-            // Pebbles, fallen leaves, small flowers
-            for (var i = 0; i < 18; i++)
-            {
-                var r = 5f + (float)rnd.NextDouble() * 6f;
-                Tiled(c, size, rnd.Next(size), rnd.Next(size), 24, rnd.Next(360), 1f, () =>
-                {
-                    c.Glow(1, 3, r * 1.7f, r * 1.4f, Color.FromArgb(150, 20, 50, 30));
-                    c.Patch(Paint.Smooth(-r, 0, -r * 0.4f, -r * 0.75f, r * 0.7f, -r * 0.6f, r, r * 0.1f, r * 0.3f, r * 0.75f, -r * 0.7f, r * 0.6f), Paint.Hex("9DA79A"));
-                });
-            }
-            Color[] leaves = { Paint.Hex("D9A441"), Paint.Hex("C97B36"), Paint.Hex("B7C94A"), Paint.Hex("5FB04A") };
-            for (var i = 0; i < 46; i++)
-            {
-                var col = leaves[rnd.Next(leaves.Length)];
-                Tiled(c, size, rnd.Next(size), rnd.Next(size), 24, rnd.Next(360), 0.7f + (float)rnd.NextDouble() * 0.5f, () =>
-                {
-                    c.Glow(1, 2, 16, 9, Color.FromArgb(110, 20, 50, 30));
-                    c.Patch(Paint.Smooth(-13, 0, -2, -6, 13, 0, -2, 6), col);
-                    c.Line(Paint.Shadow(col, 0.7f), 1.2f, -11, 0, 10, 0);
-                });
-            }
-            Color[] petals = { Paint.Hex("FFF4D8"), Paint.Hex("FFC5DC"), Paint.Hex("FFE27A") };
-            for (var i = 0; i < 26; i++)
-            {
-                var col = petals[rnd.Next(petals.Length)];
-                Tiled(c, size, rnd.Next(size), rnd.Next(size), 14, rnd.Next(360), 0.8f + (float)rnd.NextDouble() * 0.4f, () =>
-                {
-                    c.Glow(0, 1.5f, 9, 9, Color.FromArgb(120, 20, 60, 30));
-                    for (var k = 0; k < 5; k++)
-                    {
-                        var p = Polar(0, 0, 3.6f, k * 72);
-                        c.FillFlat(Paint.Ellipse(p.X, p.Y, 2.7f, 2.7f), col);
-                    }
-                    c.FillFlat(Paint.Ellipse(0, 0, 2f, 2f), Paint.Hex("F29A2E"));
-                });
-            }
+            Canvas.OwnColors = true;
             SaveGround(c, "ground_jungle");
+            Canvas.OwnColors = false;
         }
     }
 
@@ -438,7 +400,7 @@ static partial class ArtGen
     static void Skull(Canvas c, float x, float y, float s)
     {
         var bone = Paint.Hex("FFF1D6");
-        c.Fill(Paint.Ellipse(x, y - 2 * s, 12 * s, 10 * s), bone);
+        c.Fill(Paint.Cut ? Paint.Facet(x, y - 2 * s, 12 * s, 10 * s, 8) : Paint.Ellipse(x, y - 2 * s, 12 * s, 10 * s), bone);
         c.Fill(Paint.RoundRect(x - 6.5f * s, y + 3 * s, 13 * s, 9 * s, 3 * s), bone);
         c.FillFlat(Paint.Ellipse(x - 5 * s, y - 1 * s, 3.4f * s, 3.8f * s), Paint.Ink);
         c.FillFlat(Paint.Ellipse(x + 5 * s, y - 1 * s, 3.4f * s, 3.8f * s), Paint.Ink);

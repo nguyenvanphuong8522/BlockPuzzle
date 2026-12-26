@@ -81,7 +81,7 @@ namespace Survivor
                 if (i >= items.Count) continue;
                 var it = items[i];
                 var label = $"{it.Data.LocalizedName} Lv{it.Level}" + (it.Retired ? $" ({retiredTag})" : "");
-                rows[i].Set(sprites.CompanionIcon(it.Data), it.Tint, label, it.Stats.Dps, it.Stats.Damage,
+                rows[i].Set(sprites.CompanionIcon(it.Data, it.Level), it.Tint, label, it.Stats.Dps, it.Stats.Damage,
                     best > 0f ? it.Stats.Damage / best : 0f, it.Retired, rowHeight);
             }
 

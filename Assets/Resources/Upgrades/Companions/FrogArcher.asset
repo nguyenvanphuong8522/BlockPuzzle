@@ -26,7 +26,7 @@ MonoBehaviour:
   Icon: {fileID: 0}
   SortOrder: 12
   MaxLevel: 1
-  BodyScale: 1.2
+  BodyScale: 1.5
   FlipDelay: 0.1
   FusionOf:
   - {fileID: 11400000, guid: 6162221c6061ec544b6c262702a89a3f, type: 2}

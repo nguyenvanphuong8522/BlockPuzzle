@@ -234,7 +234,7 @@ namespace Survivor
         }
 
         // Its frames (a fusion that shoots the same way has its own look).
-        protected virtual SpriteAnim Look(CompanionContext ctx) => ctx.Sprites.Archer;
+        protected virtual SpriteAnim Look(CompanionContext ctx) => LevelLook(ctx, ctx.Sprites.Archer);
 
         protected virtual Sprite PickFrame(SpriteAnim anim)
         {

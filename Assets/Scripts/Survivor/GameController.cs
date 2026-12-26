@@ -302,7 +302,10 @@ namespace Survivor
                     {
                         if (MenuReady) popups.Get<DpsPopup>().HandleInput(input.SubmitPressed, input.PausePressed || input.CancelPressed);
                     }
-                    else if (input.PausePressed) Resume();
+                    else if (input.PausePressed || input.CancelPressed) // the options first, then the menu itself
+                    {
+                        if (popups.Get<PausePopup>() is not { } menu || !menu.CloseOptions()) Resume();
+                    }
                     else popups.Get<PausePopup>()?.HandleNavigation(input.NavigateVertical(), input.NavigateHorizontal(), input.SubmitPressed);
                     return;
                 case State.Ended:
@@ -535,7 +538,8 @@ namespace Survivor
             {
                 Title = Loc.Get(forChest ? "levelup.title_chest" : items ? "levelup.title_items" : "levelup.title_companions"),
                 Kind = choiceKind = forChest ? ChoiceKind.Chest : items ? ChoiceKind.Item : ChoiceKind.Companion,
-                Options = options, OnPick = ChooseUpgrade
+                Options = options, OnPick = ChooseUpgrade,
+                OwnedCompanions = upgrades.OwnedCompanions(), OwnedItems = upgrades.OwnedItems()
             });
             if (!forChest) tutorial?.Signal(TutorialSignals.LevelUpShown);
             selectedCard = 0;
@@ -551,7 +555,11 @@ namespace Survivor
             haptics.Stop();
             input.Joystick = Vector2.zero;
             hud.ReleaseJoystick();
-            popups.Show<PausePopup>(new PauseData { OnResume = Resume, OnRestart = Restart, OnQuit = AskQuit });
+            popups.Show<PausePopup>(new PauseData
+            {
+                OnResume = Resume, OnQuit = AskQuit, OwnedCompanions = upgrades.OwnedCompanions(), OwnedItems = upgrades.OwnedItems(),
+                Hp = player.Hp.Value, MaxHp = player.Stats.MaxHp, Kills = stats.Kills.Value, Seconds = stats.Elapsed
+            });
             SaveRunNow(); // paused: a good moment to keep the run
         }
 
@@ -584,6 +592,12 @@ namespace Survivor
         // Keys 1/2/3 pick directly; stick / d-pad / arrows move the highlight and Submit (gamepad A, Enter) confirms.
         void HandleChoiceInput()
         {
+            // The fusion window is over the cards: any of these keys only closes it.
+            if (popups.Get<LevelUpPopup>() is { DetailOpen: true } cards)
+            {
+                if (input.SubmitPressed || input.CancelPressed || input.PausePressed) cards.CloseDetail();
+                return;
+            }
             var key = input.UpgradeKeyPressed();
             if (key >= 0 && key < options.Count)
             {
@@ -668,24 +682,6 @@ namespace Survivor
                 Rewards = runRewards, Note = note,
                 OnRestart = GoHome
             });
-        }
-
-        // Pause menu "Restart": a new run of the same chapter (pays its energy again; not enough = Home screen).
-        void Restart()
-        {
-            ClearRunSave();
-            var paid = challenges.Active != null
-                ? challenges.TryBegin(challenges.ActiveIndex) == ChallengeService.StartResult.Ok // energy + an attempt
-                : energy.TryConsume(chapters.CostOf(chapters.SelectedIndex));
-            if (!paid)
-            {
-                ChapterService.Challenge = null;
-                GoHome();
-                return;
-            }
-            if (leaving) return;
-            leaving = true;
-            fader.Cover(home.TransitionCover, () => SceneFlow.LoadGame(home)); // load the run scene again
         }
 
         void UpdateDebugText()

@@ -64,7 +64,7 @@ namespace Survivor
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(Radius * 1.8f, Radius * 0.55f),
                 new Color(0f, 0f, 0f, 0.22f));
 
-            var anim = ctx.Sprites.Monkey;
+            var anim = LevelLook(ctx, ctx.Sprites.Monkey);
             if (anim != null && !anim.IsEmpty)
             {
                 var frame = PickFrame(anim);

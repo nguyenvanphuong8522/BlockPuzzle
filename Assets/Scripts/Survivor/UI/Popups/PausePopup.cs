@@ -1,7 +1,7 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 using VContainer;
 
@@ -10,15 +10,39 @@ namespace Survivor
     public sealed class PauseData
     {
         public Action OnResume;
-        public Action OnRestart;
         public Action OnQuit;     // back to the Home screen (asks first)
+        public IReadOnlyList<OwnedPick> OwnedCompanions; // picked so far, shown on the two boards
+        public IReadOnlyList<OwnedPick> OwnedItems;
+        public float Hp, MaxHp, Seconds;
+        public int Kills;
     }
 
-    // Pause menu: music / sound-effect volume, companion visibility, Resume, Restart, Quit (to Home, after a
-    // confirmation). The language is only changed on the Home screen (Settings).
-    // Gamepad / arrows: up/down picks a row, left/right moves a slider, Submit presses a button.
+    // Pause menu: hero HP / kills / time, two boards with the companions and items picked so far, and the buttons
+    // Continue, DPS table, Home (after a confirmation) and Sound. Sound opens the options panel over it: music /
+    // sound-effect volume and companion visibility. The language is only changed on the Home screen (Settings).
+    // Made by the menu "Survivor/Build Pause Menu". Gamepad / arrows: any direction walks the buttons, Submit presses;
+    // in the options up / down picks a row, left / right moves a slider.
     public sealed class PausePopup : BasePopup
     {
+        [Header("Menu")]
+        [SerializeField] GameObject menu;
+        [SerializeField] TextMeshProUGUI hpText;
+        [SerializeField] TextMeshProUGUI killsText;
+        [SerializeField] TextMeshProUGUI timeText;
+        [SerializeField] OwnedTrayView companionBoard;
+        [SerializeField] OwnedTrayView itemBoard;
+        [SerializeField] TapButton continueButton;
+        [Tooltip("Opens the DPS table (damage per second and total damage of each companion).")]
+        [SerializeField] TapButton dpsButton;
+        [Tooltip("Home: back to the Home screen after a Yes / No question.")]
+        [SerializeField] TapButton quitButton;
+        [Tooltip("Opens the options panel (volumes, companion visibility).")]
+        [SerializeField] TapButton soundButton;
+        [Tooltip("Buttons of the menu in gamepad order. Each needs an Outline (the highlight).")]
+        [SerializeField] Outline[] menuRows;
+
+        [Header("Options")]
+        [SerializeField] GameObject options;
         [SerializeField] Slider musicSlider;
         [SerializeField] TextMeshProUGUI musicPercent;
         [SerializeField] Slider sfxSlider;
@@ -26,20 +50,19 @@ namespace Survivor
         [Tooltip("How solid the companions look (lower = see-through). Optional row.")]
         [SerializeField] Slider companionSlider;
         [SerializeField] TextMeshProUGUI companionPercent;
-        [SerializeField] TapButton resumeButton;
-        [SerializeField] TapButton restartButton;
-        [Tooltip("Quit row (bottom): back to the Home screen after a Yes / No question.")]
-        [FormerlySerializedAs("languageButton")] [SerializeField] TapButton quitButton;
-        [Tooltip("Opens the DPS table (damage per second and total damage of each companion). Optional.")]
-        [SerializeField] TapButton dpsButton;
-        [Tooltip("Rows in navigation order (top to bottom). Each needs an Outline (the highlight). A row with a Slider " +
-                 "inside moves it with left / right; a row with a TapButton is pressed with Submit.")]
+        [Tooltip("Back arrow in the bottom left corner of the options: back to the menu.")]
+        [SerializeField] TapButton backButton;
+        [Tooltip("Rows of the options in navigation order (top to bottom). Each needs an Outline (the highlight). A row " +
+                 "with a Slider inside moves it with left / right; a row with a TapButton is pressed with Submit.")]
         [SerializeField] Outline[] rows;
         [SerializeField] float sliderStep = 0.1f;
 
         AudioService audio;
         PauseData data;
         int selected;
+
+        bool OptionsOpen => options.activeSelf;
+        Outline[] Rows => OptionsOpen ? rows : menuRows;
 
         [Inject]
         public void Construct(AudioService audioService)
@@ -66,17 +89,24 @@ namespace Survivor
                     if (companionPercent != null) companionPercent.text = Percent(v);
                 });
             }
-            resumeButton.OnPressed = () => data?.OnResume?.Invoke();
-            restartButton.OnPressed = () => data?.OnRestart?.Invoke();
-            if (quitButton != null) quitButton.OnPressed = () => data?.OnQuit?.Invoke();
+            continueButton.OnPressed = () => data?.OnResume?.Invoke();
+            quitButton.OnPressed = () => data?.OnQuit?.Invoke();
             // The pause menu hides while the table is open and comes back when it closes.
-            if (dpsButton != null)
-                dpsButton.OnPressed = () => Controller.Show<DpsPopup>(null, PopupShowAction.PauseCurrent);
+            dpsButton.OnPressed = () => Controller.Show<DpsPopup>(null, PopupShowAction.PauseCurrent);
+            soundButton.OnPressed = () => ShowOptions(true);
+            backButton.OnPressed = () => ShowOptions(false);
         }
 
         protected override void OnShow(object d)
         {
             data = (PauseData)d;
+            hpText.text = $"{Mathf.CeilToInt(data.Hp)}/{Mathf.RoundToInt(data.MaxHp)}";
+            killsText.text = data.Kills.ToString();
+            var seconds = Mathf.FloorToInt(data.Seconds);
+            timeText.text = $"{seconds / 60:00}:{seconds % 60:00}";
+            companionBoard.Bind(data.OwnedCompanions);
+            itemBoard.Bind(data.OwnedItems);
+
             musicSlider.SetValueWithoutNotify(audio.MusicVolume);
             musicPercent.text = Percent(audio.MusicVolume);
             sfxSlider.SetValueWithoutNotify(audio.SfxVolume);
@@ -86,18 +116,38 @@ namespace Survivor
                 companionSlider.SetValueWithoutNotify(DisplaySettings.CompanionOpacity);
                 if (companionPercent != null) companionPercent.text = Percent(DisplaySettings.CompanionOpacity);
             }
-            Select(0);
+            ShowOptions(false);
         }
 
         protected override void OnHide() => audio.SaveSettings();
 
+        // Esc / gamepad B: leaves the options if they are open. False = they were not, the caller closes the menu.
+        public bool CloseOptions()
+        {
+            if (!OptionsOpen) return false;
+            ShowOptions(false);
+            return true;
+        }
+
+        void ShowOptions(bool open)
+        {
+            options.SetActive(open);
+            menu.SetActive(!open);
+            // Nothing looks selected on a phone until a gamepad moves.
+            Select(Application.isMobilePlatform ? -1 : 0);
+        }
+
         public void HandleNavigation(int vertical, int horizontal, bool submit)
         {
-            if (rows == null || rows.Length == 0) return;
-            if (vertical != 0) Select((selected - vertical + rows.Length) % rows.Length); // up = previous row
-            var row = rows[selected];
+            var list = Rows;
+            if (list == null || list.Length == 0) return;
+            var step = -vertical; // up = previous row
+            if (!OptionsOpen && step == 0) step = horizontal;
+            if (step != 0) Select(selected < 0 ? 0 : (selected + step + list.Length) % list.Length);
+            if (selected < 0) return;
+            var row = list[selected];
             if (row == null) return;
-            if (horizontal != 0)
+            if (OptionsOpen && horizontal != 0)
             {
                 var slider = row.GetComponentInChildren<Slider>();
                 if (slider != null) slider.value = Step(slider, horizontal);
@@ -116,8 +166,9 @@ namespace Survivor
         void Select(int row)
         {
             selected = row;
-            for (var i = 0; i < rows.Length; i++)
-                if (rows[i] != null) rows[i].enabled = i == row;
+            var list = Rows;
+            for (var i = 0; i < list.Length; i++)
+                if (list[i] != null) list[i].enabled = i == row;
         }
 
         static string Percent(float v) => $"{Mathf.RoundToInt(v * 100)}%";

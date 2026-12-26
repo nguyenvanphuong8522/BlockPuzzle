@@ -29,7 +29,7 @@ namespace Survivor
         [SerializeField] TapButton closeButton;
 
         [Header("Look")]
-        [SerializeField] Color claimColor = new Color(0.3f, 0.75f, 0.35f);
+        [SerializeField] Color claimColor = new Color(0.32f, 0.59f, 0.35f);
         [SerializeField] Color claimedColor = new Color(0.35f, 0.38f, 0.45f);
         [SerializeField] Color lockedColor = new Color(0.25f, 0.27f, 0.33f);
 

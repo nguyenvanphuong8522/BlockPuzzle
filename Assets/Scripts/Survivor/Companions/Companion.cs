@@ -115,6 +115,12 @@ namespace Survivor
             }
         }
 
+        // Picture of the current level (SpriteCatalog.LevelLooks); `first` = the level 1 one.
+        protected SpriteAnim LevelLook(CompanionContext ctx, SpriteAnim first) => ctx.Sprites.Look(Data.Kind, Level, first);
+
+        // Same for the weapon it holds.
+        protected Sprite LevelWeapon(CompanionContext ctx, Sprite first) => ctx.Sprites.LookWeapon(Data.Kind, Level, first);
+
         // Value for the current level from a per-level table.
         protected T At<T>(T[] table) => table[Mathf.Clamp(Level - 1, 0, table.Length - 1)];
     }

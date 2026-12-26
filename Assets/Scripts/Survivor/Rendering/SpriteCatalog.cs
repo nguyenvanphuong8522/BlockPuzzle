@@ -20,6 +20,18 @@ namespace Survivor
         }
     }
 
+    // What a companion looks like from one of its levels on (levels 2-5; level 1 is the companion's own slot).
+    [Serializable]
+    public sealed class CompanionLook
+    {
+        public CompanionKind Kind;
+        public int Level = 2;
+        [Tooltip("Same frames as the companion's own animation")]
+        public SpriteAnim Anim = new SpriteAnim();
+        [Tooltip("The weapon drawn separately in its hands. Empty = the level 1 one")]
+        public Sprite Weapon;
+    }
+
     // Where the art is plugged in. Edit Assets/Resources/SpriteCatalog.asset in the Inspector,
     // or run the menu "Survivor/Setup Art & Audio" to fill it from Assets/Art by file name.
     // Any empty slot falls back to the built-in colored shape.
@@ -120,6 +132,10 @@ namespace Survivor
         [Tooltip("Frames 0-3 idle, 4 shot, 5 blink")]
         public SpriteAnim Frog = new SpriteAnim();
         public Sprite Pellet;
+        [Tooltip("Flames burning around every fusion companion (white, tinted with the companion's color)")]
+        public SpriteAnim FusionAura = new SpriteAnim();
+        [Tooltip("Look of each companion at levels 2-5 (outfit and weapon). A level without an entry looks like level 1")]
+        public CompanionLook[] LevelLooks = new CompanionLook[0];
         [Tooltip("Boss arena wall: one barbed-wire fence segment (post on the left), repeated along each side")]
         public Sprite BarbedFence;
         [Tooltip("Heal effect: plus sign that floats up around the hero")]
@@ -150,8 +166,29 @@ namespace Survivor
         public SpriteAnim Enemy(int type) =>
             Enemies != null && type < Enemies.Length && Enemies[type] != null && !Enemies[type].IsEmpty ? Enemies[type] : null;
 
-        // Picture of a companion (upgrade cards, fusion diagram): the asset's Icon, or its own model (first idle frame).
-        public Sprite CompanionIcon(CompanionData data)
+        CompanionLook LevelLook(CompanionKind kind, int level)
+        {
+            if (level > 1 && LevelLooks != null)
+                foreach (var look in LevelLooks)
+                    if (look.Kind == kind && look.Level == level) return look;
+            return null;
+        }
+
+        public SpriteAnim Look(CompanionKind kind, int level, SpriteAnim first)
+        {
+            var look = LevelLook(kind, level);
+            return look != null && look.Anim != null && !look.Anim.IsEmpty ? look.Anim : first;
+        }
+
+        public Sprite LookWeapon(CompanionKind kind, int level, Sprite first)
+        {
+            var look = LevelLook(kind, level);
+            return look != null && look.Weapon != null ? look.Weapon : first;
+        }
+
+        // Picture of a companion at a level (upgrade cards, trays, DPS list, fusion diagram): the asset's Icon, or its own
+        // model (first idle frame).
+        public Sprite CompanionIcon(CompanionData data, int level = 1)
         {
             if (data == null) return null;
             if (data.Icon != null) return data.Icon;
@@ -181,6 +218,7 @@ namespace Survivor
                 CompanionKind.FlameBear => FlameBear,
                 _ => null
             };
+            anim = Look(data.Kind, level, anim);
             return anim != null && anim.Frames != null && anim.Frames.Length > 0 ? anim.Frames[0] : null;
         }
 

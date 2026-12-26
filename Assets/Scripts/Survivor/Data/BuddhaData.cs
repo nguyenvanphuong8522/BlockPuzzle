@@ -85,5 +85,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Buddha;
         public override Companion Create() => new BuddhaCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return base.AttackPerSecond(level) + SlamDamage / UltCooldown;
+        }
     }
 }

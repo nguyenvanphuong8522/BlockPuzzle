@@ -84,5 +84,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Rocketeer;
         public override Companion Create() => new RocketeerCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) * AtLevel(Rockets, level) / AtLevel(Cooldown, level) + AtLevel(FireDps, level);
+        }
     }
 }

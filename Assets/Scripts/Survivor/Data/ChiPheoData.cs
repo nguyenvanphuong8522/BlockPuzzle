@@ -57,5 +57,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.ChiPheo;
         public override Companion Create() => new ChiPheoCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(FireDps, level) * AtLevel(Bottles, level) * Mathf.Min(1f, AtLevel(FireDuration, level) / AtLevel(Cooldown, level));
+        }
     }
 }

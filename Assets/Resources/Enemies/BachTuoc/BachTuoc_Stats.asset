@@ -36,5 +36,5 @@ MonoBehaviour:
     ChancePercent: 0.05
     Amount: 1
   - Type: 1
-    ChancePercent: 0.2
+    ChancePercent: 0.07
     Amount: 1

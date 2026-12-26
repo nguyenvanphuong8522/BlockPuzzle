@@ -91,5 +91,13 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.BoltKangaroo;
         public override Companion Create() => new BoltKangarooCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            // Average of the rampage and the normal punches between two of them.
+            var rampage = Damage / PunchInterval * RampageTime;
+            var normal = Punches * FistDamage / NormalCooldown * Cooldown;
+            return (rampage + normal) / (RampageTime + Cooldown);
+        }
     }
 }

@@ -50,6 +50,12 @@ namespace Survivor
         public abstract CompanionKind Kind { get; }
         public abstract Companion Create();
 
+        // The "ATK/s" on its cards, to compare companions: damage per second at `level` (1..5) with everything it
+        // fires hitting once, before hero bonuses. Splash, piercing and bounces are left out.
+        public abstract float AttackPerSecond(int level);
+
+        protected static T AtLevel<T>(T[] table, int level) => table[Mathf.Clamp(level - 1, 0, table.Length - 1)];
+
         // Translated texts: Localization.csv "companion.<asset name>.name / .desc / .level2..5"; the fields above
         // when a key is missing.
         public string LocalizedName => Loc.Get($"companion.{name}.name", DisplayName);
@@ -99,5 +105,8 @@ namespace Survivor
         [Min(0f)] public float Knockback = 4f;
         [Tooltip("Color of the 120-degree swing effect.")]
         public Color SwingColor = new Color(0.55f, 0.85f, 1f);
+
+        public override float AttackPerSecond(int level) =>
+            AtLevel(Damage, level) * AtLevel(Swings, level) / AtLevel(Cooldown, level);
     }
 }

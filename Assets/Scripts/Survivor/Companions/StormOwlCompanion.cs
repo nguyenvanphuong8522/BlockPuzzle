@@ -180,7 +180,7 @@ namespace Survivor
             var feet = Position.y - r;
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(r * 1.6f, r * 0.45f),
                 new Color(0f, 0f, 0f, 0.2f));
-            var anim = ctx.Sprites.StormOwl;
+            var anim = LevelLook(ctx, ctx.Sprites.StormOwl);
             if (anim != null && anim.Frames.Length > BlinkFrame && anim.Frames[0] != null)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), Body, r * 2.9f, Color.white, sortY: feet);
             else

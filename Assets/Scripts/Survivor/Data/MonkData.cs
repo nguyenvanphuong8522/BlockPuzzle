@@ -46,5 +46,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Monk;
         public override Companion Create() => new MonkCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) / PulseInterval;
+        }
     }
 }

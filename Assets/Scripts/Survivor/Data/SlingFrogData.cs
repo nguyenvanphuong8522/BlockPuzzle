@@ -32,5 +32,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.SlingFrog;
         public override Companion Create() => new SlingFrogCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) / AtLevel(Cooldown, level);
+        }
     }
 }

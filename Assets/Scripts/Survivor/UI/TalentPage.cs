@@ -38,12 +38,12 @@ namespace Survivor
         [SerializeField] float padding = 140f;
 
         [Header("Màu")]
-        [SerializeField] Color ownedColor = new Color(0.35f, 0.78f, 0.3f);
+        [SerializeField] Color ownedColor = new Color(0.36f, 0.62f, 0.33f);
         [SerializeField] Color availableColor = new Color(1f, 0.72f, 0.15f);
         [SerializeField] Color lockedColor = new Color(0.3f, 0.33f, 0.4f);
         [SerializeField] Color milestoneOwnedColor = new Color(1f, 0.78f, 0.2f);
         [SerializeField] Color lockedIconColor = new Color(0.55f, 0.58f, 0.65f);
-        [SerializeField] Color reachedMarkerColor = new Color(0.3f, 0.8f, 0.4f);
+        [SerializeField] Color reachedMarkerColor = new Color(0.33f, 0.63f, 0.39f);
         [SerializeField] Color futureMarkerColor = new Color(0.35f, 0.38f, 0.45f);
         [SerializeField] Color branchOwnedColor = new Color(1f, 0.55f, 0.15f);
         [SerializeField] Color branchColor = new Color(0.3f, 0.33f, 0.4f);
@@ -349,7 +349,7 @@ namespace Survivor
             var showButton = check == TalentUnlockResult.Ok || check == TalentUnlockResult.NoGold;
             tipButton.gameObject.SetActive(showButton);
             tipCost.text = "x " + cost;
-            tipCost.color = gold.CanPay(cost) ? Color.white : new Color(1f, 0.45f, 0.4f);
+            tipCost.color = gold.CanPay(cost) ? Color.white : new Color(0.8f, 0.41f, 0.37f);
             tipButtonBackground.color = check == TalentUnlockResult.Ok ? buttonColor : buttonDisabledColor;
             tipStatus.gameObject.SetActive(!showButton);
             tipStatus.text = check switch

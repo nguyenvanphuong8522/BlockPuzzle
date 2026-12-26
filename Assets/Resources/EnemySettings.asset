@@ -30,7 +30,7 @@ MonoBehaviour:
   EliteChestChance: 100
   EliteBonusXp: 30
   EliteBonusGems: 10
-  EliteHealChance: 36.5
+  EliteHealChance: 20
   RangedDistanceSlack: 0.8
   RangedStrafeSpeed: 0.45
   RangedRetreatSpeed: 0.8

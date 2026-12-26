@@ -117,7 +117,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 173b8833399a76945bf0fb4af89e0457, type: 3}
     - {fileID: 21300000, guid: f17db1348746ff24dbc303b7d7cbbeab, type: 3}
     - {fileID: 21300000, guid: 85b418a620021094882a38873401ca10, type: 3}
-    - {fileID: 21300000, guid: db1176c0a48f9844f9f72bf0bbd6619e, type: 3}
+    - {fileID: 21300000, guid: f17db1348746ff24dbc303b7d7cbbeab, type: 3}
     - {fileID: 21300000, guid: 8deeb3f356792644fa4009294329caf0, type: 3}
     - {fileID: 21300000, guid: 1a3a8919dd02ed543a681b491b01d775, type: 3}
     Fps: 6
@@ -127,7 +127,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: ffb228cfa678c6d48a91d08959878156, type: 3}
     - {fileID: 21300000, guid: 424f2fad66d186947bf92da4b5f62e32, type: 3}
     - {fileID: 21300000, guid: 848ef2946aa77244992ebb4264a7b4cd, type: 3}
-    - {fileID: 21300000, guid: d4bac60b775aeba468da4164038424b4, type: 3}
+    - {fileID: 21300000, guid: 424f2fad66d186947bf92da4b5f62e32, type: 3}
     - {fileID: 21300000, guid: 7349599ed26a2dd47899cd7c93b417cd, type: 3}
     - {fileID: 21300000, guid: fdefa83bbd20ba24f8d9a67570deb69f, type: 3}
     - {fileID: 21300000, guid: 6a13d6be4546d674d919c80ec2be45d4, type: 3}
@@ -137,7 +137,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 2c2e55902a53cb843934c569f69e146d, type: 3}
     - {fileID: 21300000, guid: 980a3cba100de5b418dd7fc07db300c8, type: 3}
     - {fileID: 21300000, guid: 40bff9631ddba47439d0b492999f4449, type: 3}
-    - {fileID: 21300000, guid: a35f09820a1a9034f87735555ac6779f, type: 3}
+    - {fileID: 21300000, guid: 980a3cba100de5b418dd7fc07db300c8, type: 3}
     - {fileID: 21300000, guid: 5717c8d9440f1ba469df79bd423ff4a9, type: 3}
     - {fileID: 21300000, guid: 251d1ec2545451d4bb674066706b8959, type: 3}
     - {fileID: 21300000, guid: 4897ff2f65cd0484cae50b09aacadf6e, type: 3}
@@ -149,7 +149,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 7148258d700929144831e2442fbf75a1, type: 3}
     - {fileID: 21300000, guid: 9d4f2f307f86bea45909943e48e2f4c0, type: 3}
     - {fileID: 21300000, guid: a2c594196397b4e47941a3a7180ee785, type: 3}
-    - {fileID: 21300000, guid: 9d5de5df855f6f044a59b4c8f31d3d0a, type: 3}
+    - {fileID: 21300000, guid: 9d4f2f307f86bea45909943e48e2f4c0, type: 3}
     - {fileID: 21300000, guid: a4d09b6f280ca7d4884b74dfb3e5fd2a, type: 3}
     - {fileID: 21300000, guid: 40d9bf97c3158144ea4894162fe37096, type: 3}
     - {fileID: 21300000, guid: 96c3a197ae317ae4f8af1472740007cc, type: 3}
@@ -164,7 +164,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 0a5bfe651bcb3104b98c6e9b789fc2eb, type: 3}
     - {fileID: 21300000, guid: 471ca4f5f48d531438c419fa0e57cb80, type: 3}
     - {fileID: 21300000, guid: 0f68dd334f03b7340ad2f428ecdff5ca, type: 3}
-    - {fileID: 21300000, guid: ceeb94c8bd9ea0d48a3f2c330a069a92, type: 3}
+    - {fileID: 21300000, guid: 471ca4f5f48d531438c419fa0e57cb80, type: 3}
     - {fileID: 21300000, guid: 671aad567003d9644a05dc54a6058868, type: 3}
     - {fileID: 21300000, guid: 2d62efd1f23aa954ca6048162b1520cb, type: 3}
     Fps: 6
@@ -174,7 +174,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: b2cf0f39d1f409c428582f28340da458, type: 3}
     - {fileID: 21300000, guid: d929819a196cc604ab7d473677b2b633, type: 3}
     - {fileID: 21300000, guid: b41d38e0fcb4c0e43a55d0ad4f2e25b0, type: 3}
-    - {fileID: 21300000, guid: e288aa38bd224554dabd802c70b70e8f, type: 3}
+    - {fileID: 21300000, guid: d929819a196cc604ab7d473677b2b633, type: 3}
     - {fileID: 21300000, guid: a92d38b197a031a4aa480f03c28e7bff, type: 3}
     Fps: 6
   Gatling:
@@ -204,7 +204,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: e9f84d29d1fa783478e63dea8aad005e, type: 3}
     - {fileID: 21300000, guid: 1714d30ac785feb4a8b8a656058d2d0b, type: 3}
     - {fileID: 21300000, guid: 441f17e5bd7a7a149bf5c8fbd6f027b0, type: 3}
-    - {fileID: 21300000, guid: 8450ec5a68f84244083e52b552be0474, type: 3}
+    - {fileID: 21300000, guid: 1714d30ac785feb4a8b8a656058d2d0b, type: 3}
     - {fileID: 21300000, guid: 477235945d7ff18448c7662e8d079d0f, type: 3}
     - {fileID: 21300000, guid: f2f7378ede57be34ead284f1db894cbb, type: 3}
     Fps: 6
@@ -221,7 +221,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: d48c7ad2fc74c5b43b6e25db87924bb9, type: 3}
     - {fileID: 21300000, guid: 2752d739da3a71c4d9ec4f380371e08a, type: 3}
     - {fileID: 21300000, guid: 0ee32c55ce2c2c24d81d0737631e3362, type: 3}
-    - {fileID: 21300000, guid: 17455282da0e0c44a97703aa7344f35a, type: 3}
+    - {fileID: 21300000, guid: 2752d739da3a71c4d9ec4f380371e08a, type: 3}
     - {fileID: 21300000, guid: eb1b4ef1e72e2164cb38b97b967253f8, type: 3}
     Fps: 6
   LaserRifle: {fileID: 21300000, guid: 2a805699a3805c842961902ffa45a0d2, type: 3}
@@ -238,7 +238,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: a24ab0ccbb5c75d4aa72114c9deb3e78, type: 3}
     - {fileID: 21300000, guid: 88e4ef882c99eae4cbabc5ddb9507f0c, type: 3}
     - {fileID: 21300000, guid: 1f1a2dfce78aa5e498029bb1a2b96fef, type: 3}
-    - {fileID: 21300000, guid: 3ede7cecb21322047926e3a6b73ca3ee, type: 3}
+    - {fileID: 21300000, guid: 88e4ef882c99eae4cbabc5ddb9507f0c, type: 3}
     - {fileID: 21300000, guid: db7e48ee83464cc448afecf71172a2c6, type: 3}
     - {fileID: 21300000, guid: f0607362db376d84e9896d87342571dc, type: 3}
     Fps: 7
@@ -248,7 +248,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 4167e531ecf8f654a8c7a968eef00acd, type: 3}
     - {fileID: 21300000, guid: 881b539ff7df63f4eb5c8cd035ac0a0b, type: 3}
     - {fileID: 21300000, guid: 0ab067875590ea64a8fc31f35eafa919, type: 3}
-    - {fileID: 21300000, guid: 125d81e1cc191f747bd408adb34ff96b, type: 3}
+    - {fileID: 21300000, guid: 881b539ff7df63f4eb5c8cd035ac0a0b, type: 3}
     - {fileID: 21300000, guid: d591e9ee4fbfbd24eab7b8f86af911d2, type: 3}
     - {fileID: 21300000, guid: 6cf88b4523cfab540ac0337b183b1b96, type: 3}
     Fps: 8
@@ -267,7 +267,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 914f024b052db734883404f5e6d25470, type: 3}
     - {fileID: 21300000, guid: 10cef66e1d66977408237a97a2f4b353, type: 3}
     - {fileID: 21300000, guid: 6780c3d8ec02fc14bbb0a8baeb84d9c8, type: 3}
-    - {fileID: 21300000, guid: 397618586519529448a8f15485fe41ff, type: 3}
+    - {fileID: 21300000, guid: 10cef66e1d66977408237a97a2f4b353, type: 3}
     - {fileID: 21300000, guid: 5a6b2f9195edcff45b60ccb65eb8bb36, type: 3}
     - {fileID: 21300000, guid: bcee2e75149db0647bc69438b5f92ba5, type: 3}
     - {fileID: 21300000, guid: e7e79d064f844a0479c376425e3c9c06, type: 3}
@@ -287,7 +287,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 353b1ffb9239fc34dab2e6279d68808e, type: 3}
     - {fileID: 21300000, guid: 68dd534fb07dc9549aa9a558af1b97e1, type: 3}
     - {fileID: 21300000, guid: 433aa06448758e84eb3f2703e99d6fda, type: 3}
-    - {fileID: 21300000, guid: 7ad4f6374223b0a47979dea0b31c06d7, type: 3}
+    - {fileID: 21300000, guid: 68dd534fb07dc9549aa9a558af1b97e1, type: 3}
     - {fileID: 21300000, guid: 38c2574d9f3f5654394524d6894a8888, type: 3}
     - {fileID: 21300000, guid: 02f16881578a37a4291a64260a49fb01, type: 3}
     Fps: 5
@@ -335,7 +335,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: ea19f6f33fcdb764a969dfc9b3afdeab, type: 3}
     - {fileID: 21300000, guid: cb76df1c3fef56c4ba8ac8c034bd33a6, type: 3}
     - {fileID: 21300000, guid: 8a9314fdf469d6946baf4f9828ab5dae, type: 3}
-    - {fileID: 21300000, guid: 8b22bf91ce0d2da4ab8429db3334c1ad, type: 3}
+    - {fileID: 21300000, guid: cb76df1c3fef56c4ba8ac8c034bd33a6, type: 3}
     - {fileID: 21300000, guid: ca835aad1984fd1408b81dac9e2c2bbb, type: 3}
     - {fileID: 21300000, guid: ccde9a709bee647458444e7ac7773690, type: 3}
     Fps: 6
@@ -356,7 +356,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 22b1ad8a7b327aa41a34acdfc831a547, type: 3}
     - {fileID: 21300000, guid: f4229537d168bb14f864aa908132d839, type: 3}
     - {fileID: 21300000, guid: 020b65691e0b59e4a9b01ca0672b8e2b, type: 3}
-    - {fileID: 21300000, guid: 8e016a4e88629c544a533460673cde6a, type: 3}
+    - {fileID: 21300000, guid: f4229537d168bb14f864aa908132d839, type: 3}
     - {fileID: 21300000, guid: 5d9be8593a2c0b141a4dc118282ab3c7, type: 3}
     Fps: 6
   Smg: {fileID: 21300000, guid: da15d5ebb994d524298bcae5454e87b1, type: 3}
@@ -365,11 +365,683 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 360a20a60db7cdf43919197b81633d2f, type: 3}
     - {fileID: 21300000, guid: 3d5051fe7dffa1442af1ff98b531cd98, type: 3}
     - {fileID: 21300000, guid: 3becb555a19605742baa9051700ac466, type: 3}
-    - {fileID: 21300000, guid: 4dbf6966fc4ee384f8f590bfa7365340, type: 3}
+    - {fileID: 21300000, guid: 3d5051fe7dffa1442af1ff98b531cd98, type: 3}
     - {fileID: 21300000, guid: 37fe4128c41cec44fbbd498a588e24c3, type: 3}
     - {fileID: 21300000, guid: 789c64c5aa889244b9da02b85d083e3a, type: 3}
     Fps: 6
   Pellet: {fileID: 21300000, guid: 208612e541033bd4d8c228c1e31402ac, type: 3}
+  FusionAura:
+    Frames:
+    - {fileID: 21300000, guid: 38382cc476e641a44af3e84fe9dca2f3, type: 3}
+    - {fileID: 21300000, guid: a18937b97ecdf7d4985e1eb9dfb0e9bb, type: 3}
+    - {fileID: 21300000, guid: 03d64aac4c2db6f4198ed68978e99a18, type: 3}
+    - {fileID: 21300000, guid: 981cf5b7072b5f447a2123d5103863c6, type: 3}
+    Fps: 9
+  LevelLooks:
+  - Kind: 0
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: cd5fc36a5c70e6f4db22f7c888f40a80, type: 3}
+      - {fileID: 21300000, guid: ba1f209fa2543b349b574fc6f0a46208, type: 3}
+      - {fileID: 21300000, guid: c634a5fb18b74e34c8b260b9ab9b77bf, type: 3}
+      - {fileID: 21300000, guid: ba1f209fa2543b349b574fc6f0a46208, type: 3}
+      - {fileID: 21300000, guid: 39d843ec7971237448d29b8538f21f19, type: 3}
+      - {fileID: 21300000, guid: 033b6232e098e5c49b8ef16fc8ffe818, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 0
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 8362ff57909e78d4d957617f43f15d89, type: 3}
+      - {fileID: 21300000, guid: b8afb891196b3934e859f7415018b919, type: 3}
+      - {fileID: 21300000, guid: 951e12f2b38851b4daf19009e36db036, type: 3}
+      - {fileID: 21300000, guid: b8afb891196b3934e859f7415018b919, type: 3}
+      - {fileID: 21300000, guid: 2f68085bac57e5649b93045a8d2f1cc6, type: 3}
+      - {fileID: 21300000, guid: 7718d11f34cc1444a8faed97959b98b9, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 0
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 2f90484ff1b81f1449a9497e6285086c, type: 3}
+      - {fileID: 21300000, guid: 838b8d6ff3402fd438db7672d452c87f, type: 3}
+      - {fileID: 21300000, guid: 41eef9b7fd25de841817b157a4aa9dce, type: 3}
+      - {fileID: 21300000, guid: 838b8d6ff3402fd438db7672d452c87f, type: 3}
+      - {fileID: 21300000, guid: 3d09bb23e0d35b447bb18d9614f1b2a5, type: 3}
+      - {fileID: 21300000, guid: 9213447309f271e41972d12dcd5259f4, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 0
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: da0e1d5a2b1a30241920357da62a14af, type: 3}
+      - {fileID: 21300000, guid: 55c04275a3464354487bc793564a539c, type: 3}
+      - {fileID: 21300000, guid: 8c1be74805b20af4aab9a92b14ac031f, type: 3}
+      - {fileID: 21300000, guid: 55c04275a3464354487bc793564a539c, type: 3}
+      - {fileID: 21300000, guid: 5c93a46d58c4f0645af69a5ed59bf5cf, type: 3}
+      - {fileID: 21300000, guid: aa6498ecb32ad3848bb6d7780c4af0e6, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 1
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: a75b85801e0837948aebc70914ece3eb, type: 3}
+      - {fileID: 21300000, guid: 817e5fa96775e884d8c9b2267edb3e59, type: 3}
+      - {fileID: 21300000, guid: 92390e9c738f54d44b79cdd2414ecd29, type: 3}
+      - {fileID: 21300000, guid: 817e5fa96775e884d8c9b2267edb3e59, type: 3}
+      - {fileID: 21300000, guid: 62c11feeb60066f46a4cee68880b5aa4, type: 3}
+      - {fileID: 21300000, guid: ffa1d206b82f8854390c87be7769e92c, type: 3}
+      - {fileID: 21300000, guid: ab36205fce2e86d45973b8072daa978c, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 1
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: db12870d6b9b31741ac918eb0baf4c9f, type: 3}
+      - {fileID: 21300000, guid: d8da1ea568ae8f5458c42950a87d1629, type: 3}
+      - {fileID: 21300000, guid: 129a1a2d37f9a4b41b59dcd08317be21, type: 3}
+      - {fileID: 21300000, guid: d8da1ea568ae8f5458c42950a87d1629, type: 3}
+      - {fileID: 21300000, guid: 689de29a15eec6e40836f7a4c71f766d, type: 3}
+      - {fileID: 21300000, guid: c145b6176ea5804419c77fb1e5706908, type: 3}
+      - {fileID: 21300000, guid: fce8b132cfc32044c815b8cc45252c77, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 1
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: fdd4ded2bbcaaa44ba737039ed44a77b, type: 3}
+      - {fileID: 21300000, guid: 720bd0e56a192ba4b865c40e6b0bb159, type: 3}
+      - {fileID: 21300000, guid: 7e31ef3b0ca6e314c97ad3ec98bd7920, type: 3}
+      - {fileID: 21300000, guid: 720bd0e56a192ba4b865c40e6b0bb159, type: 3}
+      - {fileID: 21300000, guid: 6b4cf7e5417d590458cd4b398ca5fee2, type: 3}
+      - {fileID: 21300000, guid: 9d2da65677cbba240a988dd61325662b, type: 3}
+      - {fileID: 21300000, guid: 8e4c37abcbc2f5e49b99b03e46b693f0, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 1
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: c0a98a0fa3e8b4d47ae8ab8ad8e2599a, type: 3}
+      - {fileID: 21300000, guid: 743875e17900f3b41b159474a62d13cf, type: 3}
+      - {fileID: 21300000, guid: d8ac53319823df9428a4eee9b0f15096, type: 3}
+      - {fileID: 21300000, guid: 743875e17900f3b41b159474a62d13cf, type: 3}
+      - {fileID: 21300000, guid: 00f83d95b8b01004b802ef10a214e2a2, type: 3}
+      - {fileID: 21300000, guid: bac75a29b74029649a34bc32ec7d45f2, type: 3}
+      - {fileID: 21300000, guid: e91d36e0b1307fd4e903536240a6d93d, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 2
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 4df244f2d68e92f4c8c4c1198b15adb7, type: 3}
+      - {fileID: 21300000, guid: 614e2ddb9d2adfc489c3f6a9176a5c2b, type: 3}
+      - {fileID: 21300000, guid: c0b9fee29aa8a884cbb83ae985194192, type: 3}
+      - {fileID: 21300000, guid: 614e2ddb9d2adfc489c3f6a9176a5c2b, type: 3}
+      - {fileID: 21300000, guid: 33389036370b78f46b239df2fe7daa77, type: 3}
+      - {fileID: 21300000, guid: d9d71252c87309d44887d07a21728352, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 2
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 0679f94732e1dc14087b125b0610acba, type: 3}
+      - {fileID: 21300000, guid: 332649c6fe9acfa4ab80fcf7ba132a7e, type: 3}
+      - {fileID: 21300000, guid: 473f0361901e3e34ca15fc41d77a485f, type: 3}
+      - {fileID: 21300000, guid: 332649c6fe9acfa4ab80fcf7ba132a7e, type: 3}
+      - {fileID: 21300000, guid: 15fd604f9fc43134e94aac31f823fa88, type: 3}
+      - {fileID: 21300000, guid: 1024872c983e6164a893fd8a36aa1274, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 2
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: b65cf6c793715284bb4e72087b1d4bc4, type: 3}
+      - {fileID: 21300000, guid: f3435ffc70192c74fb1277871c53e153, type: 3}
+      - {fileID: 21300000, guid: 2cc2a14e366038c4ba524e30f118d126, type: 3}
+      - {fileID: 21300000, guid: f3435ffc70192c74fb1277871c53e153, type: 3}
+      - {fileID: 21300000, guid: 489f72f4c11f38645ad382a8e64e9674, type: 3}
+      - {fileID: 21300000, guid: ef83b03d7c15f8a4fb92740fd6c7229d, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 2
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 894bc9c5b2d4c494ab3e1294f09e9320, type: 3}
+      - {fileID: 21300000, guid: cb8c6b21acf887a4bba10aad94c78357, type: 3}
+      - {fileID: 21300000, guid: 2bd9fb64f21e83347b948c3af2877ef5, type: 3}
+      - {fileID: 21300000, guid: cb8c6b21acf887a4bba10aad94c78357, type: 3}
+      - {fileID: 21300000, guid: dc740b17af3882241810ae68218b2c99, type: 3}
+      - {fileID: 21300000, guid: bfcfacfb8147f494fa901d77f13249e4, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 3
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 7d906d416f2bf3744a53d142b50f6dc3, type: 3}
+      - {fileID: 21300000, guid: 7b0c4de12fc50ab41906f70ce7fad144, type: 3}
+      - {fileID: 21300000, guid: a754523e9d0a4204489ce429dfda911d, type: 3}
+      - {fileID: 21300000, guid: 7b0c4de12fc50ab41906f70ce7fad144, type: 3}
+      - {fileID: 21300000, guid: e69501055849c0a4988f32998ce12a39, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 6b0841b1f8f526744900d63710c281ff, type: 3}
+  - Kind: 3
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 2ae92855a2968534f97c77af83373602, type: 3}
+      - {fileID: 21300000, guid: 6cea178f0b6c6c242a0241f18f5167ba, type: 3}
+      - {fileID: 21300000, guid: 20010e79011be5f409a1b8036bb5d62e, type: 3}
+      - {fileID: 21300000, guid: 6cea178f0b6c6c242a0241f18f5167ba, type: 3}
+      - {fileID: 21300000, guid: be52544bd0479db40b1b3d9455940f26, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 03d873ab9f16bc24aa8b97ecd9150011, type: 3}
+  - Kind: 3
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: cded282ec291fc74191ef75b5c54fb5f, type: 3}
+      - {fileID: 21300000, guid: 762f524898e02124c9f5eb07bb442a07, type: 3}
+      - {fileID: 21300000, guid: 0a90c9a962e0f0b4dac7eccdbbc40e3f, type: 3}
+      - {fileID: 21300000, guid: 762f524898e02124c9f5eb07bb442a07, type: 3}
+      - {fileID: 21300000, guid: 01f59a3e8e5de1344be9f9eb5d61ddd8, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 98e08137441a3c64da0eec339fea01c0, type: 3}
+  - Kind: 3
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 7294166153bb9804eb41b6b1e365c715, type: 3}
+      - {fileID: 21300000, guid: d0d6ff0da6b72ed4f885ac7da999abc5, type: 3}
+      - {fileID: 21300000, guid: 6d2c59b2942315042b9ceab2125f9318, type: 3}
+      - {fileID: 21300000, guid: d0d6ff0da6b72ed4f885ac7da999abc5, type: 3}
+      - {fileID: 21300000, guid: 2e00303ec0659a34eacc90da120a1a60, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 9abc0e21b3ab317408389aa62086d5ec, type: 3}
+  - Kind: 4
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 4a12df781cc501e4096398137850a81b, type: 3}
+      - {fileID: 21300000, guid: af71fbf3a6a404d47ab4dcbc062edab0, type: 3}
+      - {fileID: 21300000, guid: d40243a4019e0af43b26bc7954923c90, type: 3}
+      - {fileID: 21300000, guid: af71fbf3a6a404d47ab4dcbc062edab0, type: 3}
+      - {fileID: 21300000, guid: 1d0627fc36b2e0e45afbfe0d4d6c7737, type: 3}
+      - {fileID: 21300000, guid: 69c732e72fcc3a24bbf04e8041ed0c13, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 4
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 168914eda41cdc047a43b559c7f77bcf, type: 3}
+      - {fileID: 21300000, guid: bbbe42f084e76f742a166390f2082a2d, type: 3}
+      - {fileID: 21300000, guid: d6a47aef46feed24a92af88e25ea688f, type: 3}
+      - {fileID: 21300000, guid: bbbe42f084e76f742a166390f2082a2d, type: 3}
+      - {fileID: 21300000, guid: a3286b88e86ac44469c0556457c5c8bd, type: 3}
+      - {fileID: 21300000, guid: b6fea213493c0e142ad8bf4ca3ce6433, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 4
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: e3d96fe231e0eab478bbf816645b6b54, type: 3}
+      - {fileID: 21300000, guid: 4ad336923cfd7d042adc1a81ebbf57cc, type: 3}
+      - {fileID: 21300000, guid: 2c94c7c5dcba1804aa16f7d1781100cb, type: 3}
+      - {fileID: 21300000, guid: 4ad336923cfd7d042adc1a81ebbf57cc, type: 3}
+      - {fileID: 21300000, guid: 3208666b5df30924e9842e73c130745a, type: 3}
+      - {fileID: 21300000, guid: 7ff000ff35264af42869ea12f2e2348e, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 4
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 0a08c90943b88e741bbb32da808318bb, type: 3}
+      - {fileID: 21300000, guid: dba3308b30bbb074eb25683a36bbff42, type: 3}
+      - {fileID: 21300000, guid: dce0e0589158c7a4d826bf698fc94b9a, type: 3}
+      - {fileID: 21300000, guid: dba3308b30bbb074eb25683a36bbff42, type: 3}
+      - {fileID: 21300000, guid: 1cfb10b33aabfa2479b364e406e32360, type: 3}
+      - {fileID: 21300000, guid: 7db829f765762dc4592e68277f28b50f, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 5
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: bbad7abf32250f64e89b6ae4036b9790, type: 3}
+      - {fileID: 21300000, guid: 374d73a849aca8047990351576f587ed, type: 3}
+      - {fileID: 21300000, guid: 4f91b154e701ff24dac3c368346c594c, type: 3}
+      - {fileID: 21300000, guid: 374d73a849aca8047990351576f587ed, type: 3}
+      - {fileID: 21300000, guid: 8991c6dbd7433f749804babf47f31f49, type: 3}
+      - {fileID: 21300000, guid: 8c2b77b48b7c11849b22f509bc481c0d, type: 3}
+      - {fileID: 21300000, guid: 6dae17064d6e81d41a6edc77497dec4f, type: 3}
+      - {fileID: 21300000, guid: 8efeb4af973277d4b84fbc40dacd9bae, type: 3}
+      - {fileID: 21300000, guid: 332856ffd7c7f634496beed2eeed7b98, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 5
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: afae7b63e1704c649afa1f64e31472e5, type: 3}
+      - {fileID: 21300000, guid: 36e10d0333645c944868cb824b57f2d0, type: 3}
+      - {fileID: 21300000, guid: 03a4928b090c45245b2d792119bae678, type: 3}
+      - {fileID: 21300000, guid: 36e10d0333645c944868cb824b57f2d0, type: 3}
+      - {fileID: 21300000, guid: edf58e64c24815a4eaf1838c999b49c2, type: 3}
+      - {fileID: 21300000, guid: becc37a54c2088b4cbc83fb697fd779f, type: 3}
+      - {fileID: 21300000, guid: 3ab4deb8ab86e8c43a938181eb02caf5, type: 3}
+      - {fileID: 21300000, guid: bb93ae5cd04024c45a3521d0a7b5c146, type: 3}
+      - {fileID: 21300000, guid: 577976fa1cf9f5d43b5d0009ba54098c, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 5
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: f03208cab15e25d458c213331006a013, type: 3}
+      - {fileID: 21300000, guid: 5d32661c9e5f36a4fa389d8ff2b3f5f7, type: 3}
+      - {fileID: 21300000, guid: 7d5906d787feed94f8c606e8a2fd17b6, type: 3}
+      - {fileID: 21300000, guid: 5d32661c9e5f36a4fa389d8ff2b3f5f7, type: 3}
+      - {fileID: 21300000, guid: ce10b6b488622f0409a4780aa1ec8a85, type: 3}
+      - {fileID: 21300000, guid: ea37556dd5c2c59438a18c0641cef5e2, type: 3}
+      - {fileID: 21300000, guid: 329d0b1472f3ceb428e8c5a45e7636b5, type: 3}
+      - {fileID: 21300000, guid: 6944b49451d70af4bbc7efa59b48575c, type: 3}
+      - {fileID: 21300000, guid: 18d1d31fad1def544b3b1def89120f53, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 5
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: aed3a502455b7b14db5a562692d8a44f, type: 3}
+      - {fileID: 21300000, guid: f46941ed23dd3e449bf541daca0e8f4c, type: 3}
+      - {fileID: 21300000, guid: 18644ab3b0e361240b5180082ba808f1, type: 3}
+      - {fileID: 21300000, guid: f46941ed23dd3e449bf541daca0e8f4c, type: 3}
+      - {fileID: 21300000, guid: 02aeb18d4f1a46f4eb1f24c1656f27a5, type: 3}
+      - {fileID: 21300000, guid: a6954888a891bf941874866d26aaa8b4, type: 3}
+      - {fileID: 21300000, guid: 0e34dcc2c80082e4b8c423fa966a99f1, type: 3}
+      - {fileID: 21300000, guid: ed83487545c799e41bb453559b0dbfe3, type: 3}
+      - {fileID: 21300000, guid: f6e1603730ba41e44818ebca094a8bb0, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 7
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 0e54e3061fa8d1a49a0769a8c58fbc6e, type: 3}
+      - {fileID: 21300000, guid: 8bc22ed728c58aa479ba9a54fb3ec2ba, type: 3}
+      - {fileID: 21300000, guid: ee2c60601c64fcf46b9b0c6381c815db, type: 3}
+      - {fileID: 21300000, guid: 8bc22ed728c58aa479ba9a54fb3ec2ba, type: 3}
+      - {fileID: 21300000, guid: 72b23977be6e3594c946cf7b3b771600, type: 3}
+      - {fileID: 21300000, guid: 889396a19c4313a4e8afaeadebe0ad19, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 5eaada242edb935479fc20eacd2cf8dc, type: 3}
+  - Kind: 7
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: ee8ff667634d6a64cbb0db77cd91ff37, type: 3}
+      - {fileID: 21300000, guid: 00012cdd980ed224e8264613ceb4aba9, type: 3}
+      - {fileID: 21300000, guid: e345d1d98f4ced047901d0c5e92c2d32, type: 3}
+      - {fileID: 21300000, guid: 00012cdd980ed224e8264613ceb4aba9, type: 3}
+      - {fileID: 21300000, guid: 6dc8a7bf2758eb04e9f7fac6e23437ab, type: 3}
+      - {fileID: 21300000, guid: 1707bb9073a182d44aef6e2357b478e6, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 5d31756110be433428079e7bfa87b0fa, type: 3}
+  - Kind: 7
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 200322dacae93c04aa22e754a13e181d, type: 3}
+      - {fileID: 21300000, guid: 391c5264ccfcb0b4aad28baa2f9fc2b4, type: 3}
+      - {fileID: 21300000, guid: 5dc385e76c6b7ba4e8a75aaae1cab4fc, type: 3}
+      - {fileID: 21300000, guid: 391c5264ccfcb0b4aad28baa2f9fc2b4, type: 3}
+      - {fileID: 21300000, guid: 926bb1e9741f1234b9a84616df39289a, type: 3}
+      - {fileID: 21300000, guid: 35f33abddeebca04e84249ddf50d8010, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 2f345e55d1d2c6b419af21da199066ae, type: 3}
+  - Kind: 7
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 66b2f9c781c64f849b447d7d77b8a495, type: 3}
+      - {fileID: 21300000, guid: d8bb1691b9b638f4996dd4507fc45622, type: 3}
+      - {fileID: 21300000, guid: 5be71db191613704ab1a0fe4dc4b2293, type: 3}
+      - {fileID: 21300000, guid: d8bb1691b9b638f4996dd4507fc45622, type: 3}
+      - {fileID: 21300000, guid: 380050d39f9eac2438e9d7bc5fd80760, type: 3}
+      - {fileID: 21300000, guid: f8361b1e652c3004d8b57a33dbfa1d78, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 16149978e7c97e448a4e8b97a948ee48, type: 3}
+  - Kind: 9
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 373fc7cbd8083ad49b4921615db15fe5, type: 3}
+      - {fileID: 21300000, guid: c483181498f887f47a53f160b5f77147, type: 3}
+      - {fileID: 21300000, guid: 10e5678791c00fa4b8e60bb025dc5b01, type: 3}
+      Fps: 3
+    Weapon: {fileID: 0}
+  - Kind: 9
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 4bad452ca5d17ea459218f9ff2a397f1, type: 3}
+      - {fileID: 21300000, guid: dec05ad97655c954d909e74e18166170, type: 3}
+      - {fileID: 21300000, guid: 51d01d99530835e419ddb9583d87c46f, type: 3}
+      Fps: 3
+    Weapon: {fileID: 0}
+  - Kind: 9
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 63ce94bd55ccaee4db19092080f46e2b, type: 3}
+      - {fileID: 21300000, guid: 86b807fd1d06bc04fb3237702b97148c, type: 3}
+      - {fileID: 21300000, guid: a80a78f8d329a104fafbf10d9279649d, type: 3}
+      Fps: 3
+    Weapon: {fileID: 0}
+  - Kind: 9
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 09ee815007913c34caf6a6f92fa2e2c6, type: 3}
+      - {fileID: 21300000, guid: 4ff86e5dbc57e0a40bfbfe63d41d0ecb, type: 3}
+      - {fileID: 21300000, guid: 34bfeedf198f8a842aeb71e2fa2543c5, type: 3}
+      Fps: 3
+    Weapon: {fileID: 0}
+  - Kind: 10
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: b8932b92a448e85479afeb185557c083, type: 3}
+      - {fileID: 21300000, guid: 25037303b245bc54ea186eb793b45818, type: 3}
+      - {fileID: 21300000, guid: 956f7631df58e084c85de370e5a4ed0d, type: 3}
+      - {fileID: 21300000, guid: c4b378896669da5468fa0d35c852929b, type: 3}
+      - {fileID: 21300000, guid: a24dbd2570b85fc4fa1ec41edf3c430d, type: 3}
+      - {fileID: 21300000, guid: 5f48cd21852f2ef4aa81bf507a7af476, type: 3}
+      Fps: 4
+    Weapon: {fileID: 0}
+  - Kind: 10
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 55961ad5e16f21e43bd30b5bd4b0fd07, type: 3}
+      - {fileID: 21300000, guid: 85269c93b02fd3f41956b7207ef70d12, type: 3}
+      - {fileID: 21300000, guid: e5a2513bd5afbff47ab0d0c52d19e1e4, type: 3}
+      - {fileID: 21300000, guid: e3755578d2681624fa8af72f400a97cf, type: 3}
+      - {fileID: 21300000, guid: 5d2c49fd0905faf488b2cf6cc4a02932, type: 3}
+      - {fileID: 21300000, guid: e7e3c2db1ae592d4da5526b47103742a, type: 3}
+      Fps: 4
+    Weapon: {fileID: 0}
+  - Kind: 10
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 389eb53867d6a374b80a41af8b259e71, type: 3}
+      - {fileID: 21300000, guid: 3719a5cdc7f896c47aeea07572aef248, type: 3}
+      - {fileID: 21300000, guid: cddbd5b98b3045c49ae7cfcc2dbcfc2f, type: 3}
+      - {fileID: 21300000, guid: 46652ca7be4428940a946ff16af47629, type: 3}
+      - {fileID: 21300000, guid: b8f32a4b2facd2a489a500a43465fc02, type: 3}
+      - {fileID: 21300000, guid: 4ca12893d834a744c9eb9ae73ab86e8b, type: 3}
+      Fps: 4
+    Weapon: {fileID: 0}
+  - Kind: 10
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: faf8e2b28f41f7745885e6d00ef5a090, type: 3}
+      - {fileID: 21300000, guid: 489e248d9aa19a34d88dd734bc27cdff, type: 3}
+      - {fileID: 21300000, guid: 7866cac40594ae643b9efa9f1f65608e, type: 3}
+      - {fileID: 21300000, guid: 9fc8928a868788b4c8a54d1cd278016d, type: 3}
+      - {fileID: 21300000, guid: cc52c3c997899a141b7a611758226955, type: 3}
+      - {fileID: 21300000, guid: 9edebda30a9f2c541aab415057f09441, type: 3}
+      Fps: 4
+    Weapon: {fileID: 0}
+  - Kind: 11
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 728bdfa7714540c45a50dc0b537bec45, type: 3}
+      - {fileID: 21300000, guid: 66bc676a062541141b0fa4a901dcb2bd, type: 3}
+      - {fileID: 21300000, guid: bdfa45a9a7b652c40aae8eef8edc28e9, type: 3}
+      - {fileID: 21300000, guid: 66bc676a062541141b0fa4a901dcb2bd, type: 3}
+      - {fileID: 21300000, guid: 7a33fb56ca88e7d409b40a95bb550be9, type: 3}
+      - {fileID: 21300000, guid: 757c0d272b43a4e4897b24496301d506, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 11
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 6aaf3ac2046da4d4da8434a2fc60df52, type: 3}
+      - {fileID: 21300000, guid: 11ef4993d75e5d345a203173ac4630ef, type: 3}
+      - {fileID: 21300000, guid: 84596c7daba2b2743877b2acb7ab9918, type: 3}
+      - {fileID: 21300000, guid: 11ef4993d75e5d345a203173ac4630ef, type: 3}
+      - {fileID: 21300000, guid: b20620a9d1a347042939af13a7e8f501, type: 3}
+      - {fileID: 21300000, guid: 8b58d9b98bbb40a4b8b57201326ca63f, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 11
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: e1f7d549ea42dc643b2ed08b36316ab2, type: 3}
+      - {fileID: 21300000, guid: c506bac27d2a6bc4a93e5fee87742646, type: 3}
+      - {fileID: 21300000, guid: 4eadb663f19ef7244881562a5bf5da8a, type: 3}
+      - {fileID: 21300000, guid: c506bac27d2a6bc4a93e5fee87742646, type: 3}
+      - {fileID: 21300000, guid: 70762b08b8a6cd5408501bf0b1f24e73, type: 3}
+      - {fileID: 21300000, guid: 1bd9e2ce0b4cfd045b5809d0c41f5f09, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 11
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 4c1c4e97c32232f439d3e3bb151a4c17, type: 3}
+      - {fileID: 21300000, guid: dacf8fe4130784f499a8522f01a1d52b, type: 3}
+      - {fileID: 21300000, guid: 237a89809362fc641bd1a05fa2877fb8, type: 3}
+      - {fileID: 21300000, guid: dacf8fe4130784f499a8522f01a1d52b, type: 3}
+      - {fileID: 21300000, guid: 087fe0dd48ce04d428d7cc0c97f0a959, type: 3}
+      - {fileID: 21300000, guid: bc12349818ddd344688ea8f642285ef7, type: 3}
+      Fps: 6
+    Weapon: {fileID: 0}
+  - Kind: 15
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 44d667a6a228ad24b82568eb49053be9, type: 3}
+      - {fileID: 21300000, guid: 38060c5c557e53c4e9b85177ef2ac3c3, type: 3}
+      - {fileID: 21300000, guid: 64ebac818ad78c24c96ea850629702fc, type: 3}
+      - {fileID: 21300000, guid: e522cd254c7635542828b58bff5a0c35, type: 3}
+      - {fileID: 21300000, guid: 6140216691b61864fb1e37791963548a, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
+  - Kind: 15
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 46fb37d5c5537bc45891d4ccc41fb9c6, type: 3}
+      - {fileID: 21300000, guid: 7591e1641f66e454a93e5cedf1d63bf4, type: 3}
+      - {fileID: 21300000, guid: 181e0d6e0f810664b98b38bd6c3cea97, type: 3}
+      - {fileID: 21300000, guid: f832e6cf0b360d14480205eb9dfd6e7b, type: 3}
+      - {fileID: 21300000, guid: 52e0298f719b1af4aa3be2d27fdd46ef, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
+  - Kind: 15
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: fa3810a3bb97f634eabb0f50b0838c8b, type: 3}
+      - {fileID: 21300000, guid: 3e6c42d7a9570a34cb9d84ad6e7b98ce, type: 3}
+      - {fileID: 21300000, guid: 1b0b11de5f4b5ce48b6a0481dedb0b52, type: 3}
+      - {fileID: 21300000, guid: 4f6b750db398da04cba17ea9f2dee4d1, type: 3}
+      - {fileID: 21300000, guid: 16b3ca69f183aa94a8e3ec3e4064cbcb, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
+  - Kind: 15
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: cb0c5db8794477a459cb1bbf61c48d28, type: 3}
+      - {fileID: 21300000, guid: c96427b6c9a3ddb409acecbd01d79dc0, type: 3}
+      - {fileID: 21300000, guid: 08c5286f1710e8a409548010e26d131e, type: 3}
+      - {fileID: 21300000, guid: 73c4a672e0feeb342882f95da079b306, type: 3}
+      - {fileID: 21300000, guid: fbcebb47494964d4a9c83334ca6807be, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
+  - Kind: 16
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: d8e61b3a7e6387743b6a7045fd6bf30d, type: 3}
+      - {fileID: 21300000, guid: 07ce8cd3b11d08649b492e6962c9a588, type: 3}
+      - {fileID: 21300000, guid: ec74cc0a6784875429ffceb47e8789d1, type: 3}
+      - {fileID: 21300000, guid: 07ce8cd3b11d08649b492e6962c9a588, type: 3}
+      - {fileID: 21300000, guid: 370050e93b2917647975b9b2159d951c, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: d1c7471d482ea3349aeff44a39255a30, type: 3}
+  - Kind: 16
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 3d56c24fabe20374699d2b26dce71114, type: 3}
+      - {fileID: 21300000, guid: 25b41bb34e977eb429b49343fb07e723, type: 3}
+      - {fileID: 21300000, guid: f7b2364dd64ce424abd2f1431836e568, type: 3}
+      - {fileID: 21300000, guid: 25b41bb34e977eb429b49343fb07e723, type: 3}
+      - {fileID: 21300000, guid: 1d02e1840cbf1964c8a73970c59607ae, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: ac2e2296060d28c4f911435ffdadaff5, type: 3}
+  - Kind: 16
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 4c7744332dab8864f974edf22e403585, type: 3}
+      - {fileID: 21300000, guid: 09b1b1f19ab48eb4187518208653d19d, type: 3}
+      - {fileID: 21300000, guid: eeb7870b9ffc47949b22c92dcdd2d596, type: 3}
+      - {fileID: 21300000, guid: 09b1b1f19ab48eb4187518208653d19d, type: 3}
+      - {fileID: 21300000, guid: 121f2d148019d18418e817f878013be9, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 23ab6e009e2d92445ac5c3d951726c80, type: 3}
+  - Kind: 16
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 5a93504c380477b4eae7448ec8708743, type: 3}
+      - {fileID: 21300000, guid: fd336d645eb261644904e1f631ec112d, type: 3}
+      - {fileID: 21300000, guid: 4bc72e47e1560514f9520a70645dc7aa, type: 3}
+      - {fileID: 21300000, guid: fd336d645eb261644904e1f631ec112d, type: 3}
+      - {fileID: 21300000, guid: 69a6fb887b6ab6245b74b92f31595ac3, type: 3}
+      Fps: 6
+    Weapon: {fileID: 21300000, guid: 8381892aadf1df7409ef13dc5b51b77d, type: 3}
+  - Kind: 18
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 38363c4021974e44eaca97c5f886f3fa, type: 3}
+      - {fileID: 21300000, guid: f814754d309f1bf4f9c6ffb2af843e45, type: 3}
+      - {fileID: 21300000, guid: f835fafb8d4ceab47bcdb013082792fc, type: 3}
+      - {fileID: 21300000, guid: f814754d309f1bf4f9c6ffb2af843e45, type: 3}
+      - {fileID: 21300000, guid: ab186799a8a298345a3263b7280e980b, type: 3}
+      - {fileID: 21300000, guid: 0ee4ad0c8a51c054b8787c4f90dbae64, type: 3}
+      Fps: 7
+    Weapon: {fileID: 21300000, guid: 4e57db6e0ce00c04a883c85cfd7cfe20, type: 3}
+  - Kind: 18
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 6bb74f185ce4ea6458eafa60e7d1f061, type: 3}
+      - {fileID: 21300000, guid: 017fc1de7b015654ca65db106e942ee3, type: 3}
+      - {fileID: 21300000, guid: 8f9f1e8e85fe9444fb967aa4ecc5a40f, type: 3}
+      - {fileID: 21300000, guid: 017fc1de7b015654ca65db106e942ee3, type: 3}
+      - {fileID: 21300000, guid: 956dfa63393758d43ae4b32ec04c23eb, type: 3}
+      - {fileID: 21300000, guid: 46e9c4d377852374c8529e0bba698287, type: 3}
+      Fps: 7
+    Weapon: {fileID: 21300000, guid: 356232f6db72da64b85656134db81118, type: 3}
+  - Kind: 18
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 7068f0e0be3451b4e9375d848bace533, type: 3}
+      - {fileID: 21300000, guid: 589346c4fa8348b43ad81354cd9643e2, type: 3}
+      - {fileID: 21300000, guid: 700a6b0b59c981b4a94f484b4628dfaf, type: 3}
+      - {fileID: 21300000, guid: 589346c4fa8348b43ad81354cd9643e2, type: 3}
+      - {fileID: 21300000, guid: 021861a5ae359ec46b87901971619f5c, type: 3}
+      - {fileID: 21300000, guid: c3f67034b6d32d0418c39710f2b2bb15, type: 3}
+      Fps: 7
+    Weapon: {fileID: 21300000, guid: 7c1600d106d3f324baedaf7ea0e6c292, type: 3}
+  - Kind: 18
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 9e9dccfefb074984f84007d07b3cb67c, type: 3}
+      - {fileID: 21300000, guid: a3283f25e2c38e3498a1c71a0a935ebb, type: 3}
+      - {fileID: 21300000, guid: 8a9a94ff24a80e2419b96502d92bd59a, type: 3}
+      - {fileID: 21300000, guid: a3283f25e2c38e3498a1c71a0a935ebb, type: 3}
+      - {fileID: 21300000, guid: b6257def94b75f948be23697a524f93e, type: 3}
+      - {fileID: 21300000, guid: 45b31ec1ada4f134690534de740114ac, type: 3}
+      Fps: 7
+    Weapon: {fileID: 21300000, guid: 85714e7fb10ddce409a7183ecefd14d8, type: 3}
+  - Kind: 19
+    Level: 2
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: b2373d1cee14d5742aee9064eb3e7b43, type: 3}
+      - {fileID: 21300000, guid: 9fd4cc6cc9a53cd4382437e062ffe6e1, type: 3}
+      - {fileID: 21300000, guid: d36b58e43542e334592d71292f3b9c6b, type: 3}
+      - {fileID: 21300000, guid: 9fd4cc6cc9a53cd4382437e062ffe6e1, type: 3}
+      - {fileID: 21300000, guid: 843ed0d5977b04444abd4cd1974bd7ef, type: 3}
+      - {fileID: 21300000, guid: 9f09a896cf91bb9428062fdf86706c14, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
+  - Kind: 19
+    Level: 3
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 83f988ada1ccafd42ac8e409343f27f2, type: 3}
+      - {fileID: 21300000, guid: c0d3423aa0f4b0d4380d72e13c4b3e9f, type: 3}
+      - {fileID: 21300000, guid: 234d884cfd1faa74580b3ba0ee747683, type: 3}
+      - {fileID: 21300000, guid: c0d3423aa0f4b0d4380d72e13c4b3e9f, type: 3}
+      - {fileID: 21300000, guid: d093371a3f46c7642870224474301fad, type: 3}
+      - {fileID: 21300000, guid: 4ff9a01cfff4a584d891ee4a74273410, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
+  - Kind: 19
+    Level: 4
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: eec5bf52d1f678342a5c8d35fdf4b25f, type: 3}
+      - {fileID: 21300000, guid: d63aa39dcbf78bb4f8cd6cdb887ed192, type: 3}
+      - {fileID: 21300000, guid: 07b0d47c505a47a44bddc04c9e3c2cd5, type: 3}
+      - {fileID: 21300000, guid: d63aa39dcbf78bb4f8cd6cdb887ed192, type: 3}
+      - {fileID: 21300000, guid: ca312c993fafea843bbacbda0ba746e7, type: 3}
+      - {fileID: 21300000, guid: 82bd8126453f66f44872341261e29dbb, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
+  - Kind: 19
+    Level: 5
+    Anim:
+      Frames:
+      - {fileID: 21300000, guid: 86d02c47ef766ce4c89a08851e8fc04d, type: 3}
+      - {fileID: 21300000, guid: f5ce3cbdd1055bf4d9c5ab053507e47b, type: 3}
+      - {fileID: 21300000, guid: c4bcbf6e9ba7b724db6a1c95c8d5766e, type: 3}
+      - {fileID: 21300000, guid: f5ce3cbdd1055bf4d9c5ab053507e47b, type: 3}
+      - {fileID: 21300000, guid: 7ae93186385018a4caa21e58065b9829, type: 3}
+      - {fileID: 21300000, guid: 7f164db8440bf0545afc9489042623c6, type: 3}
+      Fps: 8
+    Weapon: {fileID: 0}
   BarbedFence: {fileID: 21300000, guid: 32ac351bec9b2aa4381d522c177ae224, type: 3}
   HealPlus: {fileID: 21300000, guid: e5670ae1d0432bf408a9c459effb66b8, type: 3}
   ItemShoes: {fileID: 21300000, guid: 4990ea611ea74e64a8943b4670726200, type: 3}

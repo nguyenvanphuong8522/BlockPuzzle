@@ -137,7 +137,7 @@ namespace Survivor
 
         // Faces the hero. Striking pose right after a tap, otherwise chanting (mouth opening and closing).
         // Its frames (a fusion that taps the same way has its own look).
-        protected virtual SpriteAnim Look(CompanionContext ctx) => ctx.Sprites.Monk;
+        protected virtual SpriteAnim Look(CompanionContext ctx) => LevelLook(ctx, ctx.Sprites.Monk);
 
         protected virtual Sprite PickFrame(SpriteAnim anim)
         {

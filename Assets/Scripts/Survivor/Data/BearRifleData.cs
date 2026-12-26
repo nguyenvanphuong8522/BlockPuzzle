@@ -52,5 +52,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.BearRifle;
         public override Companion Create() => new BearRifleCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) * MagazineSize / (MagazineSize * ShotInterval + ReloadTime);
+        }
     }
 }

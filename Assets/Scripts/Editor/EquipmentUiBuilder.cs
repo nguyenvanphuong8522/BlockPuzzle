@@ -213,11 +213,11 @@ public static class EquipmentUiBuilder
         stats.lineSpacing = 12;
         var slotInfo = CodeText(panel.transform, "SlotInfo", "", 34, Gold);
         slotInfo.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(800, 110));
-        var equip = PanelButton(panel.transform, "Equip", new Vector2(-205, -270), new Color(0.25f, 0.6f, 0.95f));
-        var merge = PanelButton(panel.transform, "Merge", new Vector2(205, -270), new Color(0.72f, 0.4f, 0.98f));
-        var salvage = PanelButton(panel.transform, "Salvage", new Vector2(-205, -400), new Color(0.55f, 0.4f, 0.3f));
-        var upgrade = PanelButton(panel.transform, "Upgrade", new Vector2(205, -400), new Color(0.3f, 0.75f, 0.35f));
-        var close = Img(panel.transform, "Close", circle, new Color(0.85f, 0.25f, 0.25f));
+        var equip = PanelButton(panel.transform, "Equip", new Vector2(-205, -270), new Color(0.27f, 0.47f, 0.68f));
+        var merge = PanelButton(panel.transform, "Merge", new Vector2(205, -270), new Color(0.57f, 0.38f, 0.73f));
+        var salvage = PanelButton(panel.transform, "Salvage", new Vector2(-205, -400), new Color(0.49f, 0.37f, 0.29f));
+        var upgrade = PanelButton(panel.transform, "Upgrade", new Vector2(205, -400), new Color(0.32f, 0.59f, 0.35f));
+        var close = Img(panel.transform, "Close", circle, new Color(0.64f, 0.23f, 0.23f));
         close.rectTransform.Place(new Vector2(1f, 1f), new Vector2(-10, -10), new Vector2(84, 84));
         Txt(close.transform, "X", "X", 46, Color.white).rectTransform.Stretch();
         var closeButton = close.gameObject.AddComponent<TapButton>();

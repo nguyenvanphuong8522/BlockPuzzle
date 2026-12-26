@@ -253,7 +253,7 @@ namespace Survivor
             if (state == State.Dash) // speed streak behind it while dashing
                 renderer.Streak(RenderLayer.Effects, Position - aim * 0.6f, 1.2f, 0.35f, Mathf.Atan2(aim.y, aim.x),
                     new Color(1f, 1f, 1f, 0.35f));
-            var anim = ctx.Sprites.Kangaroo;
+            var anim = LevelLook(ctx, ctx.Sprites.Kangaroo);
             if (anim != null && anim.Frames.Length > BlinkFrame && anim.Frames[0] != null)
             {
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f), r * 2.7f,
@@ -281,7 +281,7 @@ namespace Survivor
 
         void DrawFists(InstancedRenderer renderer, CompanionContext ctx)
         {
-            var glove = ctx.Sprites.BoxingGlove;
+            var glove = LevelWeapon(ctx, ctx.Sprites.BoxingGlove);
             foreach (var f in fists)
             {
                 var alpha = f.Fade >= 0f ? 1f - f.Fade / FadeTime : 1f;

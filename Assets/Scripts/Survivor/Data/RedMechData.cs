@@ -54,5 +54,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.RedMech;
         public override Companion Create() => new RedMechCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return Dps * (1f + MaxRamp) * 0.5f * MaxTargets; // halfway between cold and hot beams
+        }
     }
 }

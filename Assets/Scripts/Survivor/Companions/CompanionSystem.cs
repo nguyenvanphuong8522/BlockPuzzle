@@ -111,12 +111,30 @@ namespace Survivor
             // Settings "Độ rõ đệ tử": only their bodies (World layer) and shadows fade; shots and effects stay solid.
             renderer.AlphaScale = DisplaySettings.CompanionOpacity;
             renderer.AlphaScaleLayers = InstancedRenderer.LayerBits(RenderLayer.World, RenderLayer.Shadows);
-            foreach (var c in companions) c.Draw(renderer, context);
+            foreach (var c in companions)
+            {
+                if (c.Data.IsFusion) DrawFusionAura(renderer, c);
+                c.Draw(renderer, context);
+            }
             renderer.AlphaScale = 1f;
             renderer.AlphaScaleLayers = ~0;
             if (debug.ShowCompanionRange) DrawSightRanges(renderer);
             if (debug.ShowAttackArea)
                 foreach (var c in companions) c.DrawAttackArea(renderer, context);
+        }
+
+        // Fusions burn: flames in their own color right behind the body, breathing a little.
+        void DrawFusionAura(InstancedRenderer renderer, Companion c)
+        {
+            var tuning = context.Tuning;
+            var anim = context.Sprites.FusionAura;
+            if (tuning.FusionAuraSize <= 0f || anim == null || anim.IsEmpty) return;
+            var time = Time.time + c.Slot * 0.37f;
+            var size = 1.08f * c.Data.BodyScale * tuning.FusionAuraSize * (1f + 0.05f * Mathf.Sin(time * 5f));
+            var color = c.Tint;
+            color.a = tuning.FusionAuraAlpha;
+            var frame = anim.Frames[(int)(time * tuning.FusionAuraFps) % anim.Frames.Length];
+            renderer.Sprite(RenderLayer.World, frame, c.Position + new Vector2(0f, size * 0.12f), size, color, sortY: c.Position.y);
         }
 
         // Debug: one ring per companion in its own color, centered on the companion itself,

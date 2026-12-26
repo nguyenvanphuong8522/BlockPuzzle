@@ -43,5 +43,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Cowboy;
         public override Companion Create() => new CowboyCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return Damage / FireInterval;
+        }
     }
 }

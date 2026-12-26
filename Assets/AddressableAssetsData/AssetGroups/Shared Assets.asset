@@ -57,6 +57,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 189dae92b638d4e49baaeeab27f3bc95
+    m_Address: Assets/Art/UI/ui_sound.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 1a7bde19f6e58b8439be7401d715881e
     m_Address: Assets/Art/UI/ui_circle.png
     m_ReadOnly: 0
@@ -159,6 +165,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 65e59b87aedafe443903284ee87a87e2
+    m_Address: Assets/Art/UI/ui_home.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 6911fae87e7e16943a120cb4ca99d7a8
     m_Address: Assets/Art/UI/ui_shop_gems_4.png
     m_ReadOnly: 0
@@ -227,6 +239,12 @@ MonoBehaviour:
     m_FolderGuid: 
   - m_GUID: 86e85e20ccd11e6479d2369b9f5a7d08
     m_Address: Assets/Art/UI/ui_patrol_banner.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 8979103ccd622444f9ff2e66109eab7f
+    m_Address: Assets/Art/UI/ui_chart.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -401,6 +419,12 @@ MonoBehaviour:
     m_FolderGuid: 
   - m_GUID: cafb0a330fe5da248ae63600f1ddecf9
     m_Address: Assets/Art/UI/ui_hero_walk_1.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: d4766e1f735200a4986b6e910590f615
+    m_Address: Assets/Art/UI/ui_check.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -1,4 +1,5 @@
-// The normal enemies and the chapter 2 bosses. Written for C# 5 (see ArtGen.cs).
+// The chapter 2 bosses, and detailed versions of some normal enemies for the loading screen (large there; the run uses
+// ArtMinions.cs). Written for C# 5 (see ArtGen.cs).
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -9,7 +10,7 @@ static partial class ArtGen
 
     static void Spots(Canvas c, Color color, params float[] xyr)
     {
-        for (var i = 0; i + 2 < xyr.Length; i += 3) c.Fill(Paint.Ellipse(xyr[i], xyr[i + 1], xyr[i + 2], xyr[i + 2] * 0.82f), color);
+        for (var i = 0; i + 2 < xyr.Length; i += 3) c.Fill(Paint.Round(xyr[i], xyr[i + 1], xyr[i + 2], xyr[i + 2] * 0.82f), color);
     }
 
     // ---------- Flying fish: blue body, big rainbow wings ----------
@@ -199,169 +200,6 @@ static partial class ArtGen
         }
     }
 
-    // ---------- Cannon squid ----------
-    static void Squid(int f)
-    {
-        using (var c = new Canvas(128, 128, 2.8f))
-        {
-            c.Fit(0.96f, 64, 122);
-            c.Matter = Wet;
-            var color = Paint.Hex("10C2A8");
-            var dark = Paint.Hex("0A8F9A");
-            var gold = Paint.Hex("FFC02E");
-            var w = new[] { 0f, 5f, -5f }[f];
-            for (var i = 0; i < 5; i++)
-            {
-                var x = 31 + i * 11f;
-                var sway = i % 2 == 0 ? w : -w;
-                c.Limb(i % 2 == 0 ? dark : color, 8, x, 82, x + sway * 0.6f, 98, x - sway * 0.4f, 110, x + sway + (i - 2) * 2, 120);
-            }
-            // Mantle: tall pointed body with side fins
-            c.Add(Paint.Spike(34, 24, 28, 46, 5, 26, -0.16f), dark);
-            c.Add(Paint.Spike(74, 24, 80, 46, 103, 26, 0.16f), dark);
-            c.Add(Paint.Smooth(54, 3, 74, 22, 86, 46, 86, 70, 74, 90, 34, 90, 22, 70, 22, 46, 34, 22), color);
-            c.Flush();
-            Spots(c, Paint.Hex("8CF5DC"), 64, 20, 4.2f, 72, 31, 3, 58, 11, 2.4f, 34, 34, 3);
-            c.Shine(42, 26, 6, 12, 170);
-            // Cannon snout with gold bands
-            var puff = f == 0 ? 0f : 2f;
-            c.Limb(dark, 21, 54, 71, 80, 72, 100, 73);
-            c.Flush();
-            c.Line(gold, 5, 74, 62.5f, 75, 72, 74, 81.5f);
-            c.Add(Paint.Ellipse(107, 73, 11 + puff, 17 + puff), gold);
-            c.Flush();
-            using (var p = Paint.Ellipse(109, 73, 6.5f + puff * 0.6f, 11 + puff * 0.8f)) { c.FillFlat(p, Paint.Hex("0B2A3A")); }
-            c.Glow(110, 76, 6, 9, Color.FromArgb(150, 120, 70, 255));
-            c.Eye(40, 49, 8.6f, 10, 0.55f, 0.2f);
-            c.Eye(66, 49, 8.6f, 10, 0.45f, 0.2f);
-            c.Brow(28, 34, 47, 40);
-            c.Brow(79, 34, 60, 40);
-            c.Save(P("enemy7_squid_" + f));
-        }
-    }
-
-    // ---------- Swordfish ----------
-    static void Swordfish(int f)
-    {
-        using (var c = new Canvas(128, 128, 2.8f))
-        {
-            c.Fit(0.95f, 64, 64);
-            c.Matter = Wet;
-            var back = Paint.Hex("3557F0");
-            var dark = Paint.Hex("5A2FD0");
-            var sway = f == 0 ? -5f : 5f;
-            var fin = f == 0 ? 0f : 4f;
-            c.Add(Paint.Spike(28, 58, 24, 70, 1, 32 + sway, 0.2f), dark);
-            c.Add(Paint.Spike(24, 64, 28, 76, 3, 100 + sway, -0.2f), dark);
-            c.Add(Paint.Spike(40, 54, 76, 50, 42, 8, 0.14f), dark);
-            c.Add(Paint.Spike(52, 76, 68, 78, 40, 106 + fin, -0.16f), dark);
-            c.Flush();
-            for (var i = 0; i < 3; i++) c.Line(Paint.Hex("A58BFF"), 2f, 52 + i * 7, 48 - i, 48 + i * 4, 30 + i * 3);
-            // Golden blade
-            c.Matter = Matter.Shiny;
-            c.Add(Paint.Poly(88, 55, 128, 57, 88, 69), Paint.Hex("FFD24A"));
-            c.Flush();
-            c.Line(Paint.Hex("FFF6CC"), 2f, 94, 60, 120, 58);
-            c.Matter = Wet;
-            c.Add(Paint.Smooth(18, 66, 36, 50, 62, 43, 88, 48, 102, 60, 90, 77, 62, 85, 36, 80), back);
-            c.Flush();
-            c.Patch(Paint.Smooth(32, 75, 58, 72, 82, 73, 97, 67, 86, 78, 60, 84, 40, 80), Paint.Hex("EAF2FF"));
-            c.Line(Paint.Hex("7FA0FF"), 3f, 32, 61, 52, 54, 68, 53);
-            c.Shine(66, 49, 12, 3.4f, 150);
-            c.Eye(84, 59, 8, 8.8f, 0.55f, 0.1f);
-            c.Brow(70, 46, 91, 51);
-            c.Line(Paint.Ink, 2.4f, 83, 73, 92, 71);
-            c.Save(P("enemy17_swordfish_" + f));
-        }
-    }
-
-    // ---------- Poison spider (enemy type 11): pale fur, violet venom marks, leaves a poison pool ----------
-    static void Spider(int f)
-    {
-        using (var c = new Canvas(128, 128, 2.8f))
-        {
-            var white = Paint.Hex("EDE6FF");
-            var purple = Paint.Hex("A02BF0");
-            var venom = Paint.Hex("8CFF3A");
-            var step = f == 0 ? 4f : -4f;
-            foreach (var m in new[] { -1f, 1f })
-                for (var i = 0; i < 4; i++)
-                {
-                    var lift = (i % 2 == 0 ? step : -step) * m * -1f;
-                    float y = 64 + i * 7, kx = 64 + m * (47 + i * 2), ky = 34 + i * 11 + lift, fx = 64 + m * (58 - i * 4), fy = 80 + i * 12 - lift * 0.5f;
-                    c.Limb(i % 2 == 0 ? white : Paint.Hex("CDBBF5"), 6.5f, 64 + m * 24, y, kx, ky);
-                    c.Limb(purple, 5, kx, ky, fx, fy);
-                    c.Fill(Paint.Ellipse(kx, ky, 3.6f, 3.6f), venom);
-                }
-            // Abdomen behind, then the head
-            c.Add(Paint.Smooth(34, 50, 44, 26, 64, 18, 84, 26, 94, 50, 82, 68, 46, 68), purple);
-            c.Flush();
-            c.Patch(Paint.Poly(54, 26, 74, 26, 66, 38, 75, 50, 53, 50, 62, 38), venom);
-            c.Shine(48, 32, 6, 5, 150);
-            c.Add(Paint.Smooth(28, 78, 38, 54, 64, 47, 90, 54, 100, 78, 88, 102, 64, 109, 40, 102), white);
-            c.Flush();
-            Spots(c, purple, 51, 57, 3.2f, 64, 54, 3.4f, 77, 57, 3.2f);
-            c.Eye(49, 76, 10, 11, 0.25f, 0.2f);
-            c.Eye(79, 76, 10, 11, -0.2f, 0.2f);
-            c.Brow(36, 60, 57, 66);
-            c.Brow(92, 60, 71, 66);
-            c.Add(Paint.Spike(54, 94, 63, 95, 59, 110, 0.1f), purple);
-            c.Add(Paint.Spike(65, 95, 74, 94, 69, 110, -0.1f), purple);
-            c.Flush();
-            c.Fill(Paint.Ellipse(59, 109, 2.4f, 3), venom);
-            c.Blush(38, 90);
-            c.Blush(90, 90);
-            c.Save(P("enemy11_spider_" + f));
-        }
-    }
-
-    // ---------- Praying mantis (enemy type 12) ----------
-    static void Mantis(int f)
-    {
-        using (var c = new Canvas(128, 128, 2.8f))
-        {
-            c.Matter = Wet;
-            var green = Paint.Hex("5FD02A");
-            var dark = Paint.Hex("2E9E3A");
-            var blade = Paint.Hex("FFE04A");
-            var swing = f == 0 ? 0f : 7f;
-            var step = f == 0 ? 3f : -3f;
-            foreach (var m in new[] { -1f, 1f })
-            {
-                c.Limb(dark, 5, 64 + m * 10, 92, 64 + m * 32, 94 + step * m, 64 + m * 40, 116);
-                c.Limb(dark, 5, 64 + m * 8, 100, 64 + m * 21, 106 - step * m, 64 + m * 25, 119);
-            }
-            // Folded wings, abdomen, thorax
-            c.Add(Paint.Spike(52, 76, 60, 92, 34, 112, -0.2f), Paint.Hex("9BEA5A"));
-            c.Add(Paint.Spike(76, 76, 68, 92, 94, 112, 0.2f), Paint.Hex("9BEA5A"));
-            c.Add(Paint.Smooth(64, 74, 78, 84, 80, 102, 64, 120, 48, 102, 50, 84), green);
-            c.Flush();
-            c.Patch(Paint.Smooth(64, 82, 72, 90, 72, 104, 64, 113, 56, 104, 56, 90), Paint.Hex("DBFF9A"));
-            for (var i = 0; i < 3; i++) c.Line(dark, 1.8f, 57, 91 + i * 7, 64, 93 + i * 7, 71, 91 + i * 7);
-            c.Limb(green, 12, 64, 64, 64, 80);
-            // Scythe arms
-            foreach (var m in new[] { -1f, 1f })
-            {
-                c.Limb(green, 8, 64 + m * 7, 70, 64 + m * 28, 72 + swing * 0.5f, 64 + m * 37, 54 + swing);
-                c.Add(Paint.Smooth(64 + m * 32, 58 + swing, 64 + m * 34, 38 + swing, 64 + m * 50, 26 + swing, 64 + m * 52, 44 + swing, 64 + m * 43, 72 + swing, 64 + m * 34, 90 + swing, 64 + m * 38, 70 + swing), blade);
-                c.Flush();
-                for (var i = 0; i < 3; i++)
-                    c.Fill(Paint.Poly(64 + m * (36 + i * 0.6f), 58 + i * 7 + swing, 64 + m * (36 + i * 0.6f), 64 + i * 7 + swing, 64 + m * (30 + i), 60 + i * 7 + swing), Paint.Hex("E8521E"));
-            }
-            // Antennae, wide triangular head
-            c.Limb(dark, 2, 56, 30, 48, 14, 36, 6);
-            c.Limb(dark, 2, 72, 30, 80, 14, 92, 6);
-            c.Add(Paint.Smooth(30, 34, 46, 24, 64, 28, 82, 24, 98, 34, 88, 52, 64, 68, 40, 52), green);
-            c.Flush();
-            c.Eye(44, 38, 10.5f, 11, 0.35f, 0.2f);
-            c.Eye(84, 38, 10.5f, 11, -0.35f, 0.2f);
-            c.Brow(30, 23, 54, 30);
-            c.Brow(98, 23, 74, 30);
-            c.Laugh(64, 52, 12, 5.5f);
-            c.Save(P("enemy12_mantis_" + f));
-        }
-    }
-
     // ---------- Flytraps: one jaw pair for the sprout and the boss ----------
     static void TrapHead(Canvas c, float cx, float cy, float r, float open, Color green, Color lip, int teeth, bool queen)
     {
@@ -395,22 +233,6 @@ static partial class ArtGen
         var b = r / 32f;
         c.Brow(cx - ex - 9 * b, ey - 11 * b, cx - ex + 9 * b, ey - 5 * b);
         c.Brow(cx + ex + 9 * b, ey - 11 * b, cx + ex - 9 * b, ey - 5 * b);
-    }
-
-    static void FlytrapSprout(int f)
-    {
-        using (var c = new Canvas(128, 128, 2.8f))
-        {
-            var leaf = Paint.Hex("2FA63A");
-            c.Add(Paint.Spike(62, 108, 64, 120, 12, 92, 0.24f), leaf);
-            c.Add(Paint.Spike(66, 108, 64, 120, 116, 92, -0.24f), leaf);
-            c.Flush();
-            c.Line(Paint.Hex("9BEA5A"), 2f, 52, 110, 36, 104, 24, 98);
-            c.Line(Paint.Hex("9BEA5A"), 2f, 76, 110, 92, 104, 104, 98);
-            c.Limb(leaf, 10, 64, 117, 59, 100, 64, 80);
-            TrapHead(c, 64, 56, 37, f == 0 ? 1f : 0.45f, Paint.Hex("62D436"), Paint.Hex("FF3F7E"), 6, false);
-            c.Save(P("enemy15_flytrapsprout_" + f));
-        }
     }
 
     static void FlytrapQueen(int f)
@@ -448,36 +270,6 @@ static partial class ArtGen
             TrapHead(c, 128, 102, 74, f == 0 ? 1f : 0.55f, green, Paint.Hex("FF3F8E"), 8, true);
             Spots(c, Paint.Hex("B9F25A"), 78, 76, 6, 178, 76, 6, 74, 142, 5, 182, 142, 5, 128, 40, 6, 110, 160, 5, 148, 164, 6);
             c.Save(P("enemy13_flytrapqueen_" + f));
-        }
-    }
-
-    // ---------- Mushrooms ----------
-    static void Mushling(int f)
-    {
-        using (var c = new Canvas(128, 128, 2.8f))
-        {
-            var step = f == 0 ? 3f : -3f;
-            var cream = Paint.Hex("FFEBCB");
-            c.Add(Paint.Ellipse(51, 114 + Math.Min(0, step), 11, 6.5f), Paint.Hex("F2C48E"));
-            c.Add(Paint.Ellipse(77, 114 + Math.Min(0, -step), 11, 6.5f), Paint.Hex("F2C48E"));
-            c.Flush();
-            c.Add(Paint.Smooth(40, 70, 64, 62, 88, 70, 93, 96, 82, 112, 64, 115, 46, 112, 35, 96), cream);
-            c.Flush();
-            c.Eye(53, 85, 8.6f, 10, 0.25f, 0.15f);
-            c.Eye(76, 85, 8.6f, 10, -0.1f, 0.15f);
-            c.Brow(42, 71, 59, 77);
-            c.Brow(87, 71, 70, 77);
-            c.Laugh(64.5f, 99, 14, 6);
-            c.Blush(42, 98);
-            c.Blush(87, 98);
-            // Cap with a lit rim
-            c.Matter = Wet;
-            c.Add(Paint.Smooth(10, 62, 18, 34, 42, 14, 66, 9, 90, 15, 111, 36, 118, 62, 98, 72, 64, 68, 30, 72), Paint.Hex("A02BF0"));
-            c.Flush();
-            foreach (var s in new[] { new[] { 42f, 42f, 10f }, new[] { 72f, 26f, 11f }, new[] { 95f, 50f, 8f }, new[] { 63f, 55f, 5.5f }, new[] { 24f, 57f, 4.5f } })
-                c.Patch(Paint.Ellipse(s[0], s[1], s[2], s[2] * 0.84f), Paint.Hex("9CFF3C"));
-            c.Shine(45, 25, 13, 5, 170);
-            c.Save(P("enemy16_mushling_" + f));
         }
     }
 
@@ -529,7 +321,7 @@ static partial class ArtGen
             foreach (var s in new[] { new[] { 74f, 78f, 17f }, new[] { 124f, 48f, 21f }, new[] { 178f, 70f, 16f }, new[] { 212f, 102f, 11f }, new[] { 42f, 106f, 10f }, new[] { 144f, 96f, 12f }, new[] { 102f, 104f, 8f } })
             {
                 c.Glow(s[0], s[1] + sq, s[2] * 1.9f, s[2] * 1.7f, Color.FromArgb(f == 0 ? 120 : 190, 170, 255, 90));
-                c.Patch(Paint.Ellipse(s[0], s[1] + sq, s[2], s[2] * 0.84f), glow);
+                c.Patch(Paint.Round(s[0], s[1] + sq, s[2], s[2] * 0.84f), glow);
             }
             c.Shine(84, 42 + sq, 26, 9, 160);
             // Golden crown

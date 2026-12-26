@@ -7,6 +7,6 @@ namespace Survivor
     {
         public SwordOtterCompanion(SwordOtterData data) : base(data) { }
 
-        protected override SpriteAnim Anim(CompanionContext ctx) => ctx.Sprites.Otter;
+        protected override SpriteAnim Anim(CompanionContext ctx) => LevelLook(ctx, ctx.Sprites.Otter);
     }
 }

@@ -77,5 +77,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.FrogArcher;
         public override Companion Create() => new FrogArcherCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return base.AttackPerSecond(level) + UltWaves * UltBullets * UltDamage / UltCooldown;
+        }
     }
 }

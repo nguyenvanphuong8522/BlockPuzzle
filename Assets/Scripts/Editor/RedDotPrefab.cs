@@ -34,7 +34,7 @@ public static class RedDotPrefab
         inner.transform.SetParent(root.transform, false);
         var dot = inner.GetComponent<Image>();
         dot.sprite = circle;
-        dot.color = new Color(0.92f, 0.16f, 0.18f);
+        dot.color = new Color(0.65f, 0.16f, 0.17f);
         dot.raycastTarget = false;
         var rt = (RectTransform)inner.transform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);

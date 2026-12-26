@@ -97,7 +97,7 @@ namespace Survivor
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(Radius * 1.8f, Radius * 0.55f),
                 new Color(0f, 0f, 0f, 0.22f));
 
-            var anim = ctx.Sprites.Gunner;
+            var anim = LevelLook(ctx, ctx.Sprites.Gunner);
             if (anim != null && anim.Frames.Length >= 5 && anim.Frames[0] != null)
             {
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
@@ -111,7 +111,7 @@ namespace Survivor
             // Gun in the hands, always in front of the body.
             var angle = Mathf.Atan2(aim.y, aim.x);
             if (ctx.Sprites.Smg != null)
-                renderer.SpriteRotated(RenderLayer.World, ctx.Sprites.Smg, GunCenter, GunSize, angle, Color.white,
+                renderer.SpriteRotated(RenderLayer.World, LevelWeapon(ctx, ctx.Sprites.Smg), GunCenter, GunSize, angle, Color.white,
                     flipY: AimsLeft, sortY: feet - 0.01f);
             else
                 renderer.Streak(RenderLayer.World, GunCenter, 0.45f, 0.12f, angle, new Color(0.3f, 0.33f, 0.4f));

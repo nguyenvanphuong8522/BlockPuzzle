@@ -32,15 +32,20 @@ static partial class ArtGen
         public Action Draw;
         public Color Iris, Sclera;
         public float EyeScale, Vibrance;
+        public int Level;
+        public bool Flat, Boxy, Cut;
     }
 
     static readonly List<Job> jobs = new List<Job>();
     static Color jobIris, jobSclera;
     static float jobEyeScale, jobVibrance;
+    static bool jobFlat;   // the jobs added next use the flat cartoon look (Canvas.Flat)
+    static bool jobBoxy;   // ... and are characters: blocky shapes, small eyes (Paint.Boxy)
+    static bool jobCut;    // ... or UI, icons and items: cut corners, no shine spots (Paint.Cut)
 
     static void One(string name, Action draw)
     {
-        jobs.Add(new Job { Name = name, Draw = draw, Iris = jobIris, Sclera = jobSclera, EyeScale = jobEyeScale, Vibrance = jobVibrance });
+        jobs.Add(new Job { Name = name, Draw = draw, Iris = jobIris, Sclera = jobSclera, EyeScale = jobEyeScale, Vibrance = jobVibrance, Level = jobLevel, Flat = jobFlat, Boxy = jobBoxy, Cut = jobCut });
     }
 
     static void Many(string name, int frames, Action<int> draw)
@@ -73,39 +78,66 @@ static partial class ArtGen
             Canvas.Sclera = job.Sclera;
             Canvas.EyeScale = job.EyeScale;
             Canvas.Vibrance = job.Vibrance;
+            Canvas.Flat = job.Flat;
+            Canvas.OwnColors = false;
+            Paint.Boxy = job.Boxy;
+            Paint.Cut = job.Cut;
+            lv = job.Level;
             job.Draw();
         });
+        DropMirroredFrames();
     }
+
+    // Breathing in and out: idle frame 3 of most companions is the same picture as frame 1. It is not kept (atlas space);
+    // ArtSetup.Frames uses frame 1 in its place.
+    static void DropMirroredFrames()
+    {
+        foreach (var path in Directory.GetFiles(Path.Combine(dir, "Sprites"), "companion_*_3.png"))
+        {
+            var one = path.Substring(0, path.Length - 5) + "1.png";
+            if (!File.Exists(one) || !File.Exists(path.Substring(0, path.Length - 5) + "4.png")) continue;
+            byte[] a = File.ReadAllBytes(one), b = File.ReadAllBytes(path);
+            if (a.Length != b.Length || !System.Linq.Enumerable.SequenceEqual(a, b)) continue;
+            File.Delete(path);
+            if (File.Exists(path + ".meta")) File.Delete(path + ".meta");
+        }
+    }
+
+    public const float Calm = 0.74f, CalmUi = 0.82f;   // color strength of characters, weapons and items: muted, so they look tougher
 
     static void AddJobs()
     {
+        jobFlat = true;   // everything: one color and one hard shade per part
+        jobVibrance = CalmUi;
         // Big pictures first, so they do not finish last on their own.
         One("loading", LoadingBackground);
+        One("appicon", AppIcon);
         One("ground", Sand);
         One("jungle", JungleArt);
 
+        jobBoxy = true;
+        jobVibrance = Calm;
         Eyes("7A4218", "FFFFFF", 1.1f);
         Many("player", 4, Player);
         Many("player", 5, PlayerIdle);
 
         Eyes("FF3D1A", "FFF3C0", 1.18f);
-        Many("crab", 2, f => Crab("enemy0_crab_" + f, f, 128, Paint.Hex("FF6B4A"), false));
-        Many("flyfish", 2, FlyingFish);
-        Many("seagull", 2, Seagull);
-        Many("spider", 2, Spider);
-        Many("mantis_", 2, Mantis);
+        Many("crab", 2, SmallCrab);
+        Many("flyfish", 2, SmallFlyingFish);
+        Many("seagull", 2, SmallSeagull);
+        Many("spider", 2, SmallSpider);
+        Many("mantis_", 2, SmallMantis);
         One("chapter2boss", Chapter2BossArt);
-        Many("jelly", 3, Jelly);
-        Many("starfish", 2, Starfish);
-        Many("octopus", 3, Octopus);
-        Many("hermit", 2, Hermit);
+        Many("jelly", 3, SmallJelly);
+        Many("starfish", 2, SmallStarfish);
+        Many("octopus", 3, SmallOctopus);
+        Many("hermit", 2, SmallHermit);
         Many("kingcrab", 2, f => Crab("enemy6_kingcrab_" + f, f, 256, Paint.Hex("E8333A"), true));
-        Many("squid", 3, Squid);
+        Many("squid", 3, SmallSquid);
         Many("hammerhead", 2, Hammerhead);
         Many("mantisshrimp", 2, MantisShrimp);
-        Many("swordfish", 2, Swordfish);
+        Many("swordfish", 2, SmallSwordfish);
 
-        jobVibrance = 1.2f;
         Eyes("9C4E16", "FFFFFF", 1.28f);
         Many("lightningorb", 5, LightningOrb);
         Many("lasersoldier", 5, LaserSoldier);
@@ -129,8 +161,10 @@ static partial class ArtGen
         Many("robinhood", 7, RobinHood);
         Many("rocketeer", 6, Rocketeer);
         Many("buddha", 4, Buddha);
+        AddLevelJobs();
+        Many("fx_aura", 4, FusionAura);
 
-        jobVibrance = 1.12f;
+        jobBoxy = false;
         One("weapon", LaserRifle);
         One("weapon", Gun);
         One("weapon", Smg);
@@ -150,6 +184,7 @@ static partial class ArtGen
         One("projectile", InkBlob);
         One("projectile", SwordBill);
         Many("projectile", 2, MagicOrb);
+        jobVibrance = 0.92f;   // effects stay the brightest thing on screen
 
         Many("fx_slash", SlashFrames, Slash);
         Many("fx_blast", 4, Blast);
@@ -162,11 +197,14 @@ static partial class ArtGen
         One("fx_heal", HealPlus);
         One("fx_fence", BarbedFence);
 
+        jobVibrance = CalmUi;
         One("pickup", Pearl);
+        jobCut = true;
         One("pickup", Chest);
         One("pickup", Meat);
         One("pickup", Magnet);
         One("item", ItemIcons);
+        jobCut = false;
         One("deco", Palm);
         One("deco", Rock);
         One("deco", BeachGrass);
@@ -178,22 +216,28 @@ static partial class ArtGen
         One("ui", HeroMarker);
         One("ui", StarIcon);
         One("digits", DigitAtlas);
+        jobCut = true;
         One("ui", UiArrow);
         One("ui", HomeIcons);
         One("ui", HomeTabs);
         One("ui", HomeShop);
         One("ui", HomeButtons);
+        jobCut = false;
         One("ui", PageBackgrounds);
+        jobCut = true;
         One("ui", UiTalentIcons);
-        One("ui", UiEquipIcons);
+        One("equip", UiEquipIcons);
         One("ui", UiExpIcon);
         One("ui", UiSkullIcon);
+        One("ui", UiPauseIcons);
         One("ui", UiPatrolArt);
         One("ui", UiTutorial);
+        jobCut = false;
     }
 
     static string P(string name)
     {
+        if (lv > 1) name = "level" + lv + "_" + name.Replace("companion_", "");   // see ArtLevels.cs
         return Path.Combine(dir, "Sprites", name + ".png");
     }
 
@@ -209,7 +253,9 @@ static partial class ArtGen
     // buttons, the close button and a white 9-slice rounded box (tinted by the UI for panels and pills).
     static void UiPatrolArt()
     {
+        Paint.Cut = false;   // a landscape
         PatrolBanner();
+        Paint.Cut = true;
         TitleTab();
         Divider();
         Stopwatch();
@@ -283,18 +329,21 @@ static partial class ArtGen
         using (var c = new Canvas(128, 128, 3f))
         {
             var skin = Paint.Hex("F6C9A0");
-            var camo = Paint.Hex("5E8C4A");
-            var camoDark = Paint.Hex("3F6533");
-            var camoLight = Paint.Hex("9CC27A");
+            var camo = T("5E8C4A", "2FA7B8", "F07A2A", "6A46C8", "F4F4FF");
+            var camoDark = T("3F6533", "1E7284", "B84A14", "40288A", "B8BCDC");
+            var camoLight = T("9CC27A", "8AE4E8", "FFB870", "A88AF4", "FFFFFF");
             var boots = Paint.Hex("3A3430");
             float[] breathe = { 0f, 1.2f, 2.4f, 1.2f };
             var bob = f <= 3 ? breathe[f] : 0f;
             var blink = f == 4;
 
+            var glow = T("5AC8FF", "7AFFE0", "FFE45A", "FF4FD0", "FFB01E");
+            c.Body();
+            LaserBack(c, bob);
             // Power pack on the back (blue glow), legs, boots.
             c.Add(Paint.RoundRect(30, 72 + bob, 18, 26, 5), Paint.Hex("6E7684"));
             c.Flush();
-            c.Fill(Paint.RoundRect(35, 78 + bob, 8, 14, 3), Paint.Hex("5AC8FF"));
+            c.Fill(Paint.RoundRect(35, 78 + bob, 8, 14, 3), T("5AC8FF", "7AFFE0", "FFE45A", "FF4FD0", "FFB01E"));
             c.Fill(Paint.RoundRect(37, 80 + bob, 4, 10, 2), Paint.Hex("D6F3FF"));
             c.Add(Paint.Ellipse(54, 114, 10, 6), boots);
             c.Add(Paint.Ellipse(76, 114, 10, 6), boots);
@@ -308,8 +357,10 @@ static partial class ArtGen
             c.Fill(Paint.Ellipse(72, 90 + bob, 6, 4), camoDark);
             c.Fill(Paint.Ellipse(62, 94 + bob, 4, 3), camoLight);
             c.Fill(Paint.RoundRect(44, 96 + bob * 0.5f, 40, 5, 2), Paint.Hex("3A3430"));
-            c.Fill(Paint.Ellipse(74, 80 + bob, 3.5f, 3.5f), Paint.Hex("5AC8FF"));
+            c.Fill(Paint.Ellipse(74, 80 + bob, 3.5f, 3.5f), T("5AC8FF", "7AFFE0", "FFE45A", "FF4FD0", "FFB01E"));
 
+            LaserBody(c, bob, glow);
+            c.Head(64, 75 + bob);
             // Head.
             var hy = 50 + bob;
             c.Add(Paint.Ellipse(64, hy, 28, 25), skin);
@@ -325,14 +376,15 @@ static partial class ArtGen
             c.Fill(Paint.Ellipse(84, hy - 18, 5, 4), camoLight);
             c.Add(Paint.RoundRect(50, hy - 22, 40, 11, 5), Paint.Hex("3C4250"));
             c.Flush();
-            c.Fill(Paint.Ellipse(61, hy - 16.5f, 7, 4), Paint.Hex("5AC8FF"));
-            c.Fill(Paint.Ellipse(79, hy - 16.5f, 7, 4), Paint.Hex("5AC8FF"));
+            c.Fill(Paint.Ellipse(61, hy - 16.5f, 7, 4), T("5AC8FF", "7AFFE0", "FFE45A", "FF4FD0", "FFB01E"));
+            c.Fill(Paint.Ellipse(79, hy - 16.5f, 7, 4), T("5AC8FF", "7AFFE0", "FFE45A", "FF4FD0", "FFB01E"));
             c.Fill(Paint.Ellipse(59, hy - 18, 2.5f, 1.5f), Color.White);
             c.Fill(Paint.Ellipse(77, hy - 18, 2.5f, 1.5f), Color.White);
             c.Add(Paint.Ellipse(38, hy + 2, 6, 8), Paint.Hex("3C4250"));
             c.Flush();
             c.Line(Paint.Hex("3C4250"), 2.5f, 40, hy + 8, 50, hy + 16);
 
+            LaserHat(c, hy, glow);
             // Face, looking right, determined.
             if (blink)
             {
@@ -348,11 +400,12 @@ static partial class ArtGen
             c.Brow(72, hy - 1, 82, hy - 3);
             c.Blush(52, hy + 15);
             c.Blush(86, hy + 15);
-            c.Line(Paint.Ink, 2.5f, 66, hy + 16, 75, hy + 15);
+            FaceMask(c, 64, hy, 28, 25, T("2C3A2C", "14404A", "5A2A18", "2A1E4A", "3A3C58"));
 
+            c.Whole();
             // Hands in front, where the rifle is held.
-            c.Add(Paint.Ellipse(80, 86 + bob, 6, 6), skin);
-            c.Add(Paint.Ellipse(90, 84 + bob, 6, 6), skin);
+            c.Add(Paint.RoundRect(74, 80 + bob, 12, 12, 4), Paint.Hex("2E2C30"));
+            c.Add(Paint.RoundRect(85, 78 + bob, 11, 12, 4), Paint.Hex("2E2C30"));
             c.Flush();
             c.Save(P("companion_lasersoldier_" + f));
         }
@@ -363,7 +416,7 @@ static partial class ArtGen
     {
         using (var c = new Canvas(160, 64, 3f))
         {
-            var white = Paint.Hex("E8ECF3");
+            var white = T("E8ECF3", "BFF0F0", "FF9A3E", "4A3A80", "FFC42E");
             var grey = Paint.Hex("8C95A6");
             var dark = Paint.Hex("3C4250");
             c.Add(Paint.RoundRect(8, 24, 26, 14, 5), grey);            // stock
@@ -375,8 +428,8 @@ static partial class ArtGen
             for (var i = 0; i < 3; i++)                                // energy coils
             {
                 var x = 64 + i * 13;
-                c.Fill(Paint.RoundRect(x, 20, 7, 18, 3), Paint.Hex("3FA9FF"));
-                c.Fill(Paint.RoundRect(x + 2, 22, 3, 14, 1.5f), Paint.Hex("CFF0FF"));
+                c.Fill(Paint.RoundRect(x, 20, 7, 18, 3), T("3FA9FF", "1ED0B0", "FFD02E", "FF3FC0", "FF5A3A"));
+                c.Fill(Paint.RoundRect(x + 2, 22, 3, 14, 1.5f), T("CFF0FF", "E0FFF6", "FFF6C0", "FFD0F4", "FFE0C0"));
             }
             c.Fill(Paint.Ellipse(67, 14, 5, 2.5f), Paint.Hex("5AC8FF"));    // scope lens
             c.Fill(Paint.Ellipse(146, 28, 12, 12), Color.FromArgb(90, 90, 190, 255)); // emitter glow
@@ -391,11 +444,13 @@ static partial class ArtGen
     // ---------- Kangaroo boxer: frames 0-3 bouncing on its toes (gloves up), 4 = punching, 5 = blink ----------
     static void KangarooBoxer(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
             float[] bounce = { 0f, -2f, -3.5f, -2f };
             var bob = f <= 3 ? bounce[f] : 0f;
-            KangarooFigure(c, Paint.Hex("C98A55"), Paint.Hex("F2D7B0"), Paint.Hex("E0302A"), Color.White,
+            KangarooFigure(c, T("C98A55", "D09A62", "B87448", "6E6A88", "F4B84A"), T("F2D7B0", "F2D7B0", "F2D7B0", "D8D4EA", "FFF0C8"),
+                T("E0302A", "2F7BE8", "2FB860", "9A46F0", "FFC42E"), Color.White,
                 f == 4 ? 2 : 0, bob, f == 5, false, f);
             c.Save(P("companion_kangaroo_" + f));
         }
@@ -406,6 +461,7 @@ static partial class ArtGen
     // on an orange shield. Orange sparks.
     static void BoltKangaroo(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
             float[] bounce = { 0f, -2f, -3.5f, -2f };
@@ -442,12 +498,15 @@ static partial class ArtGen
 
         if (electric)
         {
+            BoltBack(c, bx, bob, pose == 1 ? 6f : 0f);
             // Short cape behind, flying back more when it runs.
             var flutter = pose == 1 ? 14f : (frame % 2) * 3f;
             c.Add(Paint.Smooth(bx - 6, 66 + bob, bx - 22 - flutter, 80 + bob, bx - 30 - flutter, 102 + bob - flutter * 0.4f,
                 bx - 12, 98 + bob, bx + 2, 72 + bob), Paint.Darker(suit, 0.25f));
             c.Flush();
         }
+
+        if (!electric) KangarooBack(c, bx, bob);
 
         // Tail, feet, haunch.
         c.Add(Paint.Smooth(44, 98 + bob, 24, 106, 10, 116, 16, 120, 32, 114, 50, 106 + bob), dark);
@@ -479,7 +538,10 @@ static partial class ArtGen
         else
         {
             c.Patch(Paint.Ellipse(bx + 4, 88 + bob, 11, 15), belly);
+            KangarooBody(c, bx, bob);
         }
+
+        if (electric) BoltArmor(c, bx, bob);
 
         // Head with long ears.
         var hx = 66 + lean;
@@ -515,6 +577,9 @@ static partial class ArtGen
         c.Brow(hx + 11, hy - 9, hx + 19, hy - 11);
         c.Blush(hx - 7, hy + 8);
         c.Line(Paint.Ink, 2.5f, hx + 13, hy + 13, hx + 21, hy + 12);
+
+        if (electric) BoltCrest(c, hx, hy);
+        else KangarooHat(c, hx, hy);
 
         // Arms and gloves.
         if (pose == 2)
@@ -569,7 +634,7 @@ static partial class ArtGen
     {
         using (var c = new Canvas(96, 64, 3f))
         {
-            var red = Paint.Hex("E0302A");
+            var red = T("E0302A", "2F7BE8", "2FB860", "9A46F0", "FFC42E");
             c.Add(Paint.RoundRect(14, 18, 18, 28, 5), Color.White);
             c.Add(Paint.Smooth(30, 14, 56, 8, 80, 16, 86, 32, 80, 48, 56, 54, 30, 50), red);
             c.Add(Paint.Ellipse(52, 48, 13, 7), red);
@@ -585,11 +650,12 @@ static partial class ArtGen
     // ---------- Storm owl (thunder god): frames 0-3 hovering on a storm cloud (wings flap), 4 = calling the storm, 5 = blink ----------
     static void StormOwl(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var body = Paint.Hex("6A5FB0");
-            var light = Paint.Hex("B9B2EA");
-            var cloud = Paint.Hex("C9CDE0");
+            var body = T("6A5FB0", "2F98C0", "34488E", "8E2A3E", "FFF4DA");
+            var light = T("B9B2EA", "C4F0F4", "A8C0F4", "F4AE98", "FFDC84");
+            var cloud = T("C9CDE0", "E0F4FA", "94A0C4", "6A5468", "FFDC7A");
             float[] flaps = { 0f, -6f, -11f, -6f };
             var cast = f == 4;
             var flap = f <= 3 ? flaps[f] : 0f;
@@ -600,7 +666,7 @@ static partial class ArtGen
             c.Add(Paint.Ellipse(84, 108, 18, 11), cloud);
             c.Add(Paint.Ellipse(64, 104, 22, 14), cloud);
             c.Flush();
-            c.Fill(Paint.Ellipse(64, 112, 34, 4), Paint.Hex("A2A8C4"));
+            c.Fill(Paint.Ellipse(64, 112, 34, 4), T("A2A8C4", "B0D4E0", "6A769E", "46344A", "F0B03A"));
 
             // Wings.
             if (cast)
@@ -624,6 +690,7 @@ static partial class ArtGen
             for (var k = 0; k < 3; k++)
                 c.Line(Paint.Darker(light, 0.25f), 2f, 56 + k * 8, 84 + bob, 59 + k * 8, 88 + bob, 62 + k * 8, 84 + bob);
 
+            OwlBody(c, bob);
             // Face disc, eyes, beak.
             c.Patch(Paint.Ellipse(55, 62 + bob, 12, 11), light);
             c.Patch(Paint.Ellipse(73, 62 + bob, 12, 11), light);
@@ -650,8 +717,9 @@ static partial class ArtGen
             c.Add(Paint.Poly(60, 68 + bob, 68, 68 + bob, 64, 77 + bob), Paint.Hex("F2B13C"));
             c.Flush();
 
+            OwlHat(c, bob);
             // Gold bolt badge on the chest.
-            c.Fill(Paint.Poly(66, 92 + bob, 60, 101 + bob, 64, 101 + bob, 61, 109 + bob, 70, 98 + bob, 66, 98 + bob, 69, 92 + bob),
+            if (lv <= 2) c.Fill(Paint.Poly(66, 92 + bob, 60, 101 + bob, 64, 101 + bob, 61, 109 + bob, 70, 98 + bob, 66, 98 + bob, 69, 92 + bob),
                 Paint.Hex("FFE36B"));
 
             if (cast)
@@ -675,6 +743,7 @@ static partial class ArtGen
     // ---------- Crimson Mech (fusion): frames 0-3 hovering (thruster flames flicker), 4 = firing (chest core blazing) ----------
     static void RedMech(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
             var red = Paint.Hex("D9342B");
@@ -687,6 +756,7 @@ static partial class ArtGen
             float[] flames = { 10f, 14f, 8f, 12f, 16f };
             var flame = flames[f];
 
+            MechBack(c, firing);
             // Thruster flames under the boots.
             c.Fill(Paint.Poly(46, 110, 58, 110, 52, 110 + flame), Color.FromArgb(200, 120, 200, 255));
             c.Fill(Paint.Poly(70, 110, 82, 110, 76, 110 + flame), Color.FromArgb(200, 120, 200, 255));
@@ -747,6 +817,7 @@ static partial class ArtGen
             c.Glow(73, 39, 11, 9, Color.FromArgb(200, 60, 230, 255));
             c.FillFlat(Paint.Poly(50, 35, 61, 39, 60, 43, 51, 43), firing ? Color.White : Paint.Hex("9FF6FF"));
             c.FillFlat(Paint.Poly(79, 35, 68, 39, 69, 43, 78, 43), firing ? Color.White : Paint.Hex("9FF6FF"));
+            MechCrest(c);
             c.Save(P("companion_redmech_" + f));
         }
     }
@@ -756,8 +827,8 @@ static partial class ArtGen
     {
         for (var f = 0; f < 2; f++) FlytrapQueen(f);
         for (var f = 0; f < 2; f++) MushroomKing(f);
-        for (var f = 0; f < 2; f++) FlytrapSprout(f);
-        for (var f = 0; f < 2; f++) Mushling(f);
+        for (var f = 0; f < 2; f++) SmallSprout(f);
+        for (var f = 0; f < 2; f++) SmallMushling(f);
         RootThorn();
         RootMycelium();
         Seed();
@@ -895,9 +966,7 @@ static partial class ArtGen
             var wood = Paint.Hex("A8642E");
             var gold = Paint.Hex("FFC93C");
             c.Add(Paint.RoundRect(18, 58, 92, 52, 8), wood);
-            var lid = new GraphicsPath();
-            lid.AddArc(18, 26, 92, 60, 180, 180);
-            lid.CloseFigure();
+            var lid = Paint.Poly(18, 58, 18, 42, 32, 26, 96, 26, 110, 42, 110, 58);
             c.Add(lid, Paint.Lighter(wood, 0.1f));
             c.Flush();
             c.Add(Paint.RoundRect(16, 54, 96, 10, 4), gold);
@@ -976,9 +1045,6 @@ static partial class ArtGen
             // Bone in the middle (slightly toward the top)
             using (var b = new SolidBrush(Paint.Ink)) c.G.FillEllipse(b, 28, -13, 13, 15);
             using (var b = new SolidBrush(Paint.Hex("FFF4E4"))) c.G.FillEllipse(b, 30, -11, 9, 11);
-            // Wet shine on the meat
-            using (var b = new SolidBrush(Color.FromArgb(190, 255, 255, 255))) c.G.FillEllipse(b, 12, -22, 8, 18);
-            using (var b = new SolidBrush(Color.FromArgb(170, 255, 255, 255))) c.G.FillEllipse(b, 42, 12, 5, 8);
             c.G.Restore(state);
 
             // Little shine on the bone knob
@@ -999,16 +1065,7 @@ static partial class ArtGen
     {
         using (var c = new Canvas(96, 96, 3f))
         {
-            var u = new GraphicsPath();
-            u.AddArc(18, 18, 60, 60, 0, 180);
-            u.AddLine(18, 48, 18, 30);
-            u.AddLine(18, 30, 34, 30);
-            u.AddLine(34, 30, 34, 48);
-            u.AddArc(34, 34, 28, 28, 180, -180);
-            u.AddLine(62, 48, 62, 30);
-            u.AddLine(62, 30, 78, 30);
-            u.AddLine(78, 30, 78, 48);
-            u.CloseFigure();
+            var u = Paint.Poly(18, 30, 34, 30, 34, 53, 42, 62, 54, 62, 62, 53, 62, 30, 78, 30, 78, 60, 61, 78, 35, 78, 18, 60);
             c.Add(u, Paint.Hex("E8333A"));
             c.Flush();
             c.Add(Paint.RoundRect(17, 14, 18, 18, 3), Paint.Hex("D8DEE8"));
@@ -1053,10 +1110,11 @@ static partial class ArtGen
     // Frames 0-3 = idle loop (breathing, tail sway), 4 = throwing pose with the arm up, 5 = blink.
     static void Monkey(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("B8682A");
-            var face = Paint.Hex("F2C99A");
+            var fur = T("B8682A", "B8682A", "A05A34", "6E5A78", "F5AE34");
+            var face = T("F2C99A", "F2C99A", "F2C99A", "E8CDBE", "FFEEC4");
             var throwing = f == 4;
             var blink = f == 5;
             var idle = throwing ? 0 : (blink ? 0 : f);
@@ -1065,6 +1123,8 @@ static partial class ArtGen
             var bob = throwing ? -3f : breathe[idle];
             var sway = throwing ? 2f : tailSway[idle];
             var widen = throwing ? 0f : breathe[idle] * 0.5f;  // belly gets a bit wider as it sinks
+            c.Body();
+            MonkeyBack(c, bob);
             // Curly tail behind
             c.Limb(fur, 7, 40, 96, 22 + sway * 0.4f, 92, 16 + sway, 76, 26 + sway, 66 + sway * 0.3f, 34 + sway * 0.6f, 72);
             // Body and feet
@@ -1073,10 +1133,12 @@ static partial class ArtGen
             c.Add(Paint.Ellipse(64, 92 + bob * 0.5f, 24 + widen, 22 - widen * 0.5f), fur);
             c.Flush();
             c.Patch(Paint.Ellipse(64, 96 + bob * 0.5f, 14 + widen * 0.5f, 13), face);
+            MonkeyBody(c, bob);
             // Arm: down holding the banana (swinging a little), or raised to throw
             if (!throwing) c.Limb(fur, 9, 84, 86 + bob * 0.5f, 96, 98 + bob * 0.4f);
             else c.Limb(fur, 9, 82, 80 + bob, 98, 56);
             c.Flush();
+            c.Head(64, 76 + bob);
             // Head with big ears
             c.Add(Paint.Ellipse(36, 50 + bob, 11, 11), fur);
             c.Add(Paint.Ellipse(92, 50 + bob, 11, 11), fur);
@@ -1098,10 +1160,12 @@ static partial class ArtGen
             c.Laugh(66, 64 + bob, 14, 6.5f);
             c.Blush(48, 64 + bob);
             c.Blush(82, 64 + bob);
+            MonkeyHat(c, 64, 52 + bob);
+            c.Whole();
             // Banana in the hand
             var bx = throwing ? 100f : 98f;
             var by = throwing ? 50f : 100f + bob * 0.4f;
-            c.Add(BananaPath(bx, by, 0.55f), Paint.Hex("FFD93A"));
+            c.Add(BananaPath(bx, by, 0.55f), T("FFD93A", "FFD93A", "B8E03A", "FF9A2E", "FFF27A"));
             c.Flush();
             c.Save(P("companion_monkey_" + f));
         }
@@ -1112,11 +1176,12 @@ static partial class ArtGen
     // 5 = slash (sword swung forward), 6 = blink.
     static void Otter(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("9C6038");
-            var belly = Paint.Hex("F3E2C4");
-            var band = Paint.Hex("E8443A");
+            var fur = T("9C6038", "7E6A62", "9C6038", "7A86A0", "F0D8B0");
+            var belly = T("F3E2C4", "EFE4D4", "F3E2C4", "EEF2F8", "FFFFFF");
+            var band = lv == 2 ? Paint.Hex("2F7BE8") : Paint.Hex("E8443A");
             var dash = f == 4;
             var slash = f == 5;
             var blink = f == 6;
@@ -1125,6 +1190,8 @@ static partial class ArtGen
             var bob = f <= 3 ? breathe[f] : f == 7 ? -4f : f == 8 ? 1f : 0f;
             var lean = dash ? 7f : slash ? 4f : 0f;   // upper body leans toward the enemy
 
+            c.Body();
+            OtterBack(c, bob, lean);
             if (dash) Sword(c, 46, 86, 195f, 36);    // held back, behind the body
             // Tail and feet
             c.Limb(fur, 10, 48, 104, 32, 109 - bob * 0.5f, 18, 100 - bob);
@@ -1135,6 +1202,8 @@ static partial class ArtGen
             c.Flush();
             c.Patch(Paint.Ellipse(67 + lean * 0.5f, 95 + bob * 0.5f, 14, 15), belly);
 
+            OtterBody(c, bob, lean);
+            c.Head(62 + lean, 76 + bob);
             // Head with small round ears
             var hx = 62 + lean;
             var hy = 52 + bob;
@@ -1145,10 +1214,14 @@ static partial class ArtGen
             c.Patch(Paint.Ellipse(hx - 21, hy - 19, 4, 4), belly);
             c.Patch(Paint.Ellipse(hx + 21, hy - 19, 4, 4), belly);
             // Red headband with tails flying behind
+            if (lv <= 2)
+            {
             c.Add(Paint.Poly(hx - 26, hy - 12, hx - 42, hy - 20 - (dash ? 5 : 0), hx - 38, hy - 6), band);
             c.Add(Paint.Poly(hx - 26, hy - 10, hx - 40, hy - 2 - (dash ? 3 : 0), hx - 32, hy + 2), band);
             c.Add(Paint.Smooth(hx - 29, hy - 14, hx, hy - 20, hx + 29, hy - 14, hx + 29, hy - 6, hx, hy - 11, hx - 29, hy - 6), band);
             c.Flush();
+            }
+            else OtterHat(c, hx, hy);
             // Muzzle, eyes, whiskers
             c.Patch(Paint.Ellipse(hx + 5, hy + 10, 15, 11), belly);
             if (blink)
@@ -1168,6 +1241,7 @@ static partial class ArtGen
             c.Line(Paint.Ink, 1.5f, hx + 16, hy + 12, hx + 27, hy + 13);
             c.Blush(hx - 12, hy + 10);
 
+            c.Whole();
             // Arm and sword in front
             if (slash)
             {
@@ -1192,11 +1266,12 @@ static partial class ArtGen
     // 5 = smash (club swung down in front), 6 = blink.
     static void Pig(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var skin = Paint.Hex("F4A3B4");
-            var dark = Paint.Hex("E07F95");
-            var belly = Paint.Hex("FCD3DC");
+            var skin = T("F4A3B4", "F4A3B4", "EE8C8C", "B484B8", "FFC0B4");
+            var dark = T("E07F95", "E07F95", "CC5E62", "8A5A94", "F08A8A");
+            var belly = T("FCD3DC", "FCD3DC", "FFC8BC", "E0C0E4", "FFE6D8");
             var dash = f == 4;
             var smash = f == 5;
             var blink = f == 6;
@@ -1205,6 +1280,8 @@ static partial class ArtGen
             var bob = f <= 3 ? breathe[f] : f == 7 ? -4f : f == 8 ? 1f : 0f;
             var lean = dash ? 6f : smash ? 5f : 0f;
 
+            c.Body();
+            PigBack(c, bob, lean);
             if (dash) Club(c, 50, 70, 130f, 40);     // raised behind the head
             // Curly tail and feet
             c.Limb(dark, 4f, 42, 98 - bob * 0.5f, 32, 99 - bob, 25, 92 - bob, 30, 86 - bob, 34, 91 - bob);
@@ -1215,6 +1292,8 @@ static partial class ArtGen
             c.Flush();
             c.Patch(Paint.Ellipse(68 + lean * 0.5f, 96 + bob * 0.5f, 15, 14), belly);
 
+            PigBody(c, bob, lean);
+            c.Head(62 + lean, 77 + bob);
             // Head with floppy triangle ears
             var hx = 62 + lean;
             var hy = 52 + bob;
@@ -1264,6 +1343,8 @@ static partial class ArtGen
             else c.Smile(hx + 4, hy + 21, 9, 3);
             c.Blush(hx - 16, hy + 9);
 
+            PigHat(c, hx, hy);
+            c.Whole();
             // Arm and club in front
             if (buff)
             {
@@ -1299,9 +1380,10 @@ static partial class ArtGen
     // 6 = waiting for the staff to come back (hand held out, empty).
     static void Wukong(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("C98A3E");
+            var fur = Paint.Hex("D9963E");
             var face = Paint.Hex("F6D2A2");
             var red = Paint.Hex("D9342B");
             var gold = Paint.Hex("FFC83A");
@@ -1315,6 +1397,8 @@ static partial class ArtGen
             var bob = f <= 3 ? breathe[f] : throwing ? -3f : 0f;
             var cape = f <= 3 ? new[] { 0f, -2f, -4f, -2f }[f] : throwing ? 4f : 1f;
 
+            c.Body();
+            WukongBack(c, bob);
             // Red cape flowing behind, curly tail
             c.Add(Paint.Smooth(52, 74 + bob, 30, 84 + cape, 14, 108 + cape * 0.5f, 30, 112, 50, 104), red);
             c.Limb(fur, 7, 42, 100, 24, 98, 18 + cape * 0.3f, 80, 28, 74);
@@ -1324,12 +1408,9 @@ static partial class ArtGen
             c.Add(Paint.Ellipse(64, 92 + bob * 0.5f, 23, 21), fur);
             c.Flush();
             c.Patch(Paint.Ellipse(66, 96 + bob * 0.5f, 13, 12), face);
-            // Golden armor vest with a red belt
-            c.Fill(Paint.Poly(46, 80 + bob * 0.5f, 82, 80 + bob * 0.5f, 78, 100 + bob * 0.5f, 50, 100 + bob * 0.5f),
-                Color.FromArgb(235, 255, 200, 58));
-            c.Fill(Paint.RoundRect(46, 98 + bob * 0.5f, 36, 7, 3), red);
-            c.Fill(Paint.Ellipse(64, 101.5f + bob * 0.5f, 4, 4), gold);
+            WukongArmor(c, bob);
 
+            c.Whole();
             // Staff held upright in the front hand (idle / blink)
             if (holding)
             {
@@ -1340,6 +1421,7 @@ static partial class ArtGen
                 c.Line(Color.FromArgb(120, 255, 255, 255), 2f, 95, 30 + bob * 0.6f, 95, 104 + bob * 0.6f);
             }
 
+            c.Head(64, 75 + bob);
             // Head with ears
             var hy = 50 + bob;
             c.Add(Paint.Ellipse(36, hy, 10, 10), fur);
@@ -1355,6 +1437,7 @@ static partial class ArtGen
             c.Add(Paint.Poly(90, hy - 13, 98, hy - 26, 86, hy - 15), gold);
             c.Flush();
             c.Fill(Paint.Ellipse(64, hy - 12.5f, 3.5f, 3.5f), red);
+            WukongCrown(c, hy);
             // Brave eyebrows, eyes
             if (blink)
             {
@@ -1383,6 +1466,7 @@ static partial class ArtGen
                 c.Blush(83, hy + 13);
             }
 
+            c.Whole();
             // Front arm
             if (throwing) c.Limb(fur, 9, 80, 82 + bob, 100, 58);
             else if (pluck) c.Limb(fur, 9, 80, 88, 78, 70);
@@ -1421,27 +1505,35 @@ static partial class ArtGen
     // 0-3 = idle loop, 4 = blink, 5 = reloading (looking down at the gun, sweat drop).
     static void Bear(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("C07A3C");
-            var light = Paint.Hex("FFE0B0");
+            var fur = T("C07A3C", "A8703E", "8A6044", "F0F4FC", "F0AA34");
+            var light = T("FFE0B0", "FFE0B0", "F2D4AC", "D4E2F6", "FFF2C8");
             var cap = Paint.Hex("F07A2A");
             float[] breathe = { 0f, 1.3f, 2.6f, 1.3f };
             var bob = f <= 3 ? breathe[f] : 0f;
             var blink = f == 4;
             var reload = f == 5;
 
+            c.Body();
+            BearBack(c, bob);
             // Feet, round body with a strap
             c.Add(Paint.Ellipse(50, 114, 11, 6.5f), fur);
             c.Add(Paint.Ellipse(78, 114, 11, 6.5f), fur);
             c.Add(Paint.Ellipse(64, 92 + bob * 0.5f, 27 + bob * 0.3f, 23 - bob * 0.2f), fur);
             c.Flush();
             c.Patch(Paint.Ellipse(66, 96 + bob * 0.5f, 16, 14), light);
+            BearBody(c, bob);
+            if (lv < 5)
+            {
             c.Limb(Paint.Hex("7A4426"), 6f, 45, 76 + bob * 0.5f, 62, 94 + bob * 0.5f, 84, 105 + bob * 0.5f);
             for (var k = 0; k < 4; k++)
                 c.Add(Paint.RoundRect(49 + k * 8, 78 + k * 6.5f + bob * 0.5f, 5, 10, 2.5f), Paint.Hex("FFC02E"), Matter.Shiny);   // bullets on the strap
             c.FlushThin(0.55f);
+            }
 
+            c.Head(64, 75 + bob);
             // Head with round ears and an orange hunter cap
             var hy = 50 + bob;
             c.Add(Paint.Ellipse(40, hy - 18, 9, 9), fur);
@@ -1450,6 +1542,8 @@ static partial class ArtGen
             c.Flush();
             c.Patch(Paint.Ellipse(40, hy - 18, 4.5f, 4.5f), light);
             c.Patch(Paint.Ellipse(88, hy - 18, 4.5f, 4.5f), light);
+            if (!BearHat(c, hy))
+            {
             var dome = new GraphicsPath();
             dome.AddArc(40, hy - 32, 48, 34, 180, 180);
             dome.CloseFigure();
@@ -1457,6 +1551,7 @@ static partial class ArtGen
             c.Add(Paint.RoundRect(62, hy - 18, 36, 7, 3.5f), Paint.Darker(cap, 0.15f));   // brim to the right
             c.Flush();
             c.Fill(Paint.Ellipse(64, hy - 31, 3.5f, 3.5f), Paint.Darker(cap, 0.25f));
+            }
             // Muzzle, nose, eyes
             c.Patch(Paint.Ellipse(70, hy + 10, 15, 11), light);
             c.Fill(Paint.Ellipse(72, hy + 5, 5, 3.5f), Paint.Ink);
@@ -1480,6 +1575,7 @@ static partial class ArtGen
             c.Blush(48, hy + 10);
             c.Blush(92, hy + 10);
 
+            c.Whole();
             // Paws in front, where the rifle is held
             c.Add(Paint.Ellipse(82, 88 + bob * 0.5f, 7, 7), fur);
             c.Add(Paint.Ellipse(94, 86 + bob * 0.5f, 7, 7), fur);
@@ -1493,9 +1589,9 @@ static partial class ArtGen
     {
         using (var c = new Canvas(192, 48, 3f))
         {
-            var wood = Paint.Hex("A0602E");
-            var metal = Paint.Hex("4A505C");
-            var dark = Paint.Hex("2C3038");
+            var wood = T("A0602E", "5E8A3E", "6A5A4A", "2F6FC8", "FFFFFF");
+            var metal = T("4A505C", "4A505C", "5A7048", "B8C4D8", "FFC42E");
+            var dark = T("2C3038", "2C3038", "2C3038", "4A5878", "B8720E");
             c.Add(Paint.Poly(6, 18, 52, 16, 58, 30, 14, 38, 6, 34), wood);               // stock
             c.Add(Paint.RoundRect(64, 28, 12, 16, 3), dark);                            // magazine
             c.Add(Paint.RoundRect(46, 16, 66, 15, 5), metal);                            // receiver
@@ -1518,14 +1614,16 @@ static partial class ArtGen
         using (var c = new Canvas(128, 128, 3f))
         {
             var skin = Paint.Hex("F6C9A0");
-            var hat = Paint.Hex("A8683A");
-            var vest = Paint.Hex("7A4A2A");
-            var shirt = Paint.Hex("F2E6D0");
-            var jeans = Paint.Hex("3E5F9A");
+            var hat = Paint.Hex("4A3A6A");
+            var vest = Paint.Hex("4A3A6A");
+            var shirt = Paint.Hex("C82A3A");
+            var jeans = Paint.Hex("3A3456");
             float[] breathe = { 0f, 1.2f, 2.4f, 1.2f };
             var bob = f <= 3 ? breathe[f] : 0f;
             var blink = f == 4;
 
+            c.Body();
+            CowboyBack(c, bob);
             // Legs, boots
             c.Add(Paint.Ellipse(52, 115, 11, 6), Paint.Hex("5A3A22"));
             c.Add(Paint.Ellipse(78, 115, 11, 6), Paint.Hex("5A3A22"));
@@ -1540,9 +1638,9 @@ static partial class ArtGen
             c.Fill(Paint.Star(50, 86 + bob, 4.5f, 2f, 5, -90f), Paint.Hex("FFD24A"));       // sheriff star
             c.Fill(Paint.RoundRect(42, 97 + bob * 0.5f, 44, 6, 2), Paint.Hex("4A3020"));
             c.Fill(Paint.RoundRect(58, 96 + bob * 0.5f, 12, 8, 2), Paint.Hex("E8C040"));
-            // Red bandana knotted at the neck
-            c.Fill(Paint.Poly(52, 70 + bob, 78, 70 + bob, 65, 82 + bob), Paint.Hex("D83A32"));
+            CowboyGear(c, bob);
 
+            c.Head(64, 75 + bob);
             // Head
             var hy = 50 + bob;
             c.Add(Paint.Ellipse(64, hy, 27, 24), skin);
@@ -1553,6 +1651,7 @@ static partial class ArtGen
             c.Flush();
             c.Fill(Paint.RoundRect(43, hy - 19, 42, 6, 2), Paint.Hex("4A3020"));
             c.Line(Color.FromArgb(90, 255, 255, 255), 2.5f, 50, hy - 30, 56, hy - 22);
+            CowboyHat(c, hy);
             // Determined face
             if (blink)
             {
@@ -1566,9 +1665,10 @@ static partial class ArtGen
             }
             c.Line(Paint.Ink, 2.5f, 51, hy - 5, 63, hy - 3);
             c.Line(Paint.Ink, 2.5f, 70, hy - 3, 83, hy - 5);
-            c.Laugh(70, hy + 14, 13, 5.5f);
+            FaceMask(c, 64, hy, 27, 24, Paint.Hex("B8282E"));
             c.Blush(50, hy + 13);
             c.Blush(86, hy + 13);
+            c.Whole();
             // Hands in front
             c.Add(Paint.Ellipse(80, 88 + bob * 0.5f, 6.5f, 6.5f), skin);
             c.Add(Paint.Ellipse(92, 86 + bob * 0.5f, 6.5f, 6.5f), skin);
@@ -1615,10 +1715,11 @@ static partial class ArtGen
     // 0-3 = idle loop (tipsy sway), 4 = blink, 5 = firing (shouting). The flamethrower is drawn by the game.
     static void FlameBear(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("B0662E");
-            var light = Paint.Hex("FFDDAC");
+            var fur = Paint.Hex("C8502A");
+            var light = Paint.Hex("FFD08A");
             var tank = Paint.Hex("D8342C");
             float[] breathe = { 0f, 1.3f, 2.6f, 1.3f };
             float[] sway = { 0f, 1.5f, 0f, -1.5f };
@@ -1627,6 +1728,8 @@ static partial class ArtGen
             var blink = f == 4;
             var firing = f == 5;
 
+            FlameMane(c, 64 + sx, 50 + bob, f);
+            c.Body();
             // Fuel tank on its back (behind the body), with a yellow hazard band and a valve on top
             c.Add(Paint.RoundRect(23, 55 + bob * 0.5f, 12, 12, 3), Paint.Hex("7C8798"), Matter.Shiny);
             c.Add(Paint.RoundRect(17, 62 + bob * 0.5f, 24, 43, 10), tank, Matter.Shiny);
@@ -1641,6 +1744,8 @@ static partial class ArtGen
             c.Patch(Paint.Ellipse(66 + sx * 0.4f, 96 + bob * 0.5f, 16, 14), light);
             c.Limb(Paint.Hex("5B6478"), 4.5f, 40, 77 + bob * 0.5f, 56, 87 + bob * 0.5f, 84, 91 + bob * 0.5f);   // hose
 
+            FlameBearBody(c, sx, bob);
+            c.Head(64 + sx, 75 + bob);
             // Head, tilted a little with the sway; red headband tied at the back (Chi Pheo style)
             var hx = 64 + sx;
             var hy = 50 + bob;
@@ -1650,12 +1755,13 @@ static partial class ArtGen
             c.Flush();
             c.Patch(Paint.Ellipse(hx - 24, hy - 18, 4.5f, 4.5f), light);
             c.Patch(Paint.Ellipse(hx + 24, hy - 18, 4.5f, 4.5f), light);
-            var band = Paint.Hex("C8282A");
+            var band = Paint.Hex("3A2A3A");
             c.Add(Paint.Smooth(hx - 31, hy - 12, hx, hy - 18, hx + 31, hy - 12, hx + 30, hy - 4, hx, hy - 9, hx - 30, hy - 4), band);
             c.Flush();
             c.Add(Paint.Poly(hx - 28, hy - 12, hx - 42, hy - 20, hx - 40, hy - 8), band);   // knot tails
             c.Add(Paint.Poly(hx - 28, hy - 10, hx - 44, hy - 4, hx - 36, hy + 2), band);
             c.Flush();
+            FlameBearHorns(c, hx, hy);
             // Muzzle, big red drunk nose, droopy eyes
             c.Patch(Paint.Ellipse(hx + 6, hy + 10, 15, 11), light);
             c.Add(Paint.Ellipse(hx + 8, hy + 5, 6, 4.5f), Paint.Hex("FF4238"), Matter.Shiny);
@@ -1686,6 +1792,7 @@ static partial class ArtGen
             c.Blush(hx - 16, hy + 10);
             c.Blush(hx + 24, hy + 9);
 
+            c.Whole();
             // Paws in front, where the flamethrower is held
             c.Add(Paint.Ellipse(82, 88 + bob * 0.5f, 7, 7), fur);
             c.Add(Paint.Ellipse(94, 86 + bob * 0.5f, 7, 7), fur);
@@ -1727,12 +1834,13 @@ static partial class ArtGen
         using (var c = new Canvas(128, 128, 3f))
         {
             var skin = Paint.Hex("F4CDA4");
-            var robe = Paint.Hex("F2A230");
-            var sash = Paint.Hex("C9561E");
-            var wood = Paint.Hex("A8482A");
+            var robe = T("F2A230", "D8482E", "4A8AE0", "8A46C8", "FFF8EA");
+            var sash = T("C9561E", "FFC42E", "FFF4E0", "FFC42E", "FFB01E");
+            var wood = T("A8482A", "8A5A2A", "2F6FA8", "B8242E", "FFC42E");
             var hit = f == 2;
             var sway = f == 1 ? 1f : 0f;
 
+            MonkBack(c, 46 + sway);
             // Crossed legs: a wide robe base, feet tucked in
             c.Add(Paint.Ellipse(58, 106, 40, 14), robe);
             c.Add(Paint.Ellipse(38, 108, 9, 5), skin);
@@ -1743,10 +1851,11 @@ static partial class ArtGen
             c.Fill(Paint.Poly(44, 70 + sway, 54, 66 + sway, 80, 100, 70, 104), sash);
             c.Line(Paint.Darker(robe, 0.2f), 2f, 40, 104, 58, 112, 78, 106);
 
+            MonkBase(c);
             // Wooden fish drum in front (round, with a carved mouth slit)
             c.Add(Paint.Ellipse(100, 106, 17, 13), wood);
             c.Flush();
-            c.Line(Paint.Hex("5A2414"), 3f, 88, 104, 104, 101, 114, 106);
+            c.Line(T("5A2414", "4A2A14", "143A66", "5A0E20", "A85A0E"), 3f, 88, 104, 104, 101, 114, 106);
             c.Shine(96, 99, 7, 3, 110);
             if (hit)
             {
@@ -1756,6 +1865,7 @@ static partial class ArtGen
                 c.Line(Paint.Hex("FFE680"), 2.5f, 100, 82, 100, 75);
             }
 
+            MonkBody(c, sway);
             // Bald head with the ordination dots, peaceful closed eyes
             var hy = 46 + sway;
             c.Add(Paint.Ellipse(58, hy, 25, 24), skin);
@@ -1774,6 +1884,7 @@ static partial class ArtGen
             c.Blush(50, hy + 9);
             c.Blush(80, hy + 9);
 
+            MonkHat(c, hy);
             // Left hand: prayer hand at the chest with prayer beads
             c.Add(Paint.Ellipse(56, 82 + sway, 6, 8), skin);
             c.Flush();
@@ -1807,8 +1918,8 @@ static partial class ArtGen
         {
             var skin = Paint.Hex("E9B48A");
             var flush = Paint.Hex("E06A5A");
-            var shirt = Paint.Hex("A8622C");
-            var pants = Paint.Hex("4A5684");
+            var shirt = T("A8622C", "3F9A4E", "2F78D0", "4A4666", "FFC42E");
+            var pants = T("4A5684", "7A5A3A", "E8E0D0", "2E2A40", "C8242E");
             var throwing = f == 4;
             var hic = f == 5;
             float[] leanX = { 0f, 3f, 1f, -3f };
@@ -1816,6 +1927,8 @@ static partial class ArtGen
             var lx = f <= 3 ? leanX[f] : throwing ? 4f : -2f;
             var ly = f <= 3 ? leanY[f] : 0f;
 
+            c.Body();
+            DrunkBack(c, lx, ly);
             // Legs apart (unsteady), bare feet
             c.Add(Paint.Ellipse(46, 116, 9, 5), skin);
             c.Add(Paint.Ellipse(80, 116, 9, 5), skin);
@@ -1826,10 +1939,12 @@ static partial class ArtGen
             c.Add(Paint.RoundRect(42 + lx * 0.5f, 68 + ly, 44, 32, 11), shirt);
             c.Flush();
             c.Patch(Paint.Smooth(56 + lx * 0.5f, 69 + ly, 73 + lx * 0.5f, 69 + ly, 69 + lx * 0.5f, 84 + ly, 65 + lx * 0.5f, 92 + ly, 60 + lx * 0.5f, 84 + ly), skin);   // open shirt
-            c.Add(Paint.RoundRect(41 + lx * 0.5f, 90 + ly * 0.6f, 46, 9, 4), Paint.Hex("E8352E"));   // red sash
-            c.Add(Paint.Spike(48 + lx * 0.5f, 94 + ly * 0.6f, 56 + lx * 0.5f, 96 + ly * 0.6f, 44 + lx, 112, 0.1f), Paint.Hex("E8352E"));
+            c.Add(Paint.RoundRect(41 + lx * 0.5f, 90 + ly * 0.6f, 46, 9, 4), T("E8352E", "F0B830", "E8352E", "B45AFF", "FFFFFF"));   // red sash
+            c.Add(Paint.Spike(48 + lx * 0.5f, 94 + ly * 0.6f, 56 + lx * 0.5f, 96 + ly * 0.6f, 44 + lx, 112, 0.1f), T("E8352E", "F0B830", "E8352E", "B45AFF", "FFFFFF"));
             c.Flush();
 
+            DrunkBody(c, lx, ly);
+            c.Head(64 + lx, 70 + ly);
             // Head: shaved, stubble, red nose and cheeks, scar, sleepy eyes, crooked grin
             var hx = 64 + lx;
             var hy = 46 + ly;
@@ -1837,13 +1952,16 @@ static partial class ArtGen
             c.Add(Paint.Ellipse(hx - 24, hy + 2, 5, 7), skin);
             c.Flush();
             // Messy black topknot tied with a red cord, sideburns
-            var hair = Paint.Hex("3B2A48");
+            var hair = T("3B2A48", "3B2A48", "C8401E", "7A3FE0", "F4F0FF");
+            if (lv < 5)
+            {
             c.Add(Paint.Spike(hx - 12, hy - 20, hx + 4, hy - 24, hx - 16, hy - 40, 0.2f), hair);
             c.Add(Paint.Spike(hx - 8, hy - 21, hx + 8, hy - 22, hx + 6, hy - 42, -0.15f), hair);
+            }
             c.Add(Paint.Smooth(hx - 26, hy + 2, hx - 25, hy - 14, hx - 8, hy - 26, hx + 12, hy - 25, hx + 25, hy - 10,
                 hx + 14, hy - 13, hx + 4, hy - 11, hx - 8, hy - 13, hx - 17, hy - 6, hx - 20, hy + 5), hair);
             c.Flush();
-            c.Add(Paint.RoundRect(hx - 9, hy - 27, 16, 6, 3), Paint.Hex("FF3B34"));
+            if (lv < 5) c.Add(Paint.RoundRect(hx - 9, hy - 27, 16, 6, 3), T("FF3B34", "FF3B34", "FFC42E", "FFC42E", "FF3B34"));
             c.Flush();
             c.Blush(hx - 10, hy + 9);
             c.Blush(hx + 18, hy + 9);
@@ -1866,6 +1984,8 @@ static partial class ArtGen
             }
             else c.Laugh(hx + 7, hy + 13, 13, 5);
 
+            DrunkHat(c, hx, hy);
+            c.Whole();
             // Arm and the bottle
             if (throwing)
             {
@@ -1888,7 +2008,7 @@ static partial class ArtGen
     // Green glass fire bottle standing upright, its bottom at (x, y), with a rag and a little flame on top.
     static void Bottle(Canvas c, float x, float y, float s)
     {
-        var glass = Paint.Hex("3FBF4A");
+        var glass = T("3FBF4A", "38A8E8", "FF5A3A", "B84FF0", "FFC42E");
         c.Add(Paint.RoundRect(x - 10 * s, y - 2 - 30 * s, 20 * s, 30 * s, 7 * s), glass);       // body
         c.Add(Paint.RoundRect(x - 4.5f * s, y - 2 - 44 * s, 9 * s, 16 * s, 3 * s), glass);      // neck
         c.Add(Paint.Poly(x - 4 * s, y - 2 - 44 * s, x + 6 * s, y - 2 - 52 * s, x + 9 * s, y - 2 - 46 * s,
@@ -1915,10 +2035,10 @@ static partial class ArtGen
         using (var c = new Canvas(128, 128, 3f))
         {
             var skin = Paint.Hex("F2C49A");
-            var tunic = robin ? Paint.Hex("3F8F36") : Paint.Hex("9A6234"); // Robin in green, the plain archer in brown
-            var pants = robin ? Paint.Hex("5A3E26") : Paint.Hex("4E3A2A");
-            var wood = Paint.Hex("9A5A2A");
-            var straw = Paint.Hex("EED9A0");
+            var tunic = robin ? Paint.Hex("3F8F36") : T("9A6234", "3F86E0", "B8322A", "4A4468", "FFF8EA"); // Robin in green, the plain archer in brown
+            var pants = robin ? Paint.Hex("5A3E26") : T("4E3A2A", "3A4A78", "4E2A2A", "2E2A40", "C83A2E");
+            var wood = T("9A5A2A", "E8D0A0", "E03A2A", "A84FF0", "FFB01E");
+            var straw = T("EED9A0", "F4E4B4", "E04A34", "4A4070", "FFC42E");
             var ult = robin && f == 6;
             var shooting = f == 4 || ult;
             var blink = f == 5;
@@ -1927,6 +2047,9 @@ static partial class ArtGen
             float[] bobs = { 0f, 1f, 2f, 1f };
             var by = f <= 3 ? bobs[f] : 0f;
 
+            c.Body();
+            if (robin) RobinBack(c, by);
+            else ArcherBack(c, by);
             // Legs and feet
             c.Add(Paint.Ellipse(50, 116, 9, 5), Paint.Hex("4A3020"));
             c.Add(Paint.Ellipse(76, 116, 9, 5), Paint.Hex("4A3020"));
@@ -1947,6 +2070,9 @@ static partial class ArtGen
             c.Fill(Paint.RoundRect(60, 87 + by, 7, 7, 2), Paint.Hex("E3B341"));
             c.Line(Paint.Darker(tunic, 0.3f), 2f, 63, 72 + by, 63, 87 + by);
 
+            if (robin) RobinArmor(c, by);
+            else ArcherBody(c, by);
+            c.Head(64, 78 + by);
             // Head
             var hx = 64f;
             var hy = 54f + by;
@@ -1993,10 +2119,12 @@ static partial class ArtGen
                     for (var k = -3; k <= 3; k++)
                         c.G.DrawLine(pen, hx + 3, top + 2, hx + k * 12, brimY - 1);
                 }
-                c.Fill(Paint.Poly(hx - 44, brimY, hx + 44, brimY, hx + 40, brimY + 3, hx - 40, brimY + 3), Paint.Hex("B08A48"));
+                c.Fill(Paint.Poly(hx - 44, brimY, hx + 44, brimY, hx + 40, brimY + 3, hx - 40, brimY + 3), T("B08A48", "4A7AC0", "8A1E1E", "2A2244", "D8800E"));
                 c.Shine(hx - 8, top + 18, 8, 3, 110);
+                ArcherHat(c, hx, top, brimY);
             }
 
+            c.Whole();
             // Bow in front (bulging forward; raised high and glowing in the ultimate), string, arms
             var gripX = 102f;
             var gripY = ult ? 66f : 80f + by;
@@ -2005,11 +2133,12 @@ static partial class ArtGen
                     c.G.DrawArc(aura, gripX - 24, gripY - 28, 24, 56, -75, 150);
             using (var ink = new Pen(Paint.Ink, 9f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 c.G.DrawArc(ink, gripX - 24, gripY - 28, 24, 56, -75, 150);
-            using (var bow = new Pen(ult ? Paint.Hex("7FE05A") : wood, 4.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var bow = new Pen(ult ? Paint.Hex("B8FF7A") : robin ? Paint.Hex("5FD84A") : wood, 4.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 c.G.DrawArc(bow, gripX - 24, gripY - 28, 24, 56, -75, 150);
             var endX = gripX - 12 + 12 * (float)Math.Cos(75 * Math.PI / 180);
             var endTop = gripY - 28 * (float)Math.Sin(75 * Math.PI / 180);
             var endBottom = gripY + 28 * (float)Math.Sin(75 * Math.PI / 180);
+            if (robin) RobinBowTips(c, endX, endTop, endBottom);
             var pullX = shooting ? 76f : endX;
             c.Line(Color.FromArgb(230, 245, 240, 225), 1.6f, endX, endTop, pullX, gripY, endX, endBottom);
             if (shooting)
@@ -2092,6 +2221,8 @@ static partial class ArtGen
                 c.Add(Paint.Ellipse(8, 90, 7, 6), Paint.Hex("C8C4BC"));
                 c.Flush();
             }
+            c.Body();
+            RocketeerBack(c, by);
             // Boots and legs
             c.Add(Paint.Ellipse(50, 116, 10, 5), dark);
             c.Add(Paint.Ellipse(77, 116, 10, 5), dark);
@@ -2106,6 +2237,8 @@ static partial class ArtGen
             c.Line(Paint.Darker(suit, 0.35f), 2f, 63, 72 + by, 63, 87 + by);
             c.Fill(Paint.Star(50, 78 + by, 4.5f, 2f, 5, -90f), white);
 
+            RocketeerArmor(c, by);
+            c.Head(64, 77 + by);
             // Head
             var hx = 64f;
             var hy = 54f + by;
@@ -2116,6 +2249,7 @@ static partial class ArtGen
             c.Flush();
             c.Line(white, 3f, hx - 2, hy - 22, hx + 2, hy - 1);
             c.Shine(hx - 9, hy - 14, 6, 2.5f, 120);
+            RocketeerHelmet(c, hx, hy);
             // Goggles: strap + two big dark round lenses with gold rims
             c.Limb(Paint.Hex("6A4030"), 4f, hx - 23, hy + 1, hx + 22, hy + 1);
             foreach (var lx in new[] { hx + 3f, hx + 17f })
@@ -2133,6 +2267,7 @@ static partial class ArtGen
             // Grin
             c.Laugh(hx + 9, hy + 11, 11, 4.5f);
 
+            c.Whole();
             // Bazooka on the shoulder: white tube with red bands, dark ends, rocket nose peeking out of the front
             var bx0 = 36f + kick;
             var by0 = 84f + by;
@@ -2143,12 +2278,12 @@ static partial class ArtGen
                 c.Add(Paint.Smooth(bx1 - 3, by1 - 9, bx1 + 8, by1 - 6, bx1 + 14, by1, bx1 + 8, by1 + 6, bx1 - 3, by1 + 9), suit); // fat rocket nose
                 c.Flush();
             }
-            c.Limb(white, 18f, bx0, by0, bx1, by1);
+            c.Limb(Paint.Hex("4A5470"), 20f, bx0, by0, bx1, by1);
             foreach (var t in new[] { 0.25f, 0.75f })
             {
                 var x = bx0 + (bx1 - bx0) * t;
                 var y = by0 + (by1 - by0) * t;
-                c.Line(suit, 6f, x - 1.6f, y - 8.6f, x + 1.6f, y + 8.6f);
+                c.Line(Gold, 6f, x - 1.6f, y - 9.4f, x + 1.6f, y + 9.4f);
             }
             c.Add(Paint.Ellipse(bx0 - 6, by0, 5f, 10.5f), Paint.Hex("7C8798"), Matter.Shiny);       // back end
             c.Flush();
@@ -2228,6 +2363,7 @@ static partial class ArtGen
                     c.G.FillEllipse(hole, hx + (float)Math.Cos(a) * 32f - 2.5f, hy + (float)Math.Sin(a) * 32f - 2.5f, 5, 5);
             }
 
+            BuddhaArms(c, bright);
             // Scarf ends flowing out to both sides (behind the body)
             c.Add(Paint.Smooth(44, 74, 26, 84, 14, 98, 22, 100, 34, 90, 46, 84), scarf);
             c.Add(Paint.Smooth(84, 74, 102, 84, 114, 98, 106, 100, 94, 90, 82, 84), scarf);
@@ -2269,6 +2405,7 @@ static partial class ArtGen
             c.Flush();
             c.Fill(Paint.Ellipse(hx, hy - 20, 9, 2.5f), gold);                  // gold band on the knot
             c.Fill(Paint.Ellipse(hx, hy + 1, 1.8f, 1.8f), Paint.Hex("D9302A")); // red dot
+            BuddhaCrown(c, hx, hy);
             if (f == 0 || f == 1 || palm)
             {
                 c.Fill(Paint.Ellipse(hx - 6, hy + 5, 1.9f, 2.3f), Paint.Ink);
@@ -2446,7 +2583,6 @@ static partial class ArtGen
             c.Add(Paint.Poly(28, 34, 6, 22, 14, 36, 2, 40, 16, 48, 6, 56, 28, 54), Color.White);                 // wing
             c.Flush();
             c.Fill(Paint.RoundRect(30, 22, 34, 10, 4), Paint.Hex("BFE4FF"));                                     // cuff
-            c.Line(Color.FromArgb(150, 255, 255, 255), 3f, 40, 40, 44, 84);                                       // shine
             c.Line(Paint.Hex("BFE4FF"), 3f, 70, 82, 76, 76);
             c.Line(Paint.Hex("BFE4FF"), 3f, 80, 86, 86, 80);
             c.Save(P("item_shoes"));
@@ -2455,20 +2591,11 @@ static partial class ArtGen
         using (var c = new Canvas(128, 128, 3.5f))
         {
             var red = Paint.Hex("E8443A");
-            var u = new GraphicsPath();
-            u.AddArc(24, 18, 80, 80, 180, 180);             // outer arc: left -> over the top -> right
-            u.AddLine(104, 58, 104, 96);
-            u.AddLine(104, 96, 80, 96);
-            u.AddLine(80, 96, 80, 58);
-            u.AddArc(48, 42, 32, 32, 0, -180);              // inner arc: right -> over the top -> left
-            u.AddLine(48, 58, 48, 96);
-            u.AddLine(48, 96, 24, 96);
-            u.CloseFigure();
+            var u = Paint.Poly(24, 96, 24, 42, 46, 18, 82, 18, 104, 42, 104, 96, 80, 96, 80, 52, 70, 42, 58, 42, 48, 52, 48, 96);
             c.Add(u, red);
             c.Add(Paint.RoundRect(24, 92, 24, 18, 3), Paint.Hex("D9DEE6"));
             c.Add(Paint.RoundRect(80, 92, 24, 18, 3), Paint.Hex("D9DEE6"));
             c.Flush();
-            c.Line(Color.FromArgb(150, 255, 255, 255), 4f, 34, 70, 36, 46, 50, 30);
             // pull sparks
             c.Line(Paint.Hex("FFD24A"), 3f, 30, 118, 26, 124);
             c.Line(Paint.Hex("FFD24A"), 3f, 64, 116, 64, 124);
@@ -2478,16 +2605,8 @@ static partial class ArtGen
         // Heart
         using (var c = new Canvas(128, 128, 3.5f))
         {
-            var heart = new GraphicsPath();
-            heart.AddBezier(64, 112, 20, 84, 8, 56, 18, 36);
-            heart.AddBezier(18, 36, 28, 16, 56, 16, 64, 38);
-            heart.AddBezier(64, 38, 72, 16, 100, 16, 110, 36);
-            heart.AddBezier(110, 36, 120, 56, 108, 84, 64, 112);
-            heart.CloseFigure();
-            c.Add(heart, Paint.Hex("FF4D6D"));
+            c.Add(HeartPath(64, 62, 1.02f), Paint.Hex("FF4D6D"));
             c.Flush();
-            c.Fill(Paint.Ellipse(40, 42, 9, 12), Color.FromArgb(150, 255, 255, 255));
-            c.Fill(Paint.Ellipse(52, 34, 4, 4), Color.FromArgb(150, 255, 255, 255));
             c.Save(P("item_heart"));
         }
         // Sword (diagonal, big)
@@ -2514,23 +2633,17 @@ static partial class ArtGen
             c.Add(Paint.RoundRect(52, 10, 24, 16, 4), Paint.Hex("B07A45"));                                     // cork
             var flask = new GraphicsPath();
             flask.AddPath(Paint.RoundRect(48, 22, 32, 30, 6), false);
-            flask.AddPath(Paint.Ellipse(64, 80, 40, 38), false);
+            flask.AddPath(Paint.Facet(64, 80, 40, 38, 8), false);
             flask.FillMode = FillMode.Winding;
             c.Add(flask, Paint.Hex("DDF3FF"));                                                                   // glass
             c.Flush();
-            var liquid = new GraphicsPath();
-            liquid.AddPie(26, 44, 76, 74, -15, 210);                                                             // lower part filled
-            liquid.CloseFigure();
-            c.Fill(liquid, Paint.Hex("3CD670"));
-            c.Fill(Paint.Ellipse(64, 70, 36, 7), Paint.Hex("7CF2A2"));                                           // surface
+            c.Fill(Paint.Poly(27, 72, 101, 72, 101, 94.5f, 79.5f, 115, 48.5f, 115, 27, 94.5f), Paint.Hex("3CD670"));                          // liquid
+            c.Fill(Paint.Poly(27, 72, 101, 72, 101, 78, 27, 78), Paint.Hex("7CF2A2"));                           // surface
             var plus = new GraphicsPath();
             plus.AddPath(Paint.RoundRect(59, 76, 10, 28, 3), false);
             plus.AddPath(Paint.RoundRect(50, 85, 28, 10, 3), false);
             plus.FillMode = FillMode.Winding;
             c.Fill(plus, Color.White);
-            c.Fill(Paint.Ellipse(44, 64, 5, 9), Color.FromArgb(170, 255, 255, 255));                             // shine
-            c.Fill(Paint.Ellipse(88, 92, 4, 4), Color.FromArgb(200, 255, 255, 255));                             // bubbles
-            c.Fill(Paint.Ellipse(82, 104, 2.5f, 2.5f), Color.FromArgb(200, 255, 255, 255));
             c.Save(P("item_regen"));
         }
         // Armor: silver breastplate (tapered), domed shoulder guards on top, gold trim
@@ -2540,8 +2653,8 @@ static partial class ArtGen
             var dark = Paint.Hex("98A6BB");
             c.Add(Paint.Poly(32, 28, 50, 22, 64, 34, 78, 22, 96, 28, 94, 66, 84, 100, 64, 114, 44, 100, 34, 66), steel); // plate
             c.Flush();
-            c.Add(Paint.Pie(30, 42, 20, 180, 180), dark);                                                       // left shoulder dome
-            c.Add(Paint.Pie(98, 42, 20, 180, 180), dark);                                                       // right shoulder dome
+            c.Add(Paint.Poly(10, 42, 14, 28, 26, 21, 40, 23, 50, 42), dark);                                                       // left shoulder dome
+            c.Add(Paint.Poly(118, 42, 114, 28, 102, 21, 88, 23, 78, 42), dark);                                                       // right shoulder dome
             c.Flush();
             c.Line(Paint.Hex("F2B632"), 4f, 50, 24, 64, 36, 78, 24);                                              // neck trim
             c.Line(Paint.Hex("F2B632"), 4f, 46, 100, 64, 111, 82, 100);                                           // bottom trim
@@ -2550,7 +2663,6 @@ static partial class ArtGen
             c.Line(Paint.Hex("8F9DB3"), 2.5f, 88, 64, 72, 70);
             c.Line(Color.FromArgb(150, 255, 255, 255), 3f, 18, 38, 30, 30);                                       // shoulder shine
             c.Line(Color.FromArgb(150, 255, 255, 255), 3f, 82, 38, 94, 30);
-            c.Fill(Paint.Ellipse(48, 52, 6, 11), Color.FromArgb(170, 255, 255, 255));                             // plate shine
             c.Fill(Paint.Star(64, 84, 10, 4, 4, 0), Paint.Hex("F2B632"));                                         // emblem
             c.Save(P("item_armor"));
         }
@@ -2571,8 +2683,8 @@ static partial class ArtGen
         var a = deg * Math.PI / 180.0;
         float dx = (float)Math.Cos(a), dy = -(float)Math.Sin(a);
         float px = -dy, py = dx;
-        var wood = Paint.Hex("9C6233");
-        var iron = Paint.Hex("C9D1DC");
+        var wood = T("9C6233", "7A8AA0", "8A3A2A", "3A3650", "FFC42E");
+        var iron = T("C9D1DC", "E8EEF8", "FFB03A", "FF4A4A", "FFFFFF");
         // Thin handle
         float ex = x + dx * len * 0.55f, ey = y + dy * len * 0.55f;
         c.Add(Paint.Poly(x - dx * 7 + px * 3.5f, y - dy * 7 + py * 3.5f, ex + px * 4.5f, ey + py * 4.5f,
@@ -2621,11 +2733,11 @@ static partial class ArtGen
         float bx = x + dx * 4, by = y + dy * 4;
         float mx = bx + dx * (len - 9), my = by + dy * (len - 9);
         c.Add(Paint.Poly(bx + px * w, by + py * w, mx + px * w, my + py * w, bx + dx * len, by + dy * len,
-            mx - px * w, my - py * w, bx - px * w, by - py * w), Paint.Hex("DCE6F2"));
+            mx - px * w, my - py * w, bx - px * w, by - py * w), T("DCE6F2", "BFE0FF", "FFD8C8", "E8F2FF", "C89AFF"));
         c.Flush();
         c.Line(Color.FromArgb(200, 255, 255, 255), 1.6f, bx + dx * 4 + px * 1.2f, by + dy * 4 + py * 1.2f,
             mx + px * 1.2f, my + py * 1.2f);
-        c.Limb(Paint.Hex("F2B632"), 5, x + px * 9, y + py * 9, x - px * 9, y - py * 9);  // guard
+        c.Limb(T("F2B632", "2F7BE8", "F2B632", "3A62D8", "FFD23A"), 5, x + px * 9, y + py * 9, x - px * 9, y - py * 9);  // guard
     }
 
     // ---------- Slash effect: a sword slash sweeping the 120-degree fan, centered on the image, pointing right ----------
@@ -2644,13 +2756,14 @@ static partial class ArtGen
     // 0-3 = idle loop (breathing, gem glow pulsing), 4 = cast (staff thrust forward, gem flaring), 5 = blink.
     static void Turtle(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var skin = Paint.Hex("8FD48A");
-            var shell = Paint.Hex("3E9B5A");
-            var plate = Paint.Hex("6CC27A");
-            var hat = Paint.Hex("7A4FD8");
-            var gem = Paint.Hex("D86BFF");
+            var skin = T("8FD48A", "7CCBE0", "F2B878", "A89AE0", "F8E4A8");
+            var shell = T("3E9B5A", "2F78D0", "D8482E", "4A3890", "F0A81E");
+            var plate = T("6CC27A", "6CC8F4", "FF9A3E", "8A62E8", "FFE27A");
+            var hat = T("7A4FD8", "2456D0", "C8281E", "3A2C78", "FFFFFF");
+            var gem = T("D86BFF", "4FE0FF", "FFB02E", "FF4FA8", "FF5AB8");
             var cast = f == 4;
             var blink = f == 5;
             float[] breathe = { 0f, 1.2f, 2.4f, 1.2f };
@@ -2660,8 +2773,9 @@ static partial class ArtGen
 
             // Staff behind the arm: upright when idle, thrust forward when casting.
             float sx0 = cast ? 98 : 108, sy0 = 112, sx1 = cast ? 118 : 110, sy1 = cast ? 46 : 50 + bob;
-            c.Limb(Paint.Hex("8A5A30"), 5, sx0, sy0, sx1, sy1 + 6);
+            c.Limb(T("8A5A30", "5A7AA0", "7A2A1E", "3A3450", "FFC42E"), 5, sx0, sy0, sx1, sy1 + 6);
 
+            TurtleBack(c, bob);
             // Feet, shell, belly rim
             c.Add(Paint.Ellipse(40, 110, 9, 6), skin);
             c.Add(Paint.Ellipse(74, 112, 9, 6), skin);
@@ -2672,7 +2786,7 @@ static partial class ArtGen
             c.Patch(Paint.Ellipse(40, 90 + bob * 0.5f, 8, 7), plate);
             c.Patch(Paint.Ellipse(72, 90 + bob * 0.5f, 8, 7), plate);
             c.Patch(Paint.Ellipse(56, 99 + bob * 0.5f, 9, 5), plate);
-            c.Fill(Paint.RoundRect(26, 104 + bob * 0.5f, 62, 6, 3), Paint.Hex("F2E2A6"));
+            c.Fill(Paint.RoundRect(36, 103 + bob * 0.5f, 40, 6, 3), Paint.Hex("F2E2A6"));
 
             // Head
             var hx = 88 + lean;
@@ -2690,23 +2804,24 @@ static partial class ArtGen
             c.Smile(hx + 8, hy + 8, 9, 3);
             c.Blush(hx - 6, hy + 6);
 
+            TurtleFace(c, hx, hy);
             // Wizard hat with a star, tip flopping back
             c.Add(Paint.Smooth(hx - 16, hy - 10, hx - 4, hy - 34, hx - 14, hy - 50, hx - 2, hy - 44, hx + 8, hy - 26, hx + 16, hy - 10), hat);
             c.Add(Paint.Ellipse(hx, hy - 10, 21, 5), hat);
             c.Flush();
-            c.Fill(Paint.Star(hx + 1, hy - 24, 6, 2.6f, 5, -90), Paint.Hex("FFD93A"));
+            TurtleHat(c, hx, hy);
 
             // Arm holding the staff
             c.Limb(skin, 8, 74 + lean, 86 + bob * 0.5f, cast ? 104 : 108, cast ? 80 : 86 + bob * 0.5f);
 
             // Gem on top of the staff with a glow
             var ga = cast ? 200 : glow[Math.Min(f, 3)];
-            using (var b = new SolidBrush(Color.FromArgb(ga, 230, 150, 255)))
+            using (var b = new SolidBrush(Paint.Alpha(Paint.Light(gem, 0.6f), ga)))
             {
                 var gr = cast ? 15f : 10f;
                 c.G.FillEllipse(b, sx1 - gr, sy1 - gr, gr * 2, gr * 2);
             }
-            c.Add(Paint.Ellipse(sx1, sy1, 6, 6), gem);
+            c.Add(Paint.Ellipse(sx1, sy1, 5.5f + Math.Max(1, lv) * 0.6f, 5.5f + Math.Max(1, lv) * 0.6f), gem);
             c.Flush();
             c.Shine(sx1 - 2, sy1 - 2, 2, 2, 230);
             if (cast)
@@ -2725,17 +2840,20 @@ static partial class ArtGen
     // 0-3 = idle loop (breathing), 4 = blink.
     static void Gunner(int f)
     {
+        Canvas.OwnColors = lv <= 1;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var skin = Paint.Hex("F6C9A0");
-            var camo = Paint.Hex("5A86C8");
-            var camoDark = Paint.Hex("3E5F9A");
-            var camoLight = Paint.Hex("9DBFEA");
+            var skin = Paint.Hex(lv <= 1 ? "D9A67E" : "F6C9A0");
+            var camo = T("5C6B4A", "E0B45E", "6E8A46", "4A5068", "F4F2FA");
+            var camoDark = T("49573C", "A87A3A", "4A6230", "2E3246", "3A3456");
+            var camoLight = T("7C8A62", "F6DC9A", "A8C070", "6E7690", "FFFFFF");
             var boots = Paint.Hex("4A3A32");
             float[] breathe = { 0f, 1.2f, 2.4f, 1.2f };
             var bob = f <= 3 ? breathe[f] : 0f;
             var blink = f == 4;
 
+            c.Body();
+            GunnerBack(c, bob);
             // Backpack, legs, boots
             c.Add(Paint.RoundRect(34, 74 + bob, 16, 24, 5), Paint.Hex("7A6A4A"));
             c.Add(Paint.Ellipse(54, 114, 10, 6), boots);
@@ -2751,11 +2869,15 @@ static partial class ArtGen
             c.Fill(Paint.Ellipse(62, 94 + bob, 4, 3), camoLight);
             c.Fill(Paint.RoundRect(44, 96 + bob * 0.5f, 40, 5, 2), Paint.Hex("4A3A32"));
 
+            GunnerBody(c, bob);
+            c.Head(64, 75 + bob);
             // Head
             var hy = 50 + bob;
             c.Add(Paint.Ellipse(64, hy, 28, 25), skin);
             c.Flush();
             // Camo helmet: dome + brim, with patches and a chin strap
+            if (lv <= 2 || lv == 4)
+            {
             var helmet = new GraphicsPath();
             helmet.AddArc(34, hy - 34, 60, 50, 180, 180);
             helmet.CloseFigure();
@@ -2768,6 +2890,8 @@ static partial class ArtGen
             c.Fill(Paint.Ellipse(62, hy - 16, 4, 3), camoLight);
             c.Line(Paint.Ink, 2f, 38, hy - 4, 42, hy + 14);
 
+            }
+            GunnerHat(c, hy);
             // Face, looking right
             if (blink)
             {
@@ -2781,11 +2905,13 @@ static partial class ArtGen
             }
             c.Blush(52, hy + 15);
             c.Blush(86, hy + 15);
-            c.Laugh(70, hy + 14, 12, 5.5f);
+            if (lv < 5) FaceMask(c, 64, hy, 28, 25, T("2E2C30", "9A3028", "2C2A30", "3A3C52", "FFFFFF"));
+            else c.Laugh(70, hy + 14, 12, 5.5f);
 
+            c.Whole();
             // Hands in front, where the gun is held
-            c.Add(Paint.Ellipse(80, 86 + bob, 6, 6), skin);
-            c.Add(Paint.Ellipse(90, 84 + bob, 6, 6), skin);
+            c.Add(Paint.RoundRect(74, 80 + bob, 12, 12, 4), Paint.Hex("2E2C30"));
+            c.Add(Paint.RoundRect(85, 78 + bob, 11, 12, 4), Paint.Hex("2E2C30"));
             c.Flush();
             c.Save(P("companion_gunner_" + f));
         }
@@ -2797,8 +2923,8 @@ static partial class ArtGen
     {
         using (var c = new Canvas(128, 64, 3f))
         {
-            var metal = Paint.Hex("3F4652");
-            var dark = Paint.Hex("262B33");
+            var metal = T("3F4652", "A8803E", "4E6B3A", "5A6078", "FFC42E");
+            var dark = T("262B33", "5A4224", "262B33", "B8242E", "B8720E");
             var black = Paint.Hex("1A1E24");
 
             // Folded wire stock: a loop over the back of the receiver.
@@ -2845,16 +2971,19 @@ static partial class ArtGen
     // 0-3 = idle loop (breathing, slingshot held up), 4 = shot (arm forward, band snapped), 5 = blink.
     static void Frog(int f)
     {
+        Canvas.Sclera = Blank;
         using (var c = new Canvas(128, 128, 3f))
         {
-            var skin = Paint.Hex("6FCF5B");
-            var belly = Paint.Hex("E9F5B8");
-            var wood = Paint.Hex("9A6234");
+            var skin = T("6FCF5B", "4ECBA8", "3F86F4", "F0604A", "FFC93A");
+            var belly = T("E9F5B8", "E8FCDC", "FFE766", "FFE4C4", "FFF9DC");
+            var wood = T("9A6234", "C8903E", "5E78A8", "4A4666", "FFFFFF");
             float[] breathe = { 0f, 1.2f, 2.4f, 1.2f };
             var bob = f <= 3 ? breathe[f] : 0f;
             var shot = f == 4;
             var blink = f == 5;
 
+            c.Body();
+            FrogBack(c, bob);
             // Back leg + feet
             c.Add(Paint.Ellipse(42, 108, 14, 9), skin);
             c.Add(Paint.Ellipse(50, 116, 11, 5), skin);
@@ -2863,11 +2992,13 @@ static partial class ArtGen
             c.Add(Paint.Ellipse(62, 92 + bob * 0.5f, 26, 22 - bob * 0.3f), skin);
             c.Flush();
             c.Patch(Paint.Ellipse(66, 96 + bob * 0.5f, 16, 14), belly);
+            FrogBody(c, bob);
             // Little red scarf
-            c.Add(Paint.Spike(48, 74 + bob, 42, 78 + bob, 26, 90 + bob, 0.15f), Paint.Hex("E02F36"));
-            c.Add(Paint.RoundRect(39, 68 + bob, 48, 11, 5.5f), Paint.Hex("FF4038"));
+            c.Add(Paint.Spike(48, 74 + bob, 42, 78 + bob, 26, 90 + bob, 0.15f), T("E02F36", "E08A1E", "D8A81E", "2A2440", "C82A3E"));
+            c.Add(Paint.RoundRect(39, 68 + bob, 48, 11, 5.5f), T("FF4038", "FFB02E", "FFD03A", "3A3456", "FF4A5E"));
             c.Flush();
 
+            c.Head(64, 77 + bob);
             // Head: wide with two eye bumps on top
             var hy = 54 + bob;
             c.Add(Paint.Ellipse(64, hy, 30, 20), skin);
@@ -2889,6 +3020,8 @@ static partial class ArtGen
             c.Blush(44, hy + 4);
             c.Blush(88, hy + 4);
 
+            FrogHat(c, hy);
+            c.Whole();
             // Slingshot: big Y-shaped wooden fork with a rubber band, held in front (s = size; 1 = the old tiny one).
             const float s = 2.5f;
             float hx = shot ? 104 : 98, hy2 = shot ? 96 : 100 + bob * 0.5f;    // hand on the handle
@@ -3058,6 +3191,10 @@ static partial class ArtGen
     // Runs a sprite drawing (which saves one or more canvases) at `scale` and returns its first picture.
     static Bitmap Capture(float scale, Action draw)
     {
+        var flat = Canvas.Flat;
+        var own = Canvas.OwnColors;
+        Canvas.OwnColors = false;
+        Canvas.Flat = true;   // the characters and props placed in big pictures look like the ones in the run
         Canvas.Scale = scale;
         Canvas.Captured = new List<Bitmap>();
         try
@@ -3068,9 +3205,30 @@ static partial class ArtGen
         }
         finally
         {
+            Canvas.Flat = flat;
+            Canvas.OwnColors = own;
             Canvas.Scale = 1f;
             Canvas.Captured = null;
         }
+    }
+
+    // Same for a character: with the blocky shapes, small eyes and muted colors of the run.
+    static Bitmap Figure(float scale, Action draw)
+    {
+        Paint.Boxy = true;
+        Canvas.OwnColors = false;
+        try { return Capture(scale, draw); }
+        finally { Paint.Boxy = false; }
+    }
+
+    // Set as Canvas.Sclera: small blank white eyes with a dot (animals and monsters); people have two dark dots.
+    static readonly Color Blank = Color.FromArgb(255, 255, 243, 192);
+
+    // Lower half of a head covered by a mask or scarf. (cx, hy) = middle of the head, rx / ry its half size.
+    static void FaceMask(Canvas c, float cx, float hy, float rx, float ry, Color color)
+    {
+        c.Add(Paint.Poly(cx - rx - 0.5f, hy + 11, cx, hy + 13.5f, cx + rx + 0.5f, hy + 11, cx + rx, hy + ry * 0.75f, cx + rx * 0.72f, hy + ry + 1.5f, cx - rx * 0.72f, hy + ry + 1.5f, cx - rx, hy + ry * 0.75f), color, Matter.Cloth);
+        c.Flush();
     }
 
     // Draws `bmp` centred on x with its row `footFrac` (0 top .. 1 bottom) on y.

@@ -49,5 +49,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.FlameBear;
         public override Companion Create() => new FlameBearCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return Dps;
+        }
     }
 }

@@ -163,5 +163,12 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Wukong;
         public override Companion Create() => new WukongCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            var staffs = AtLevel(Damage, level) * AtLevel(Staffs, level) * 2f / AtLevel(Cooldown, level); // out and back
+            var clonesUp = Mathf.Min(1f, CloneLifetime / CloneInterval);
+            return staffs + CloneCount * AtLevel(CloneDamage, level) / CloneAttackInterval * clonesUp;
+        }
     }
 }

@@ -63,5 +63,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.LaserSoldier;
         public override Companion Create() => new LaserSoldierCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Dps, level) * (1f + AtLevel(MaxRamp, level)) * 0.5f; // halfway between a cold and a hot beam
+        }
     }
 }

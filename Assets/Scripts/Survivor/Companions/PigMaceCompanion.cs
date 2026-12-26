@@ -15,7 +15,7 @@ namespace Survivor
 
         public PigMaceCompanion(PigMaceData data) : base(data) => this.data = data;
 
-        protected override SpriteAnim Anim(CompanionContext ctx) => ctx.Sprites.Pig;
+        protected override SpriteAnim Anim(CompanionContext ctx) => LevelLook(ctx, ctx.Sprites.Pig);
         protected override float BodyRadius => 0.42f;
         protected override Color FallbackColor => new Color(0.96f, 0.64f, 0.71f);
         protected override void PlaySwingSound(CompanionContext ctx) => ctx.Audio.PlayAtPitch(Sfx.Slash, 0.72f, 0.8f, 0.05f);

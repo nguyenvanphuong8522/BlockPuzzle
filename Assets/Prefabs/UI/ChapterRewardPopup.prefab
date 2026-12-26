@@ -141,7 +141,7 @@ MonoBehaviour:
   rowTemplate: {fileID: 7532463732681921662}
   scroll: {fileID: 677821283629369617}
   closeButton: {fileID: 4047537293267659535}
-  claimColor: {r: 0.3, g: 0.75, b: 0.35, a: 1}
+  claimColor: {r: 0.32, g: 0.59, b: 0.35, a: 1}
   claimedColor: {r: 0.35, g: 0.38, b: 0.45, a: 1}
   lockedColor: {r: 0.25, g: 0.27, b: 0.33, a: 1}
 --- !u!1 &1963478470397085421
@@ -1517,7 +1517,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.2, g: 0.6, b: 1, a: 1}
+  m_Color: {r: 0.24, g: 0.46, b: 0.69, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1933,7 +1933,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.19, g: 0.28, b: 0.68, a: 1}
+  m_Color: {r: 0.18, g: 0.23, b: 0.47, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2311,7 +2311,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.3, g: 0.75, b: 0.35, a: 1}
+  m_Color: {r: 0.32, g: 0.59, b: 0.35, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

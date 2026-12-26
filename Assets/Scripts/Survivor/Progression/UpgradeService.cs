@@ -15,6 +15,10 @@ namespace Survivor
         public Sprite Icon;        // picture on the card (companion model / item icon), may be null
         public Action Apply;
 
+        // Companion cards: damage per second after this pick, and now (0 = not owned yet). Attack 0 = no such line.
+        public float Attack;
+        public float AttackNow;
+
         // Level stars under the picture: Stars filled out of MaxStars (0 = no stars). StarIsNew = the last filled
         // star is the one this pick gives (it blinks).
         public int Stars;
@@ -30,7 +34,14 @@ namespace Survivor
         public Sprite[] Parts;     // ingredient pictures
         public int[] PartStars;    // their level (filled stars) counting this pick
         public int PartMaxStars;   // stars needed on each
+        public bool[] PartReady;   // owned at max level right now: this ingredient is done (green check)
         public Sprite Result;      // picture of the fusion
+        // For the detail window (FusionDetailView)
+        public string Title;
+        public string Description;
+        public float Attack;       // damage per second
+        public string[] PartNames;
+        public int[] PartLevels;   // level owned right now, 0 = not owned
     }
 
     // Builds the choices shown on level-up (and when opening a chest).
@@ -219,6 +230,24 @@ namespace Survivor
             return result;
         }
 
+        // ---- What was picked so far (tray above the level-up cards) ----
+
+        public List<OwnedPick> OwnedCompanions()
+        {
+            var list = new List<OwnedPick>();
+            foreach (var c in companions.Companions)
+                list.Add(new OwnedPick { Icon = IconFor(c.Data, c.Level), Level = c.Level, MaxLevel = c.Data.MaxLevel, IsFusion = c.Data.IsFusion });
+            return list;
+        }
+
+        public List<OwnedPick> OwnedItems()
+        {
+            var list = new List<OwnedPick>();
+            foreach (var pair in itemPicks)
+                if (pair.Value > 0) list.Add(new OwnedPick { Icon = pair.Key.Icon, Level = pair.Value, MaxLevel = pair.Key.MaxPicks });
+            return list;
+        }
+
         // ---- Run resume (RunSaveService) ----
 
         public void Capture(RunSave r)
@@ -305,7 +334,10 @@ namespace Survivor
         }
 
         // Card picture: the asset's Icon, or the companion's own model (first idle frame).
-        Sprite IconFor(CompanionData data) => sprites.CompanionIcon(data);
+        Sprite IconFor(CompanionData data, int level = 1) => sprites.CompanionIcon(data, level);
+
+        // With the hero's damage bonus, like the numbers seen in the fight.
+        float AttackOf(CompanionData data, int level) => data.AttackPerSecond(level) * player.Stats.Might;
 
         // ---- Fusion: a companion whose asset lists "Fusion Of" (e.g. monkey king = monkey + otter) ----
 
@@ -350,23 +382,28 @@ namespace Survivor
             return recipes;
         }
 
-        // "A (5 stars) + B (5 stars) = fusion" strip: the recipe, so every part shows the level it must reach
-        // (all stars full), not the level you have now. `picked` / `pickedLevel` are kept for callers, unused.
+        // "A + B = fusion" strip. `picked` = the companion of the card (null on the fusion card itself, where every part is
+        // ready), `pickedLevel` = its level after this pick.
         FusionRecipe RecipeFor(CompanionData fusion, CompanionData picked, int pickedLevel)
         {
             var n = fusion.FusionOf.Length;
             var recipe = new FusionRecipe
             {
-                Parts = new Sprite[n], PartStars = new int[n], PartMaxStars = Companion.MaxLevel, Result = IconFor(fusion)
+                Parts = new Sprite[n], PartStars = new int[n], PartReady = new bool[n], PartMaxStars = Companion.MaxLevel, Result = IconFor(fusion),
+                Title = fusion.LocalizedName, Description = fusion.LocalizedDescription, Attack = AttackOf(fusion, 1),
+                PartNames = new string[n], PartLevels = new int[n]
             };
             for (var i = 0; i < n; i++)
             {
                 var part = fusion.FusionOf[i];
                 if (part == null) continue;
-                recipe.Parts[i] = IconFor(part);
                 // Stars it has now (the picked one counting this pick); a fusion card: all maxed.
                 var have = part == picked ? pickedLevel : Owned(part)?.Level ?? 0;
                 recipe.PartStars[i] = picked == null ? part.MaxLevel : have;
+                recipe.Parts[i] = IconFor(part, part.MaxLevel); // the look it must reach to fuse, whatever its level now
+                recipe.PartNames[i] = part.LocalizedName;
+                recipe.PartLevels[i] = Owned(part)?.Level ?? 0;
+                recipe.PartReady[i] = Owned(part) is { IsMaxLevel: true };
             }
             return recipe;
         }
@@ -376,6 +413,7 @@ namespace Survivor
             Id = "fusion:" + fusion.name,
             Title = fusion.LocalizedName, Badge = Loc.Get("card.fusion"), Description = fusion.LocalizedDescription, Tint = fusion.Tint,
             Icon = IconFor(fusion), Stars = 1, MaxStars = fusion.MaxLevel, StarIsNew = true, IsFusion = true,
+            Attack = AttackOf(fusion, 1),
             Recipes = new[] { RecipeFor(fusion, null, 0) },
             Apply = () => Fuse(fusion)
         };
@@ -437,6 +475,7 @@ namespace Survivor
                         Id = "companion:" + d.name,
                         Title = d.LocalizedName, Badge = Loc.Get("card.new"), Description = d.LocalizedDescription, Tint = d.Tint, Icon = IconFor(d),
                         Stars = 1, MaxStars = d.MaxLevel, StarIsNew = true,
+                        Attack = AttackOf(d, 1),
                         Recipes = RecipesFor(d, 1),
                         Apply = () => companions.Add(d.Create())
                     });
@@ -448,8 +487,9 @@ namespace Survivor
                     {
                         Id = "companion:" + data.name,
                         Title = owned.Name, Badge = "", Description = owned.NextLevelDescription,
-                        Tint = owned.Tint, Icon = IconFor(data), Apply = owned.LevelUp,
+                        Tint = owned.Tint, Icon = IconFor(data, owned.Level + 1), Apply = owned.LevelUp,
                         Stars = owned.Level + 1, MaxStars = data.MaxLevel, StarIsNew = true,
+                        Attack = AttackOf(data, owned.Level + 1), AttackNow = AttackOf(data, owned.Level),
                         Recipes = RecipesFor(data, owned.Level + 1)
                     });
                 }

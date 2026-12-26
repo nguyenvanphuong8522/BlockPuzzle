@@ -145,7 +145,7 @@ namespace Survivor
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(Radius * 1.9f, Radius * 0.55f),
                 new Color(0f, 0f, 0f, 0.22f));
 
-            var anim = ctx.Sprites.Turtle;
+            var anim = LevelLook(ctx, ctx.Sprites.Turtle);
             if (anim != null && anim.Frames.Length >= 6 && anim.Frames[0] != null)
             {
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),

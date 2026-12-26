@@ -47,5 +47,12 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Archer;
         public override Companion Create() => new ArcherCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            var every = Mathf.Max(1, VolleyEvery);
+            var hits = every - 1 + AtLevel(VolleyArrows, level) * VolleyDamageMultiplier; // one round: single shots + a volley
+            return AtLevel(Damage, level) * hits / (every * AtLevel(Cooldown, level));
+        }
     }
 }

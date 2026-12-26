@@ -93,14 +93,21 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
   - Publish: `Tools/publish-itch.ps1` (uses butler).
 - **Placeholder art and sound:** `powershell -ExecutionPolicy Bypass -File Tools/AssetGen/generate.ps1`.
   - This compiles `Tools/AssetGen/*.cs` with `csc` (C# 5, System.Drawing) into `Assets/Art`, `Assets/Audio`, the loading
-    screen and `DigitFont.png`. `-Only crab,fx_boom` redraws only the jobs whose name contains one of these (`-Only ","` =
+    screen, the app icon (`Art/youtube_avatar.png`) and `DigitFont.png`. `-Only crab,fx_boom` redraws only the jobs whose name contains one of these (`-Only ","` =
     all the art, no sounds); `-Out <folder>` draws somewhere else to look first.
-  - `ArtCanvas.cs` = the core: every part given to `Canvas.Add` is inflated and lit (warm light from the top left, colored
-    shadows, rim, gloss) with an ink outline; `Patch` = lit without outline, `Fill` / `Line` = paint on the surface below,
-    `Glow` / `FillFlat` = unlit. Hero + big bosses `ArtHero.cs`, enemies `ArtEnemies.cs`, effects `ArtFx.cs`, grounds and
-    props `ArtWorld.cs`, UI `ArtUi.cs`, Home icons, panels and page backgrounds `ArtHome.cs` (`Assets/Art/UIBackground`), companions, weapons and items `ArtGen.cs`.
+  - `ArtCanvas.cs` = the core. Everything is flat (`Canvas.Flat`, `jobFlat` in `ArtGen.AddJobs`): one color + one hard-edged
+    shade per part, no gloss, `Glow` does nothing, `Gradient` = one color (flat bands on tall shapes), even near-black outline
+    2.3-2.9 % of the sprite's size (do not make it thicker). `Patch` = shaded without outline, `Fill` / `Line` = paint on the
+    surface below. The look is tough, not cute: muted earthy colors (`Calm` for characters, `CalmUi` for UI, items and props;
+    `Canvas.OwnColors` = colors picked by hand, not graded), chiselled shapes (`Paint.Boxy`: big ellipses become facets, never
+    rounded squares), small blank eyes for animals / two dark dots for people, no blush, no smile. `Paint.Round` = a true
+    ellipse. UI, icons, items and pickups use `Paint.Cut` (`jobCut` in `ArtGen.AddJobs`): boxes get straight cut corners (`Paint.Chamfer`),
+    curves become facets, no shine spots or sparkles; coins, clocks and medals stay round. New UI pictures follow it. Companions get longer bodies and smaller heads with `Canvas.Body()` / `Head()` / `Whole()` (`Whole` = hands and
+    weapons). Tint colors in the UI prefabs and builders follow the same muted palette. Hero + big bosses `ArtHero.cs`, normal enemies `ArtMinions.cs` (simple on purpose: seen at 40-60 px, check changes at that size; only bosses get details), chapter 2 bosses and loading-screen enemies `ArtEnemies.cs`, effects `ArtFx.cs`, grounds and
+    props `ArtWorld.cs`, UI `ArtUi.cs`, Home icons, panels and page backgrounds `ArtHome.cs` (`Assets/Art/UIBackground`), companions, weapons and items `ArtGen.cs`,
+    looks of companion levels 2-5 (`T(l1..l5)` colors + gear hooks, files `level<n>_<name>_<frame>`) `ArtLevels.cs`, fusion gear and aura `ArtFusions.cs`.
   - Pictures replaced by hand are listed in `ArtGen.HandMade` and never overwritten: add a name there after replacing one.
-  - `Canvas.OutScale` sets the output size. All game sprites must fit one 4096 atlas page (World sorting is per texture). The atlas has mipmaps (small web canvas), padding 8.
+  - `Canvas.OutScale` sets the output size. `level*` pictures are smaller (frame 0 = card icon, larger). All game sprites must fit one 4096 atlas page (World sorting is per texture). The atlas has mipmaps (small web canvas), padding 8.
   - Then run `ArtSetup.Run()` (menu "Survivor/Setup Art & Audio") to fill `SpriteCatalog`.
   - "Survivor/Apply UI Skin" (`Editor/UiSkin.cs`, safe to run again) puts the panel and background pictures on the UI prefabs.
   - Enemy art files are named `enemy{index}_<name>_<frame>`, where index is the position in `GameConfig.Enemies`.
@@ -173,7 +180,8 @@ to code defaults.
   - `Main.unity`: the run. An Addressable ("Scenes/Main") referenced by `HomeSettings.GameScene` (AssetReference),
     loaded with `Addressables.LoadSceneAsync` on Play. `GameController` starts the run at once.
   - Back to Home: Home is loaded additively, then the run scene is unloaded through Addressables (frees its assets).
-    Pause Restart pays energy and loads the run scene again.
+    The pause menu (menu "Survivor/Build Pause Menu", `PauseMenuBuilder`) shows the picked companions / items and has
+    Continue, DPS, Home and Sound (options panel); no Restart.
   - `ScreenFader` (DontDestroyOnLoad) covers the screen during every scene change.
   - "Survivor/Play From Home" (on by default) makes Editor Play always start from Home.unity.
   - Tests load the run with `SceneFlow.LoadGame(HomeSettings.LoadOrDefault())`.
@@ -226,10 +234,20 @@ to code defaults.
   `Companion` subclass in `Companions/`.
 - `CompanionKind` (enum in `PlayerTuning.cs`) and `SpriteCatalog` must get an entry for each new one.
   `UpgradeDataSetup` creates the asset.
+- Card texts are short on purpose (what changes, no damage numbers) and must match the assets: check `Localization.csv`
+  after changing counts (bounces, bolts, arrows...). The "ATK/s" line is computed live by `CompanionData.AttackPerSecond`
+  (every new companion must implement it). Card sizes, trays: menu "Survivor/Apply Level-Up Card Layout" (`LevelUpCardSetup`,
+  overwrites moves made by hand). Card colors: Themes of `LevelUpPopup`; only fusion cards (chest theme) differ. The trays
+  above the cards (`OwnedTrayView`) list `UpgradeService.OwnedCompanions` / `OwnedItems`.
+- Tapping a recipe strip under a card opens `FusionDetailView` (a child of `LevelUpPopup`, made by menu "Survivor/Setup Fusion Detail");
+  the strip has its own `TapButton`, so nothing is picked. `FusionRecipe` carries its texts and the owned levels.
 - Fusions (for example Wukong = max Monkey + max Otter) use `CompanionData.FusionOf`, `MaxLevel` and
   `ConsumeIngredients`, and are handled in `UpgradeService`. A companion may be an ingredient of several fusions
   (BearRifle: Cowboy and FlameBear; ChiPheo: Rocketeer and FlameBear): every ready fusion is offered, the one picked
   takes the ingredients.
+- Each level of a 5-level companion has its own look: `SpriteCatalog.LevelLooks` (filled by `ArtSetup`), read with
+  `Companion.LevelLook` / `LevelWeapon` and `SpriteCatalog.CompanionIcon(data, level)`. Fusions have one look plus a burning aura
+  (`CompanionSystem.DrawFusionAura`, `PlayerTuning.FusionAura*`).
 - Items are `ItemData` assets.
 - Fusion diagram: menu "Survivor/Companions/Export Fusion Diagram" (`Editor/FusionDiagramExport.cs`, batch:
   `-executeMethod FusionDiagramExport.Run`) writes `Logs/FusionDiagram.html` (tree, recipes, checks) from the

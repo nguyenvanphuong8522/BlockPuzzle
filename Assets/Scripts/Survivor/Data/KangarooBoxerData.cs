@@ -65,5 +65,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.KangarooBoxer;
         public override Companion Create() => new KangarooBoxerCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) * AtLevel(Punches, level) / AtLevel(Cooldown, level);
+        }
     }
 }

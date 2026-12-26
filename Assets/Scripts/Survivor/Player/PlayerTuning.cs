@@ -155,6 +155,14 @@ namespace Survivor
         [Tooltip("How fast companions slide to their new places when one joins (higher = snappier).")]
         [Min(0.1f)] public float CompanionRegroupSpeed = 8f;
 
+        [Header("Hào quang đệ tử hợp thể")]
+        [Tooltip("Height of the burning aura behind every fusion companion, relative to its body. 0 = no aura. Its color is the companion's Tint.")]
+        [Min(0f)] public float FusionAuraSize = 1.5f;
+        [Tooltip("How visible the aura is (0 = invisible).")]
+        [Range(0f, 1f)] public float FusionAuraAlpha = 0.8f;
+        [Tooltip("How fast its flames flicker (pictures per second).")]
+        [Min(0f)] public float FusionAuraFps = 9f;
+
         [Header("Đệ tử khởi đầu")]
         [Tooltip("Companions the hero has when a run starts (up to 6). Empty = start alone. " +
                  "Takes effect on the next run (press Play again / restart).")]

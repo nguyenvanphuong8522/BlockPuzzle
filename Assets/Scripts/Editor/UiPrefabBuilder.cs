@@ -41,7 +41,9 @@ public static class UiPrefabBuilder
 
         var hud = Save("Hud", BuildHud, overwrite);
         var levelUp = Save("LevelUpPopup", BuildLevelUpPopup, overwrite);
+        var pauseIsNew = overwrite || !File.Exists(PrefabDir + "/PausePopup.prefab");
         var pause = Save("PausePopup", BuildPausePopup, overwrite);
+        if (pauseIsNew) PauseMenuBuilder.Build();
         var result = Save("ResultPopup", BuildResultPopup, overwrite);
 
         FillCatalog(levelUp, pause, result);
@@ -249,7 +251,7 @@ public static class UiPrefabBuilder
 
         var bossBack = Img(rt, "BossBar", square, new Color(0f, 0f, 0f, 0.7f));
         bossBack.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -230), new Vector2(900, 34));
-        var bossFill = Img(bossBack.transform, "Fill", square, new Color(0.8f, 0.1f, 0.2f));
+        var bossFill = Img(bossBack.transform, "Fill", square, new Color(0.56f, 0.11f, 0.17f));
         bossFill.rectTransform.Stretch(new Vector2(-8, -8));
         bossFill.type = Image.Type.Filled;
         bossFill.fillMethod = Image.FillMethod.Horizontal;
@@ -305,7 +307,6 @@ public static class UiPrefabBuilder
             Wire(view, "title", name);
             Wire(view, "badge", badge);
             Wire(view, "description", desc);
-            Wire(view, "highlight", Highlight(card.gameObject, 6f));
             Wire(view, "button", card.gameObject.AddComponent<TapButton>());
             cards[i] = view;
         }
@@ -330,17 +331,13 @@ public static class UiPrefabBuilder
 
         var (musicRow, musicSlider, musicPercent) = SliderRow(p, "MusicRow", "Nhạc nền", 110);
         var (sfxRow, sfxSlider, sfxPercent) = SliderRow(p, "SfxRow", "Âm thanh hiệu ứng", -10);
-        var (resumeRow, resume) = ButtonRow(p, "ResumeButton", "Tiếp tục", -150, new Color(0.2f, 0.6f, 1f));
-        var (restartRow, restart) = ButtonRow(p, "RestartButton", "Chơi lại", -250, new Color(0.45f, 0.45f, 0.5f));
 
         Wire(popup, "musicSlider", musicSlider);
         Wire(popup, "musicPercent", musicPercent);
         Wire(popup, "sfxSlider", sfxSlider);
         Wire(popup, "sfxPercent", sfxPercent);
-        Wire(popup, "resumeButton", resume);
-        Wire(popup, "restartButton", restart);
-        WireArray(popup, "rows", new Object[] { musicRow, sfxRow, resumeRow, restartRow });
-        return root;
+        WireArray(popup, "rows", new Object[] { musicRow, sfxRow });
+        return root; // PauseMenuBuilder adds the menu around these options
     }
 
     internal static (Outline row, Slider slider, TextMeshProUGUI percent) SliderRow(Transform parent, string name, string label, float y)
@@ -397,7 +394,7 @@ public static class UiPrefabBuilder
         title.fontSizeMax = 96;
         var stats = Txt(group, "Stats", "Thời gian: 00:00\nHạ gục: 0\nCấp: 1", 44);
         stats.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(800, 220));
-        var (_, restart) = ButtonRow(group, "RestartButton", "Chơi lại (R / A)", -200, new Color(0.2f, 0.6f, 1f));
+        var (_, restart) = ButtonRow(group, "RestartButton", "Chơi lại (R / A)", -200, new Color(0.24f, 0.46f, 0.69f));
         ((RectTransform)restart.transform).sizeDelta = new Vector2(460, 120);
 
         Wire(popup, "title", title);

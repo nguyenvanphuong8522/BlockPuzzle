@@ -58,5 +58,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.LightningOrb;
         public override Companion Create() => new LightningOrbCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) * AtLevel(Targets, level) / AtLevel(Cooldown, level);
+        }
     }
 }

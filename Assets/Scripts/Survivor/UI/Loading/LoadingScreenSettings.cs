@@ -24,7 +24,7 @@ namespace Survivor
         [Tooltip("Distance of the bar's centre from the bottom of the screen.")]
         public float BarBottom = 230f;
         public Color BarFrame = new Color(0.18f, 0.12f, 0.16f, 1f);
-        public Color BarTrack = new Color(0.10f, 0.14f, 0.22f, 0.85f);
+        public Color BarTrack = new Color(0.1f, 0.12f, 0.17f, 0.85f);
         public Color BarFillTop = new Color(1f, 0.88f, 0.36f, 1f);
         public Color BarFillBottom = new Color(1f, 0.58f, 0.18f, 1f);
         [Tooltip("Rounded panel behind the title, bar and tip (alpha 0 = none).")]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,26 +8,37 @@ using UnityEngine.UI;
 namespace Survivor
 {
     // One upgrade card inside LevelUpPopup.
-    // Stars under the picture = the level it will have after this pick (the new star blinks).
-    // Companions that are part of a fusion show the recipe at the bottom: A (its stars) + B (its stars) = fusion, one
+    // Top to bottom: name, picture, description, the companion's attack, stars = the level it will have after this pick
+    // (the new star blinks).
+    // Companions that are part of a fusion show the recipe under the card: A (its stars) + B (its stars) = fusion, one
     // line per fusion when it is part of several.
+    // Tapping a recipe opens the fusion's detail window instead of picking the card.
     // The star row and the recipe are made by the menu "Survivor/Setup Level-Up Card Stars"; move them freely.
     public sealed class UpgradeCardView : MonoBehaviour
     {
+        [Tooltip("Header bar behind the name (one color per kind of card, see the Themes of LevelUpPopup).")]
         [SerializeField] Image stripe;
         [SerializeField] TextMeshProUGUI keyHint;
         [SerializeField] TextMeshProUGUI title;
         [SerializeField] TextMeshProUGUI badge;
+        [Tooltip("Tag at the top right corner behind the badge text (NEW! / FUSION!), as wide as the text.")]
+        [SerializeField] Image badgeTag;
+        [SerializeField] float badgeTagPadding = 36f;
         [SerializeField] TextMeshProUGUI description;
-        [SerializeField] Outline highlight;
+        [Tooltip("Dark backdrop the description sits on.")]
+        [SerializeField] RectTransform descriptionPanel;
         [SerializeField] TapButton button;
-        [SerializeField] float highlightScale = 1.06f;
+        [SerializeField] float highlightScale = 1.04f;
         [Tooltip("Picture of the companion / item.")]
         [SerializeField] Image icon;
-        [Tooltip("Round backdrop behind the picture (tinted per screen).")]
-        [SerializeField] Image iconRing;
         [Tooltip("The card background (tinted per screen).")]
         [SerializeField] Image background;
+
+        [Header("ATK mỗi giây")]
+        [Tooltip("\"ATK/s 270 > 350\" line of companion cards. Made by \"Survivor/Apply Level-Up Card Layout\".")]
+        [SerializeField] TextMeshProUGUI attack;
+        [SerializeField] Color attackUp = new Color(0.45f, 1f, 0.5f);
+        [SerializeField] Color attackDown = new Color(0.8f, 0.41f, 0.37f);
 
         [Header("Sao cấp")]
         [SerializeField] Image[] stars = new Image[0];
@@ -43,24 +55,29 @@ namespace Survivor
         [Tooltip("Small stars under the ingredients: Recipe Stars Per Part for the first one, then the next...")]
         [SerializeField] Image[] recipeStars = new Image[0];
         [SerializeField] int recipeStarsPerPart = 5;
+        [Tooltip("Green check on each ingredient (2): shown when you own it at max level.")]
+        [SerializeField] Image[] recipeChecks = new Image[0];
         [SerializeField] Image recipeResult;
-        [Tooltip("Gap between the description and the recipe strip (pixels).")]
-        [SerializeField] float recipeGap = 4f;
-        [Tooltip("Gap under the description when there is no recipe (pixels).")]
-        [SerializeField] float descriptionBottom = 10f;
         [Tooltip("Gap between two recipe strips when a companion is part of several fusions (pixels).")]
         [SerializeField] float recipeStripGap = 4f;
 
         Image newStar;
+        Action<FusionRecipe> onRecipe;
 
-        public void Bind(UpgradeOption option, int index, Action onPick)
+        public void Bind(UpgradeOption option, int index, Action onPick, Action<FusionRecipe> onRecipe = null)
         {
-            stripe.color = option.Tint;
+            this.onRecipe = onRecipe;
             if (keyHint != null) keyHint.text = $"[{index + 1}]";
             title.text = option.Title;
-            title.color = option.Tint;
             badge.text = option.Badge;
-            badge.gameObject.SetActive(!string.IsNullOrEmpty(option.Badge));
+            var tagged = !string.IsNullOrEmpty(option.Badge);
+            badge.gameObject.SetActive(tagged);
+            if (badgeTag != null)
+            {
+                badgeTag.gameObject.SetActive(tagged);
+                var rt = badgeTag.rectTransform;
+                rt.sizeDelta = new Vector2(badge.GetPreferredValues(option.Badge).x + badgeTagPadding, rt.sizeDelta.y);
+            }
             description.text = option.Description;
             button.OnPressed = onPick;
 
@@ -70,11 +87,40 @@ namespace Survivor
                 icon.enabled = option.Icon != null;
                 icon.preserveAspect = true;
             }
-            if (iconRing != null) iconRing.enabled = option.Icon != null;
 
             BindStars(option);
+            BindAttack(option);
             BindRecipes(option.Recipes);
         }
+
+        // Recruit: "ATK/s 270". Upgrade: "ATK/s 270 > 350", the new number green (red if lower). Items have none: the
+        // description takes the line's place too.
+        void BindAttack(UpgradeOption option)
+        {
+            if (attack == null || descriptionPanel == null) return;
+            var shown = option.Attack > 0f;
+            attack.gameObject.SetActive(shown);
+            var rt = descriptionPanel;
+            if (descriptionBottom == null) descriptionBottom = rt.offsetMin.y;
+            var line = attack.rectTransform.rect.height;
+            rt.offsetMin = new Vector2(rt.offsetMin.x, descriptionBottom.Value - (shown ? 0f : line));
+            if (!shown) return;
+            string now = Short(option.AttackNow), next = Short(option.Attack);
+            if (option.AttackNow <= 0f || now == next)
+            {
+                attack.text = Loc.Format("card.attack", next);
+                return;
+            }
+            var color = ColorUtility.ToHtmlStringRGB(option.Attack > option.AttackNow ? attackUp : attackDown);
+            attack.text = Loc.Format("card.attack_change", now, $"<color=#{color}>{next}</color>");
+        }
+
+        float? descriptionBottom; // of the prefab, with the attack line shown
+
+        // 350, 1250, 12.5K
+        internal static string Short(float value) => value < 9999.5f
+            ? Mathf.RoundToInt(value).ToString(CultureInfo.InvariantCulture)
+            : (value / 1000f).ToString("0.#", CultureInfo.InvariantCulture) + "K";
 
         void BindStars(UpgradeOption option)
         {
@@ -93,12 +139,13 @@ namespace Survivor
         }
 
         // One strip per recipe, top to bottom ("A + B = C", then "A + B = D"). The first strip is the prefab's; more
-        // are copies of it made the first time they are needed, stacked above it.
+        // are copies of it made the first time they are needed, stacked below it.
         sealed class RecipeStrip
         {
             public GameObject Root;
             public Image[] Parts;
             public Image[] Stars;
+            public Image[] Checks;
             public Image Result;
         }
 
@@ -109,7 +156,7 @@ namespace Survivor
         {
             if (strips.Count == 0)
             {
-                strips.Add(new RecipeStrip { Root = recipeRoot, Parts = recipeParts, Stars = recipeStars, Result = recipeResult });
+                strips.Add(new RecipeStrip { Root = recipeRoot, Parts = recipeParts, Stars = recipeStars, Checks = recipeChecks, Result = recipeResult });
                 recipeBase = ((RectTransform)recipeRoot.transform).anchoredPosition;
             }
             while (strips.Count <= i)
@@ -119,6 +166,7 @@ namespace Survivor
                 strips.Add(new RecipeStrip
                 {
                     Root = copy, Parts = InCopy(copy, recipeParts), Stars = InCopy(copy, recipeStars),
+                    Checks = InCopy(copy, recipeChecks),
                     Result = InCopy(copy, new[] { recipeResult })[0]
                 });
             }
@@ -146,7 +194,8 @@ namespace Survivor
             if (recipeRoot != null)
             {
                 Strip(0); // remembers where the first strip sits
-                var height = ((RectTransform)recipeRoot.transform).rect.height;
+                var first = (RectTransform)recipeRoot.transform;
+                var step = first.rect.height * first.localScale.y + recipeStripGap;
                 for (var i = 0; i < Mathf.Max(count, strips.Count); i++)
                 {
                     var strip = Strip(i);
@@ -154,24 +203,18 @@ namespace Survivor
                     strip.Root.SetActive(show);
                     if (!show) continue;
                     ((RectTransform)strip.Root.transform).anchoredPosition =
-                        recipeBase + new Vector2(0f, (count - 1 - i) * (height + recipeStripGap));
+                        recipeBase - new Vector2(0f, i * step);
                     BindRecipe(strip, recipes[i]);
                 }
             }
-
-            // The description fills the space down to the top recipe strip (or the card bottom).
-            var rt = description.rectTransform;
-            var bottom = descriptionBottom;
-            if (count > 0)
-            {
-                var r = (RectTransform)recipeRoot.transform;
-                bottom = recipeBase.y + (count - 1) * (r.rect.height + recipeStripGap) + r.rect.height * (1f - r.pivot.y) + recipeGap;
-            }
-            if (rt.anchorMin.y == 0f && rt.anchorMax.y == 1f) rt.offsetMin = new Vector2(rt.offsetMin.x, bottom);
         }
 
         void BindRecipe(RecipeStrip strip, FusionRecipe recipe)
         {
+            // Its own button: the tap does not reach the card behind it.
+            if (!strip.Root.TryGetComponent<TapButton>(out var tap)) tap = strip.Root.AddComponent<TapButton>();
+            if (strip.Root.TryGetComponent<Image>(out var area)) area.raycastTarget = true;
+            tap.OnPressed = () => onRecipe?.Invoke(recipe);
             for (var p = 0; p < strip.Parts.Length; p++)
             {
                 var has = p < recipe.Parts.Length;
@@ -182,6 +225,8 @@ namespace Survivor
                     part.enabled = has && recipe.Parts[p] != null;
                     part.preserveAspect = true;
                 }
+                if (p < strip.Checks.Length && strip.Checks[p] != null)
+                    strip.Checks[p].gameObject.SetActive(has && recipe.PartReady != null && recipe.PartReady[p]);
                 for (var s = 0; s < recipeStarsPerPart; s++)
                 {
                     var k = p * recipeStarsPerPart + s;
@@ -207,17 +252,19 @@ namespace Survivor
             newStar.transform.localScale = Vector3.one * (1f + 0.18f * k);
         }
 
-        // Colors of the screen this card is on (companions / items / chest look different).
-        public void ApplyTheme(Color card, Color ring, Color badgeColor)
+        // Colors of the kind of card (companion / item / fusion).
+        public void ApplyTheme(Color card, Color header, Color tag)
         {
+            stripe.color = header;
             if (background != null) background.color = card;
-            if (iconRing != null) iconRing.color = ring;
-            badge.color = badgeColor;
+            foreach (var strip in strips) // outside the card: same backdrop, readable over the ground
+                if (strip.Root != null && strip.Root.TryGetComponent<Image>(out var back)) back.color = card;
+            if (badgeTag != null) badgeTag.color = tag;
         }
 
+        // The selected card is only bigger, its colors stay the same.
         public void SetHighlighted(bool on)
         {
-            highlight.enabled = on;
             transform.localScale = Vector3.one * (on ? highlightScale : 1f);
         }
     }

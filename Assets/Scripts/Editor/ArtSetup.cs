@@ -230,6 +230,8 @@ public static class ArtSetup
         catalog.Smg = Single("weapon_smg");
         catalog.Frog = new SpriteAnim { Frames = Frames("companion_frog_"), Fps = 6f };
         catalog.Pellet = Single("projectile_pellet");
+        catalog.LevelLooks = LevelLooks(catalog);
+        catalog.FusionAura = new SpriteAnim { Frames = Frames("fx_aura_"), Fps = 9f };
         catalog.BarbedFence = Single("fx_barbed_fence");
         catalog.HealPlus = Single("fx_heal_plus");
         catalog.ItemShoes = Single("item_shoes");
@@ -255,6 +257,46 @@ public static class ArtSetup
         catalog.SpriteScale = 1.5f;
 
         EditorUtility.SetDirty(catalog);
+    }
+
+    // Looks of levels 2-5: level2_monkey_0.png ..., level2_weapon_smg.png (Tools/AssetGen/ArtLevels.cs). An idle frame 3
+    // without a file is the same picture as frame 1.
+    static CompanionLook[] LevelLooks(SpriteCatalog c)
+    {
+        var all = new (CompanionKind kind, string name, SpriteAnim first, string weapon)[]
+        {
+            (CompanionKind.Monkey, "monkey", c.Monkey, null), (CompanionKind.SwordOtter, "otter", c.Otter, null),
+            (CompanionKind.TurtleMage, "turtle", c.Turtle, null), (CompanionKind.Gunner, "gunner", c.Gunner, "weapon_smg"),
+            (CompanionKind.SlingFrog, "frog", c.Frog, null), (CompanionKind.PigMace, "pig", c.Pig, null),
+            (CompanionKind.BearRifle, "bear", c.Bear, "weapon_rifle"), (CompanionKind.Monk, "monk", c.Monk, null),
+            (CompanionKind.ChiPheo, "drunk", c.Drunk, null), (CompanionKind.Archer, "archer", c.Archer, null),
+            (CompanionKind.LightningOrb, "lightningorb", c.LightningOrb, null),
+            (CompanionKind.LaserSoldier, "lasersoldier", c.LaserSoldier, "weapon_laserrifle"),
+            (CompanionKind.KangarooBoxer, "kangaroo", c.Kangaroo, "projectile_boxingglove"),
+            (CompanionKind.StormOwl, "stormowl", c.StormOwl, null),
+        };
+        var looks = new List<CompanionLook>();
+        foreach (var (kind, name, first, weapon) in all)
+            for (var level = 2; level <= Companion.MaxLevel; level++)
+            {
+                var frames = new Sprite[first.Frames.Length];
+                for (var i = 0; i < frames.Length; i++)
+                {
+                    frames[i] = Single($"level{level}_{name}_{i}");
+                    if (frames[i] == null && i == 3) frames[i] = frames[1];
+                }
+                if (frames.Length == 0 || frames.Any(f => f == null))
+                {
+                    Debug.LogWarning($"Survivor: level {level} look of {name} is missing pictures, level 1 is used.");
+                    continue;
+                }
+                looks.Add(new CompanionLook
+                {
+                    Kind = kind, Level = level, Anim = new SpriteAnim { Frames = frames, Fps = first.Fps },
+                    Weapon = weapon == null ? null : Single($"level{level}_{weapon}")
+                });
+            }
+        return looks.ToArray();
     }
 
     static void FillAudioCatalog()
@@ -293,8 +335,15 @@ public static class ArtSetup
 
     static string SnakeCase(string name) => Regex.Replace(name, "(?<!^)([A-Z])", "_$1").ToLowerInvariant();
 
-    static Sprite[] Frames(string prefix) =>
-        Files(SpritesDir, prefix + "*.png").Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(s => s != null).ToArray();
+    // Every picture of an animation in order. A companion without a frame 3 (the generator drops it when it equals frame 1)
+    // gets frame 1 there.
+    static Sprite[] Frames(string prefix)
+    {
+        var frames = Files(SpritesDir, prefix + "*.png").Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(s => s != null).ToList();
+        if (prefix.StartsWith("companion_") && Single(prefix + "4") != null && Single(prefix + "3") == null && frames.Count > 3)
+            frames.Insert(3, frames[1]);
+        return frames.ToArray();
+    }
 
     // Game sprites are in Assets/Art/Sprites (packed in the atlas); the few UI pictures the UI prefabs use directly are
     // in Assets/Art/UI (outside the atlas, see AddressablesDupeReport).

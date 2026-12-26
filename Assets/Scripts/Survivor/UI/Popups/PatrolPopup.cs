@@ -41,7 +41,7 @@ namespace Survivor
 
         [Header("Look")]
         [Tooltip("Claim button tint when it can be claimed (white = the button picture as drawn).")]
-        [SerializeField] Color claimColor = new Color(0.3f, 0.75f, 0.35f);
+        [SerializeField] Color claimColor = new Color(0.32f, 0.59f, 0.35f);
         [Tooltip("Claim button tint while locked.")]
         [SerializeField] Color waitColor = new Color(0.35f, 0.38f, 0.45f);
         [Tooltip("Colour of the time patrolled.")]

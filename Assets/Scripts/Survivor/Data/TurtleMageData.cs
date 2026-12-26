@@ -27,5 +27,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.TurtleMage;
         public override Companion Create() => new TurtleMageCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return (AtLevel(OrbDamage, level) + AtLevel(BlastDamage, level)) * AtLevel(Orbs, level) / AtLevel(Cooldown, level);
+        }
     }
 }

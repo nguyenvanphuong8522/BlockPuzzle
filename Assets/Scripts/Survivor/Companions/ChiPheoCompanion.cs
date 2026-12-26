@@ -210,7 +210,7 @@ namespace Survivor
             var feet = Position.y - r;
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(r * 1.8f, r * 0.55f),
                 new Color(0f, 0f, 0f, 0.22f));
-            var anim = ctx.Sprites.Drunk;
+            var anim = LevelLook(ctx, ctx.Sprites.Drunk);
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + r * 0.4f), r * 2.6f,
                     Color.white, flipX: Facing(facingLeft), sortY: feet);

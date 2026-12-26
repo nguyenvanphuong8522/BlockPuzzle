@@ -66,11 +66,11 @@ public static class ChallengeSetup
         Directory.CreateDirectory(Dir);
         var list = new[]
         {
-            Challenge(1, -1, new Color(0.45f, 0.2f, 0.16f), "enemy6_kingcrab_0", 1.2f, 1.1f, 2,
+            Challenge(1, -1, new Color(0.36f, 0.18f, 0.15f), "enemy6_kingcrab_0", 1.2f, 1.1f, 2,
                 "VuaCua", "CaMapBua", "TomTit"),
-            Challenge(2, 1, new Color(0.3f, 0.18f, 0.42f), "enemy13_flytrapqueen_0", 1.9f, 1.4f, 2,
+            Challenge(2, 1, new Color(0.24f, 0.17f, 0.32f), "enemy13_flytrapqueen_0", 1.9f, 1.4f, 2,
                 "CayAnThitChua", "NamChuaDoc", "VuaCua", "CaMapBua"),
-            Challenge(3, 2, new Color(0.14f, 0.16f, 0.36f), "enemy14_mushroomking_0", 2.8f, 1.8f, 3,
+            Challenge(3, 2, new Color(0.13f, 0.14f, 0.26f), "enemy14_mushroomking_0", 2.8f, 1.8f, 3,
                 "TomTit", "CaMapBua", "CayAnThitChua", "NamChuaDoc", "VuaCua"),
         };
         var settings = AssetDatabase.LoadAssetAtPath<ChallengeSettings>(SettingsPath);
@@ -194,7 +194,7 @@ public static class ChallengeSetup
 
     static ChallengeCardView BuildCard(RectTransform content)
     {
-        var bg = Img(content, "CardTemplate", square, new Color(0.45f, 0.2f, 0.16f));
+        var bg = Img(content, "CardTemplate", square, new Color(0.36f, 0.18f, 0.15f));
         bg.rectTransform.sizeDelta = new Vector2(980, 380);
         bg.raycastTarget = true;
         var card = bg.gameObject.AddComponent<ChallengeCardView>();

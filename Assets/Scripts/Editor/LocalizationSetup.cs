@@ -139,7 +139,7 @@ public static class LocalizationSetup
         var rt = (RectTransform)row.transform;
         rt.anchoredPosition = ((RectTransform)restart).anchoredPosition + new Vector2(0f, -100f);
         rt.sizeDelta = new Vector2(Mathf.Max(rt.sizeDelta.x, 520f), rt.sizeDelta.y);
-        row.GetComponent<Image>().color = new Color(0.6f, 0.22f, 0.22f);
+        row.GetComponent<Image>().color = new Color(0.46f, 0.2f, 0.2f);
         var label = row.GetComponentInChildren<TMP_Text>(true);
         var font = label.GetComponent<LocalizedFont>();
         if (font != null) Object.DestroyImmediate(font);

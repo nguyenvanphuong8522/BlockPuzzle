@@ -38,7 +38,7 @@ namespace Survivor
         bool AimsLeft => aim.x < 0f;
         float GunLength(CompanionContext ctx)
         {
-            var s = ctx.Sprites.Rifle;
+            var s = LevelWeapon(ctx, ctx.Sprites.Rifle);
             return s != null ? data.GunSize * s.rect.width / s.rect.height : data.GunSize * 4f;
         }
         Vector2 Hands => Position + new Vector2(ShownFacingLeft ? -0.17f : 0.17f, -0.02f) * Data.BodyScale;
@@ -126,7 +126,7 @@ namespace Survivor
             renderer.Ellipse(RenderLayer.Shadows, new Vector2(Position.x, feet + 0.05f), new Vector2(Radius * 1.9f, Radius * 0.55f),
                 new Color(0f, 0f, 0f, 0.22f));
 
-            var anim = ctx.Sprites.Bear;
+            var anim = LevelLook(ctx, ctx.Sprites.Bear);
             if (anim != null && !anim.IsEmpty)
                 renderer.Sprite(RenderLayer.World, PickFrame(anim), new Vector2(Position.x, Position.y + Radius * 0.4f),
                     Radius * 2.7f, Color.white, flipX: Facing(AimsLeft), sortY: feet);
@@ -138,7 +138,7 @@ namespace Survivor
             var angle = Mathf.Atan2(dir.y, dir.x);
             var center = GunCenter(ctx);
             if (ctx.Sprites.Rifle != null)
-                renderer.SpriteRotated(RenderLayer.World, ctx.Sprites.Rifle, center, data.GunSize, angle, Color.white,
+                renderer.SpriteRotated(RenderLayer.World, LevelWeapon(ctx, ctx.Sprites.Rifle), center, data.GunSize, angle, Color.white,
                     flipY: dir.x < 0f, sortY: feet - 0.01f);
             else
                 renderer.Streak(RenderLayer.World, center, GunLength(ctx), data.GunSize * 0.4f, angle, new Color(0.35f, 0.3f, 0.28f));

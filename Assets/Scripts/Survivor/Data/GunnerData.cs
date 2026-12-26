@@ -37,5 +37,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.Gunner;
         public override Companion Create() => new GunnerCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) / FireInterval;
+        }
     }
 }

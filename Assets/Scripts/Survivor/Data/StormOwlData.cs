@@ -55,5 +55,10 @@ namespace Survivor
 
         public override CompanionKind Kind => CompanionKind.StormOwl;
         public override Companion Create() => new StormOwlCompanion(this);
+
+        public override float AttackPerSecond(int level)
+        {
+            return AtLevel(Damage, level) * AtLevel(Strikes, level) / AtLevel(Cooldown, level);
+        }
     }
 }

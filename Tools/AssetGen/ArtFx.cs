@@ -48,6 +48,7 @@ static partial class ArtGen
     // Four-pointed twinkle with a soft halo.
     static void Twinkle(Canvas c, float x, float y, float r, Color halo)
     {
+        if (Paint.Cut) return;
         c.Glow(x, y, r * 1.5f, r * 1.5f, Paint.Alpha(halo, 170));
         c.FillFlat(Paint.Star(x, y, r, r * 0.2f, 4, 0), Color.White);
     }
@@ -271,14 +272,11 @@ static partial class ArtGen
                 // The blade: a crescent, thick near the head, pointed at the tail.
                 var width = 60f * (float)Math.Pow(u, 0.85) * (float)Math.Sqrt(Math.Max(0f, 1f - (float)Math.Pow(u, 9))) + 1f;
                 var into = (outer - d) / width;                       // 0 at the rim, 1 at the inner edge of the crescent
-                var blade = into < 1f ? 1f - Smooth01((into - 0.72f) / 0.28f) : 0f;
-                var white = into < 1f ? 1f - Smooth01((into - 0.10f) / 0.5f) : 0f;
-                // The trail inside: thin streaks that follow the sweep.
-                var streak = 0.5f + 0.5f * (float)Math.Sin(d * 0.52 + Math.Sin(d * 0.17) * 3.0);
-                var trail = 0.95f * (float)Math.Pow(u, 1.6) * Smooth01((d - 22f) / 90f) * (0.35f + 0.65f * streak);
-                var a = Math.Max(blade * (0.55f + 0.45f * u), trail) * edge * tip * pw;
-                var t = Math.Max(white, 0.15f);
-                return Color.FromArgb((int)(255 * Math.Min(1f, a)), (int)(150 + 105 * t), (int)(212 + 43 * t), 255);
+                if (into >= 1f) return Color.Transparent;
+                // Flat: a white cutting edge, a pale blue body
+                var a = Math.Min(1f, (1f - into) * width / 1.5f) * edge * tip * pw;
+                var t = Math.Min(1f, Math.Max(0f, (0.42f - into) * width / 1.5f + 0.5f));
+                return Color.FromArgb((int)(255 * Math.Min(1f, a)), (int)(142 + 113 * t), (int)(196 + 59 * t), (int)(222 + 33 * t));
             });
             if (f < 4)
             {
@@ -315,11 +313,12 @@ static partial class ArtGen
     // Plasma ball friend: 0-3 idle, 4 striking.
     static void LightningOrb(int f)
     {
+        Paint.Boxy = false;   // a ball
         using (var c = new Canvas(128, 128, 2.8f))
         {
             var strike = f == 4;
             const float cx = 64, cy = 64;
-            c.Glow(cx, cy, 63, 63, strike ? Color.FromArgb(255, 120, 240, 255) : Color.FromArgb(220, 40, 150, 255));
+            c.Glow(cx, cy, 63, 63, strike ? Paint.Alpha(T("78F0FF", "9AFFC8", "E0B0FF", "FFB060", "FFF0A0"), 255) : Paint.Alpha(T("2896FF", "28E090", "A050FF", "FF5A1E", "FFC01E"), 220));
             // Bolts jumping off the surface, behind the ball
             var n = strike ? 7 : 4;
             for (var i = 0; i < n; i++)
@@ -329,22 +328,21 @@ static partial class ArtGen
                 var q = Polar(cx, cy, strike ? 61 : 56 - (i + f) % 2 * 5, a + 14);
                 Zap(c, p.X, p.Y, q.X, q.Y, strike ? 9f : 7.5f, 11 + f * 5 + i);
             }
-            c.Add(Paint.Ellipse(cx, cy, 34, 34), strike ? Paint.Hex("7FE6FF") : Paint.Hex("1E78FF"), Matter.Shiny);
+            OrbBack(c, cx, cy, strike);
+            c.Add(Paint.Ellipse(cx, cy, 34, 34), strike ? T("7FE6FF", "8AFFC0", "D8A8FF", "FFB070", "FFF0A0") : T("1E78FF", "12B070", "8A46F0", "F0401E", "FFB81E"), Matter.Shiny);
             c.Flush();
             var saved = c.G.Save();
             using (var ball = Paint.Ellipse(cx, cy, 33, 33)) c.G.SetClip(ball, CombineMode.Intersect);
-            c.Glow(cx, cy + 16, 34, 24, Color.FromArgb(230, 70, 235, 255));
-            using (var pen = new Pen(Color.FromArgb(130, 190, 245, 255), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            c.Glow(cx, cy + 16, 34, 24, Paint.Alpha(T("46EBFF", "8AFF9A", "FF8AF0", "FFC83A", "FFF6A0"), 230));
+            using (var pen = new Pen(Paint.Alpha(T("BEF5FF", "D0FFE0", "F0D8FF", "FFE8B0", "FFFFFF"), 130), 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 for (var i = 0; i < 3; i++) c.G.DrawArc(pen, cx - 27 + i * 3, cy - 27 + i * 3, 54 - i * 6, 54 - i * 6, f * 50 + i * 120, 70);
             c.G.Restore(saved);
             c.Shine(cx - 12, cy - 20, 13, 6, 220);
-            c.Eye(cx - 12, cy + 1, 7.4f, 8.6f, 0.2f, 0.1f);
-            c.Eye(cx + 12, cy + 1, 7.4f, 8.6f, -0.2f, 0.1f);
-            c.Brow(cx - 22, cy - 13, cx - 7, cy - 8);
-            c.Brow(cx + 22, cy - 13, cx + 7, cy - 8);
-            c.Laugh(cx, cy + 14, strike ? 17 : 13, strike ? 9 : 6);
-            c.Blush(cx - 22, cy + 13);
-            c.Blush(cx + 22, cy + 13);
+            // Two glaring slits, no mouth
+            foreach (var m in new[] { -1f, 1f })
+                c.Add(Paint.Poly(cx + m * 23, cy - 9, cx + m * 5, cy - 1, cx + m * 7, cy + 7, cx + m * 19, cy + 5), Paint.Hex("FFF6D8"));
+            c.Flush();
+            OrbFront(c, cx, cy);
             c.Save(P("companion_lightningorb_" + f));
         }
     }

@@ -67,7 +67,7 @@ public static class HomeUiBuilder
     // ---------------- Helpers ----------------
 
     // UI pictures live in Assets/Art/UI (UiSprites atlas); older ones may still be in Art/Sprites.
-    static Sprite Icon(string name)
+    internal static Sprite Icon(string name)
     {
         var path = $"{UiDir}/{name}.png";
         if (!File.Exists(path)) path = $"{SpriteDir}/{name}.png";
@@ -83,7 +83,7 @@ public static class HomeUiBuilder
     }
 
     // Fixed label: its words come from Localization.csv (key).
-    static TextMeshProUGUI Label(Transform parent, string name, string key, string text, float size, Color? color = null)
+    internal static TextMeshProUGUI Label(Transform parent, string name, string key, string text, float size, Color? color = null)
     {
         var t = Txt(parent, name, text, size, color);
         t.gameObject.AddComponent<LocalizedText>().Key = key;
@@ -91,7 +91,7 @@ public static class HomeUiBuilder
     }
 
     // Text written by code: only its font follows the language.
-    static TextMeshProUGUI CodeText(Transform parent, string name, string text, float size, Color? color = null)
+    internal static TextMeshProUGUI CodeText(Transform parent, string name, string text, float size, Color? color = null)
     {
         var t = Txt(parent, name, text, size, color);
         t.gameObject.AddComponent<LocalizedFont>();
@@ -152,7 +152,7 @@ public static class HomeUiBuilder
         var settings = RoundButton(group, "SettingsButton", new Vector2(1f, 1f), new Vector2(-80, -80), 110, gear, 0.62f);
 
         // Chapter card.
-        var card = Img(group, "ChapterCard", square, new Color(0.16f, 0.36f, 0.55f, 1f));
+        var card = Img(group, "ChapterCard", square, new Color(0.17f, 0.29f, 0.4f, 1f));
         card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 80), new Vector2(820, 960));
         var c = card.transform;
         var number = CodeText(c, "Number", "Chương 1", 44, new Color(1f, 1f, 1f, 0.8f));
@@ -195,13 +195,13 @@ public static class HomeUiBuilder
         message.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 450), new Vector2(1000, 60));
         var play = Img(group, "PlayButton", square, new Color(1f, 0.72f, 0.15f));
         play.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 300), new Vector2(600, 180));
-        Label(play.transform, "Label", "home.play", "BẮT ĐẦU", 72, new Color(0.25f, 0.12f, 0.02f)).rectTransform
+        Label(play.transform, "Label", "home.play", "BẮT ĐẦU", 72, new Color(0.2f, 0.1f, 0.03f)).rectTransform
             .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 18), new Vector2(560, 100));
-        var costIcon = Img(play.transform, "CostIcon", bolt, new Color(0.25f, 0.12f, 0.02f));
+        var costIcon = Img(play.transform, "CostIcon", bolt, new Color(0.2f, 0.1f, 0.03f));
         costIcon.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(-30, -50), new Vector2(40, 40));
         costIcon.preserveAspect = true;
         costIcon.raycastTarget = false;
-        var cost = CodeText(play.transform, "Cost", "5", 36, new Color(0.25f, 0.12f, 0.02f));
+        var cost = CodeText(play.transform, "Cost", "5", 36, new Color(0.2f, 0.1f, 0.03f));
         cost.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(20, -50), new Vector2(80, 44));
         cost.alignment = TextAlignmentOptions.Left;
         var playButton = play.gameObject.AddComponent<TapButton>();
@@ -322,7 +322,7 @@ public static class HomeUiBuilder
     static HomeTabBar.Tab Tab(RectTransform bar, string name, string icon, string key, string text, GameObject page,
         bool locked)
     {
-        var bg = Img(bar, name, square, new Color(0.16f, 0.2f, 0.3f));
+        var bg = Img(bar, name, square, new Color(0.15f, 0.18f, 0.24f));
         bg.rectTransform.anchorMin = bg.rectTransform.anchorMax = new Vector2(0f, 0.5f);
         bg.rectTransform.sizeDelta = new Vector2(200, 150);
         var ic = Img(bg.transform, "Icon", Icon(icon), locked ? new Color(0.55f, 0.58f, 0.65f) : Color.white);
@@ -493,12 +493,12 @@ public static class HomeUiBuilder
         name.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -260), new Vector2(700, 80));
 
         // Info button: blue circle with an "i", right of the hero.
-        var info = Img(page, "InfoButton", circle, new Color(0.25f, 0.55f, 0.95f));
+        var info = Img(page, "InfoButton", circle, new Color(0.26f, 0.44f, 0.67f));
         info.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(390, 300), new Vector2(110, 110));
         var ring = Img(info.transform, "Ring", circle, new Color(1f, 1f, 1f, 0.9f));
         ring.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(90, 90));
         ring.raycastTarget = false;
-        var inner = Img(info.transform, "Inner", circle, new Color(0.25f, 0.55f, 0.95f));
+        var inner = Img(info.transform, "Inner", circle, new Color(0.26f, 0.44f, 0.67f));
         inner.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78, 78));
         inner.raycastTarget = false;
         var letter = Txt(info.transform, "Letter", "i", 64, Color.white);
@@ -526,7 +526,7 @@ public static class HomeUiBuilder
         values.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(200, -40), new Vector2(300, 500));
         values.alignment = TextAlignmentOptions.Right;
         values.lineSpacing = 30;
-        var close = Img(panel.transform, "Close", circle, new Color(0.85f, 0.25f, 0.25f));
+        var close = Img(panel.transform, "Close", circle, new Color(0.64f, 0.23f, 0.23f));
         close.rectTransform.Place(new Vector2(1f, 1f), new Vector2(-10, -10), new Vector2(84, 84));
         Txt(close.transform, "X", "X", 46, Color.white).rectTransform.Stretch();
         var closeButton = close.gameObject.AddComponent<TapButton>();
@@ -606,11 +606,11 @@ public static class HomeUiBuilder
         scroll.decelerationRate = 0.12f;
 
         var bottom = new Vector2(0.5f, 0f);
-        var lineBack = Img(content, "LineBack", square, new Color(0.22f, 0.25f, 0.32f));
+        var lineBack = Img(content, "LineBack", square, new Color(0.21f, 0.23f, 0.28f));
         lineBack.rectTransform.Place(bottom, Vector2.zero, new Vector2(26, 100));
         lineBack.rectTransform.pivot = new Vector2(0.5f, 0f);
         lineBack.raycastTarget = false;
-        var lineFill = Img(content, "LineFill", square, new Color(0.35f, 0.78f, 0.3f));
+        var lineFill = Img(content, "LineFill", square, new Color(0.36f, 0.62f, 0.33f));
         lineFill.rectTransform.Place(bottom, Vector2.zero, new Vector2(26, 0));
         lineFill.rectTransform.pivot = new Vector2(0.5f, 0f);
         lineFill.raycastTarget = false;
@@ -619,7 +619,7 @@ public static class HomeUiBuilder
         branch.rectTransform.Place(bottom, Vector2.zero, new Vector2(200, 14));
         branch.raycastTarget = false;
 
-        var marker = Img(content, "MarkerTemplate", square, new Color(0.3f, 0.8f, 0.4f));
+        var marker = Img(content, "MarkerTemplate", square, new Color(0.33f, 0.63f, 0.39f));
         marker.rectTransform.Place(bottom, Vector2.zero, new Vector2(72, 72));
         marker.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
         marker.raycastTarget = false;
@@ -664,7 +664,7 @@ public static class HomeUiBuilder
         var button = Img(tip.transform, "UnlockButton", square, new Color(1f, 0.72f, 0.15f));
         button.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 80), new Vector2(320, 110));
         Highlight(button.gameObject, 3).enabled = true;
-        button.GetComponent<Outline>().effectColor = new Color(0.25f, 0.15f, 0.02f);
+        button.GetComponent<Outline>().effectColor = new Color(0.21f, 0.13f, 0.03f);
         Label(button.transform, "Label", "talent.unlock", "Mở khóa", 38, new Color(0.12f, 0.1f, 0.05f)).rectTransform
             .Place(new Vector2(0.5f, 1f), new Vector2(0, -30), new Vector2(300, 50));
         var coin = Img(button.transform, "Gold", Icon("ui_gold"), Color.white);
@@ -794,7 +794,7 @@ public static class HomeUiBuilder
         var badge = Img(group, "LevelBadge", circle, Gold);
         badge.rectTransform.Place(new Vector2(0f, 1f), new Vector2(90, -88), new Vector2(130, 130));
         badge.raycastTarget = false;
-        var inner = Img(badge.transform, "Inner", circle, new Color(0.08f, 0.18f, 0.32f));
+        var inner = Img(badge.transform, "Inner", circle, new Color(0.09f, 0.14f, 0.22f));
         inner.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(112, 112));
         inner.raycastTarget = false;
         var level = CodeText(badge.transform, "Level", "1", 54, Color.white);
@@ -858,7 +858,7 @@ public static class HomeUiBuilder
         LabelButton(p, "CancelButton", "common.no", "Hủy", new Vector2(-200, -175), new Vector2(340, 110),
             new Color(0.45f, 0.45f, 0.5f), out var cancel);
         LabelButton(p, "OkButton", "common.yes", "Đồng ý", new Vector2(200, -175), new Vector2(340, 110),
-            new Color(0.3f, 0.75f, 0.35f), out var ok);
+            new Color(0.32f, 0.59f, 0.35f), out var ok);
 
         Wire(popup, "input", input);
         Wire(popup, "message", message);
@@ -962,10 +962,10 @@ public static class HomeUiBuilder
     // the time patrolled in a pill, rate pills, a grid of reward cells tinted per kind, "Max 24h", Quick Patrol (green)
     // and Claim (orange) side by side, and the blue X under the panel (a tap outside closes it too).
     static readonly Color PatrolTan = new Color(0.94f, 0.82f, 0.64f);
-    static readonly Color PatrolRim = new Color(0.62f, 0.43f, 0.26f);
+    static readonly Color PatrolRim = new Color(0.55f, 0.39f, 0.25f);
     static readonly Color PatrolBox = new Color(0.78f, 0.61f, 0.42f);
     static readonly Color PatrolPill = new Color(0.82f, 0.66f, 0.47f);
-    static readonly Color PatrolBrown = new Color(0.55f, 0.32f, 0.13f);
+    static readonly Color PatrolBrown = new Color(0.46f, 0.28f, 0.13f);
     static readonly Color PatrolGold = new Color(1f, 0.78f, 0.25f);
 
     static GameObject BuildPatrol()
@@ -974,8 +974,8 @@ public static class HomeUiBuilder
         var popup = root.GetComponent<PatrolPopup>();
         var round = Icon("ui_round");
         SetSliceBorder("ui_round", 22);
-        var blueOutline = OutlineMaterial("Blue", new Color(0.09f, 0.2f, 0.45f), 0.34f);
-        var brownOutline = OutlineMaterial("Brown", new Color(0.33f, 0.19f, 0.07f), 0.34f);
+        var blueOutline = OutlineMaterial("Blue", new Color(0.1f, 0.16f, 0.3f), 0.34f);
+        var brownOutline = OutlineMaterial("Brown", new Color(0.28f, 0.17f, 0.07f), 0.34f);
 
         // Everything sits in one 970 x 1640 window; children are placed from its top edge.
         var window = Rect(group, "Window");
@@ -1121,7 +1121,7 @@ public static class HomeUiBuilder
             return b;
         }
         var quick = Button("QuickButton", "ui_button_green", -205, out var quickBg);
-        var quickLabel = Label(quickBg.transform, "Label", "patrol.quick", "Tuần Tra Nhanh", 40, new Color(0.13f, 0.4f, 0.08f));
+        var quickLabel = Label(quickBg.transform, "Label", "patrol.quick", "Tuần Tra Nhanh", 40, new Color(0.14f, 0.3f, 0.11f));
         quickLabel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 18), new Vector2(340, 56));
         quickLabel.fontStyle = FontStyles.Bold;
         var costRow = Rect(quickBg.transform, "Cost");
@@ -1134,12 +1134,12 @@ public static class HomeUiBuilder
         gem.rectTransform.sizeDelta = new Vector2(34, 34);
         gem.preserveAspect = true;
         gem.raycastTarget = false;
-        var cost = CodeText(costRow, "Text", "Miễn phí (1/3)", 28, new Color(0.13f, 0.4f, 0.08f));
+        var cost = CodeText(costRow, "Text", "Miễn phí (1/3)", 28, new Color(0.14f, 0.3f, 0.11f));
         cost.rectTransform.sizeDelta = new Vector2(0, 40);
         cost.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         var claim = Button("ClaimButton", "ui_button_orange", 205, out var claimBg);
-        var claimLabel = CodeText(claimBg.transform, "Label", "Nhận", 48, new Color(0.55f, 0.2f, 0.08f));
+        var claimLabel = CodeText(claimBg.transform, "Label", "Nhận", 48, new Color(0.43f, 0.17f, 0.09f));
         claimLabel.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 4), new Vector2(340, 100));
         claimLabel.fontStyle = FontStyles.Bold;
         var dot = RedDot(claimBg.transform, 58);
@@ -1345,7 +1345,7 @@ public static class HomeUiBuilder
         var row = BuildRewardRow(content);
 
         LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -570), new Vector2(420, 100),
-            new Color(0.2f, 0.6f, 1f), out var close);
+            new Color(0.24f, 0.46f, 0.69f), out var close);
 
         Wire(popup, "chapterLabel", chapter);
         Wire(popup, "previousButton", previous);
@@ -1379,7 +1379,7 @@ public static class HomeUiBuilder
 
         var rewards = RewardList(r, new Vector2(75, 0), new Vector2(250, 110), 120, 64, 30);
 
-        var claim = Img(r, "ClaimButton", square, new Color(0.3f, 0.75f, 0.35f));
+        var claim = Img(r, "ClaimButton", square, new Color(0.32f, 0.59f, 0.35f));
         claim.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(-115, 0), new Vector2(200, 96));
         var label = CodeText(claim.transform, "Label", "Nhận", 38);
         label.rectTransform.Stretch();
@@ -1563,7 +1563,7 @@ public static class HomeUiBuilder
         var group = energyPill.parent;
         var gem = Icon("ui_gem");
 
-        var plus = Img(energyPill, "BuyEnergyButton", circle, new Color(0.3f, 0.8f, 0.35f));
+        var plus = Img(energyPill, "BuyEnergyButton", circle, new Color(0.33f, 0.63f, 0.36f));
         plus.rectTransform.Place(new Vector2(1f, 0.5f), new Vector2(0, 0), new Vector2(64, 64));
         var plusText = Txt(plus.transform, "Plus", "+", 52, Color.white);
         plusText.rectTransform.Stretch();
@@ -1646,7 +1646,7 @@ public static class HomeUiBuilder
         row.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -220), new Vector2(820, 130));
         Label(row.transform, "Label", "settings.language", "Ngôn ngữ", 34).rectTransform
             .Place(new Vector2(0.5f, 0.5f), new Vector2(0, 34), new Vector2(640, 46));
-        var langButton = Img(row.transform, "LanguageButton", square, new Color(0.25f, 0.45f, 0.35f));
+        var langButton = Img(row.transform, "LanguageButton", square, new Color(0.26f, 0.38f, 0.32f));
         langButton.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -24), new Vector2(420, 64));
         var langLabel = CodeText(langButton.transform, "Value", "Tiếng Việt", 36);
         langLabel.rectTransform.Stretch();
@@ -1655,7 +1655,7 @@ public static class HomeUiBuilder
         var next = RoundButton(row.transform, "Next", new Vector2(0.5f, 0.5f), new Vector2(280, -24), 70, arrow, 0.55f);
 
         LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -430), new Vector2(420, 100),
-            new Color(0.2f, 0.6f, 1f), out var close);
+            new Color(0.24f, 0.46f, 0.69f), out var close);
 
         Wire(popup, "musicSlider", musicSlider);
         Wire(popup, "musicPercent", musicPercent);
@@ -1756,7 +1756,7 @@ public static class HomeUiBuilder
         label.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(-130, 0), new Vector2(500, 46));
         label.alignment = TextAlignmentOptions.Left;
 
-        var bg = Img(row.transform, "Switch", square, new Color(0.25f, 0.7f, 0.35f));
+        var bg = Img(row.transform, "Switch", square, new Color(0.28f, 0.55f, 0.34f));
         bg.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(270, 0), new Vector2(200, 68));
         var value = CodeText(bg.transform, "Value", "BẬT", 34);
         value.rectTransform.Stretch();
@@ -1829,7 +1829,7 @@ public static class HomeUiBuilder
         LabelButton(p, "NoButton", "common.no", "Hủy", new Vector2(-200, -150), new Vector2(340, 110),
             new Color(0.45f, 0.45f, 0.5f), out var no);
         LabelButton(p, "YesButton", "common.yes", "Đồng ý", new Vector2(200, -150), new Vector2(340, 110),
-            new Color(0.75f, 0.25f, 0.25f), out var yes);
+            new Color(0.57f, 0.23f, 0.23f), out var yes);
         Wire(popup, "message", message);
         Wire(popup, "yesButton", yes);
         Wire(popup, "noButton", no);
@@ -1864,7 +1864,7 @@ public static class HomeUiBuilder
         message.textWrappingMode = TextWrappingModes.Normal;
 
         // Gem button: "Revive" + gem icon + the cost (written by code, red when the player can't pay).
-        var gemBg = Img(p, "GemButton", square, new Color(0.2f, 0.5f, 0.85f));
+        var gemBg = Img(p, "GemButton", square, new Color(0.22f, 0.39f, 0.59f));
         gemBg.rectTransform.Place(center, new Vector2(0, 90), new Vector2(560, 130));
         Label(gemBg.transform, "Label", "revive.by_gem", "Hồi sinh", 46).rectTransform.Place(center, new Vector2(-90, 0), new Vector2(320, 110));
         var gemIcon = Img(gemBg.transform, "GemIcon", Icon("ui_gem"), Color.white);
@@ -1876,11 +1876,11 @@ public static class HomeUiBuilder
         var gemButton = gemBg.gameObject.AddComponent<TapButton>();
 
         LabelButton(p, "AdButton", "revive.by_ad", "Xem quảng cáo", new Vector2(0, -70), new Vector2(560, 130),
-            new Color(0.25f, 0.62f, 0.3f), out var adButton);
+            new Color(0.27f, 0.49f, 0.3f), out var adButton);
 
         var balance = CodeText(p, "Balance", "Bạn có 0 gem", 34, new Color(0.8f, 0.8f, 0.85f));
         balance.rectTransform.Place(center, new Vector2(0, -180), new Vector2(780, 50));
-        var status = CodeText(p, "Status", "", 34, new Color(1f, 0.45f, 0.4f));
+        var status = CodeText(p, "Status", "", 34, new Color(0.8f, 0.41f, 0.37f));
         status.rectTransform.Place(center, new Vector2(0, -235), new Vector2(780, 50));
 
         LabelButton(p, "GiveUpButton", "revive.give_up", "Chấp nhận thua cuộc", new Vector2(0, -345), new Vector2(560, 100),
@@ -1949,7 +1949,7 @@ public static class HomeUiBuilder
         var summary = CodeText(p, "Summary", "", 36, Gold);
         summary.rectTransform.Place(center, new Vector2(0, -330), new Vector2(880, 60));
         LabelButton(p, "CloseButton", "common.close", "Đóng", new Vector2(0, -490), new Vector2(460, 110),
-            new Color(0.2f, 0.6f, 1f), out var close);
+            new Color(0.24f, 0.46f, 0.69f), out var close);
 
         Wire(popup, "listRoot", list);
         Wire(popup, "rowTemplate", template);
@@ -2030,7 +2030,7 @@ public static class HomeUiBuilder
             row.transform.SetSiblingIndex(restart.GetSiblingIndex() + 1);
             var rt = (RectTransform)row.transform;
             rt.anchoredPosition = restart.anchoredPosition - new Vector2(0f, step);
-            row.GetComponent<Image>().color = new Color(0.3f, 0.5f, 0.35f);
+            row.GetComponent<Image>().color = new Color(0.3f, 0.43f, 0.33f);
             var label = row.GetComponentInChildren<TMP_Text>(true);
             var font = label.GetComponent<LocalizedFont>();
             if (font != null) Object.DestroyImmediate(font);
@@ -2098,10 +2098,10 @@ public static class HomeUiBuilder
         // Starting chapters (edit / add more: Create > Survivor > Chapter, then list them in HomeSettings > Chapters).
         home.Chapters = new[]
         {
-            Chapter(1, new Color(0.16f, 0.4f, 0.55f), "enemy6_kingcrab_0", 1f, 1f, 1f, null),
-            Chapter(2, new Color(0.45f, 0.22f, 0.42f), "enemy8_hammerhead_0", 1.6f, 1.3f, 1.15f,
+            Chapter(1, new Color(0.18f, 0.32f, 0.4f), "enemy6_kingcrab_0", 1f, 1f, 1f, null),
+            Chapter(2, new Color(0.37f, 0.21f, 0.35f), "enemy8_hammerhead_0", 1.6f, 1.3f, 1.15f,
                 Schedule(2, (180f, "CaMapBua"), (360f, "VuaCua"), (600f, "TomTit"))),
-            Chapter(3, new Color(0.12f, 0.16f, 0.32f), "enemy9_mantisshrimp_0", 2.4f, 1.6f, 1.3f,
+            Chapter(3, new Color(0.11f, 0.14f, 0.23f), "enemy9_mantisshrimp_0", 2.4f, 1.6f, 1.3f,
                 Schedule(3, (180f, "TomTit"), (360f, "CaMapBua"), (600f, "TomTit"))),
         };
         EditorUtility.SetDirty(home);
@@ -2225,8 +2225,8 @@ public static class HomeUiBuilder
         ShopBanner(content, "GoldHeader", "shop.gold_title", "Vàng");
         var goldGrid = ShopGrid(content, "GoldGrid");
 
-        var gemCard = ShopCard(page, "GemCardTemplate", new Color(0.36f, 0.52f, 0.98f), new Color(0.2f, 0.3f, 0.75f), true);
-        var goldCard = ShopCard(page, "GoldCardTemplate", new Color(0.98f, 0.66f, 0.18f), new Color(0.82f, 0.42f, 0.08f), false);
+        var gemCard = ShopCard(page, "GemCardTemplate", new Color(0.34f, 0.44f, 0.71f), new Color(0.19f, 0.25f, 0.51f), true);
+        var goldCard = ShopCard(page, "GoldCardTemplate", new Color(0.98f, 0.66f, 0.18f), new Color(0.67f, 0.36f, 0.1f), false);
         gemCard.gameObject.SetActive(false);
         goldCard.gameObject.SetActive(false);
 
@@ -2279,7 +2279,7 @@ public static class HomeUiBuilder
         shine.rectTransform.StretchTop(-12, 20);
         shine.rectTransform.sizeDelta = new Vector2(-24, 14);
         shine.raycastTarget = false;
-        var label = Label(bar.transform, "Title", key, text, 62, new Color(0.3f, 0.16f, 0.04f));
+        var label = Label(bar.transform, "Title", key, text, 62, new Color(0.25f, 0.14f, 0.05f));
         label.rectTransform.Stretch();
         label.fontStyle = FontStyles.Bold;
     }
@@ -2329,7 +2329,7 @@ public static class HomeUiBuilder
 
         if (gemPack)
         {
-            var badge = Img(card.transform, "Badge", square, new Color(1f, 0.42f, 0.1f));
+            var badge = Img(card.transform, "Badge", square, new Color(0.79f, 0.36f, 0.12f));
             badge.rectTransform.Place(new Vector2(0f, 1f), new Vector2(-12, -96), new Vector2(232, 88));
             badge.rectTransform.pivot = new Vector2(0f, 1f);
             badge.rectTransform.localRotation = Quaternion.Euler(0, 0, 3f);
