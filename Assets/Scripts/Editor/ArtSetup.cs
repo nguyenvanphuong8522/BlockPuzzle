@@ -36,8 +36,7 @@ public static class ArtSetup
 
     static readonly (string name, float height)[] Decorations =
     {
-        ("deco_rock", 1.2f), ("deco_rock", 1.2f), ("deco_palm", 3.8f), ("deco_beachgrass", 1.1f), ("deco_beachgrass", 1.1f),
-        ("deco_shells", 0.6f), ("deco_shells", 0.6f), ("deco_umbrella", 3.2f), ("deco_sandcastle", 1.6f), ("deco_barrel", 1.2f)
+        // Empty on purpose: props on the beach hide the experience gems. Add ("deco_palm", 3.8f) for example to bring one back.
     };
 
     [MenuItem("Survivor/Setup Art & Audio")]

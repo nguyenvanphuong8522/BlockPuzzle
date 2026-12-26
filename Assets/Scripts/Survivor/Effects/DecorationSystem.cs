@@ -8,7 +8,6 @@ namespace Survivor
     public sealed class DecorationSystem
     {
         const float CellSize = 5f;
-        const float DefaultDensity = 0.3f; // chance that a cell has a decoration
 
         readonly SpriteCatalog sprites;
         readonly ChapterService chapters;
@@ -27,7 +26,7 @@ namespace Survivor
             var own = chapter != null && chapter.Decorations != null && chapter.Decorations.Length > 0;
             var count = own ? chapter.Decorations.Length : sprites.Decorations?.Length ?? 0;
             if (count == 0) return;
-            var density = own ? chapter.DecorationDensity : DefaultDensity;
+            var density = own ? chapter.DecorationDensity : sprites.DecorationDensity;
             var totalWeight = 0f;
             if (own)
                 foreach (var d in chapter.Decorations)

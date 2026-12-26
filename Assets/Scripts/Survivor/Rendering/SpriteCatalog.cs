@@ -140,6 +140,8 @@ namespace Survivor
         public Sprite[] Decorations = new Sprite[0];
         [Tooltip("World height of each decoration, same order as Decorations")]
         public float[] DecorationHeights = new float[0];
+        [Tooltip("Chance (0-1) that a 5 x 5 m patch of ground has a decoration. Used by the chapters without their own list")]
+        [Range(0f, 1f)] public float DecorationDensity = 0.07f;
 
         [Header("Size")]
         [Tooltip("Sprite height relative to the unit's collision diameter.")]

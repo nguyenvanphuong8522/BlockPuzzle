@@ -84,7 +84,7 @@ static partial class ArtGen
 
     const int GroundSize = 1024;
 
-    // ---------- Beach: warm sand with wind ripples, pale drifts, pebbles and shells ----------
+    // ---------- Beach: warm sand with wind ripples and pale drifts. No pebbles, shells or specks: they hide the gems ----------
     static void Sand()
     {
         const int size = GroundSize;
@@ -104,37 +104,6 @@ static partial class ArtGen
                 var t = Step01(0.32f, 0.70f, drift) + (ripple - 0.5f) * 0.42f * patch + (Hash01((int)x, (int)y, 3) - 0.5f) * 0.09f;
                 return t < 0.5f ? Paint.Mix(low, mid, Math.Max(0f, t * 2f)) : Paint.Mix(mid, high, Math.Min(1f, t * 2f - 1f));
             });
-            var rnd = new Random(42);
-            // Grains: dark and light specks
-            for (var i = 0; i < 900; i++)
-            {
-                float x = rnd.Next(size), y = rnd.Next(size), r = 1f + (float)rnd.NextDouble() * 1.7f;
-                var col = rnd.Next(3) == 0 ? Color.FromArgb(190, 255, 240, 205) : Color.FromArgb(120, 176, 112, 66);
-                Wrapped(c.G, col, x, y, r, r * 0.85f, size);
-            }
-            c.ShadowStrength = 0.55f;
-            Color[] stones = { Paint.Hex("C9A27C"), Paint.Hex("B98F78"), Paint.Hex("E3C6A0"), Paint.Hex("A9908E") };
-            for (var i = 0; i < 34; i++)
-            {
-                var r = 4f + (float)rnd.NextDouble() * 6f;
-                var col = stones[rnd.Next(stones.Length)];
-                Tiled(c, size, rnd.Next(size), rnd.Next(size), 20, rnd.Next(360), 1f, () =>
-                {
-                    c.Glow(1, 3, r * 1.7f, r * 1.4f, Color.FromArgb(120, 130, 70, 50));
-                    c.Patch(Paint.Smooth(-r, 0, -r * 0.4f, -r * 0.75f, r * 0.7f, -r * 0.6f, r, r * 0.1f, r * 0.3f, r * 0.75f, -r * 0.7f, r * 0.6f), col);
-                });
-            }
-            Color[] shells = { Paint.Hex("FFE3D2"), Paint.Hex("FFC9B4"), Paint.Hex("F6E4C4"), Paint.Hex("F2C6D2") };
-            for (var i = 0; i < 9; i++)
-            {
-                var col = shells[i % shells.Length];
-                Tiled(c, size, rnd.Next(size), rnd.Next(size), 30, rnd.Next(360), 0.8f + (float)rnd.NextDouble() * 0.5f, () =>
-                {
-                    c.Glow(1, 4, 19, 16, Color.FromArgb(130, 130, 70, 50));
-                    c.Patch(Paint.Smooth(-13, 0, -9, -10, 0, -13, 9, -10, 13, 0, 4, 10, -4, 10), col);
-                    for (var k = -2; k <= 2; k++) c.Line(Paint.Shadow(col, 0.55f), 1.3f, k * 1.2f, 8, k * 4.6f, -9 + Math.Abs(k) * 2f);
-                });
-            }
             SaveGround(c, "ground_sand");
         }
     }
