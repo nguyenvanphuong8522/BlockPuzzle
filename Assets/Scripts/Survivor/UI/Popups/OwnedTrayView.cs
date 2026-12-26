@@ -32,13 +32,13 @@ namespace Survivor
         }
 
         [SerializeField] Slot[] slots = new Slot[0];
-        [SerializeField] Color cellColor = new Color(0.06f, 0.09f, 0.2f, 0.9f);
-        [SerializeField] Color fusionCellColor = new Color(0.38f, 0.22f, 0.49f, 1f);
+        [SerializeField] Color cellColor = new Color(0.14f, 0.2f, 0.36f, 0.95f);
+        [SerializeField] Color fusionCellColor = new Color(0.45f, 0.26f, 0.58f, 1f);
         [SerializeField] Color levelColor = Color.white;
         [Tooltip("Level number of something that is at its maximum.")]
         [SerializeField] Color maxLevelColor = new Color(1f, 0.82f, 0.2f);
         [SerializeField] Color starColor = new Color(1f, 0.82f, 0.2f);
-        [SerializeField] Color starEmptyColor = new Color(0.34f, 0.36f, 0.46f, 0.8f);
+        [SerializeField] Color starEmptyColor = new Color(0.41f, 0.43f, 0.55f, 0.8f);
 
         public void Bind(IReadOnlyList<OwnedPick> owned)
         {

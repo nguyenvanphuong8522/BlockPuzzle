@@ -21,11 +21,11 @@ MonoBehaviour:
     m_EditorAssetChanged: 0
   BarSize: {x: 780, y: 46}
   BarBottom: 230
-  BarFrame: {r: 0.21, g: 0.14, b: 0.19, a: 1}
-  BarTrack: {r: 0.12, g: 0.14, b: 0.2, a: 0.85}
+  BarFrame: {r: 0.26, g: 0.18, b: 0.24, a: 1}
+  BarTrack: {r: 0.15, g: 0.17, b: 0.25, a: 0.85}
   BarFillTop: {r: 1, g: 0.88, b: 0.36, a: 1}
   BarFillBottom: {r: 1, g: 0.58, b: 0.18, a: 1}
-  PanelColor: {r: 0.07, g: 0.09, b: 0.18, a: 0.55}
+  PanelColor: {r: 0.08, g: 0.11, b: 0.21, a: 0.55}
   TipKeys:
   - loading.tip.0
   - loading.tip.1

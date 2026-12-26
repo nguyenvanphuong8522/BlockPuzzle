@@ -482,39 +482,64 @@ static partial class ArtGen
     }
 
     // ---------- Damage number font: 0-9 side by side, white (tinted by the game) ----------
+    // Drawn, not from a font: heavy strokes with cut corners like the UI, white with one hard gray band (the game tints them).
     static void DigitAtlas()
     {
         const int cellW = 96, cellH = 128;
+        const float L = 28, R = 68, T = 27, M = 63, B = 101, K = 11;
+        var strokes = new[]
+        {
+            new[] { new[] { L + K, T, R - K, T, R, T + K, R, B - K, R - K, B, L + K, B, L, B - K, L, T + K, L + K, T, R - K, T } },
+            new[] { new[] { L + 3, T, 50, T, 50, B }, new[] { L - 1, B, R + 5, B } },
+            new[] { new[] { L, T + 16, L, T + K, L + K, T, R - K, T, R, T + K, R, 54, L, 89, L, B, R + 9, B } },
+            new[] { new[] { L, T + 16, L, T + K, L + K, T, R - K, T, R, T + K, R, M - 9, R - 8, M, R, M + 9, R, B - K, R - K, B, L + K, B, L, B - K, L, B - 16 }, new[] { 42, M, R - 6, M } },
+            new[] { new[] { L, T - 10, L, 70, R + 11, 70 }, new[] { 62, T + 8, 62, B + 10 } },
+            new[] { new[] { R + 7, T, L, T, L, 58, R - K, 58, R, 58 + K, R, B - K, R - K, B, L + K, B, L, B - K, L, B - 15 } },
+            new[] { new[] { R, T + 15, R, T + K, R - K, T, L + K, T, L, T + K, L, B - K, L + K, B, R - K, B, R, B - K, R, 61 + K, R - K, 61, L, 61 } },
+            new[] { new[] { L - 9, T, R, T, R, T + 22, 46, T + 50, 46, B + 10 } },
+            new[] { new[] { L + K, T, R - K, T, R, T + K, R, M - 9, R - 8, M, L + 8, M, L, M - 9, L, T + K, L + K, T, R - K, T }, new[] { L + 8, M, R - 8, M, R, M + 9, R, B - K, R - K, B, L + K, B, L, B - K, L, M + 9, L + 8, M, R - 8, M } },
+            new[] { new[] { L, B - 15, L, B - K, L + K, B, R - K, B, R, B - K, R, T + K, R - K, T, L + K, T, L, T + K, L, 67 - K, L + K, 67, R, 67 } }
+        };
         using (var bmp = new Bitmap(cellW * 10, cellH, PixelFormat.Format32bppArgb))
         using (var g = Graphics.FromImage(bmp))
-        using (var family = new FontFamily("Arial Black"))
-        using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-        using (var outline = new Pen(Paint.Ink, 21f) { LineJoin = LineJoin.Round })
-        using (var fill = new LinearGradientBrush(new RectangleF(0, 26, 10, 78), Color.White, Color.FromArgb(255, 206, 206, 220), 90f) { WrapMode = WrapMode.TileFlipXY })
+        using (var ink = new Pen(Paint.Ink, 40f) { LineJoin = LineJoin.Miter, StartCap = LineCap.Square, EndCap = LineCap.Square })
+        using (var white = new Pen(Color.White, 21f) { LineJoin = LineJoin.Miter })
+        using (var band = new Pen(Color.FromArgb(255, 205, 207, 224), 21f) { LineJoin = LineJoin.Miter })
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             for (var d = 0; d < 10; d++)
-                using (var path = new GraphicsPath())
-                {
-                    path.AddString(d.ToString(), family, (int)FontStyle.Regular, 100f, new RectangleF(d * cellW - 20, 6, cellW + 40, cellH), format);
-                    // Fit the glyph with its outline into its cell
-                    var b = path.GetBounds();
-                    using (var m = new Matrix())
-                    {
-                        var s = Math.Min(1f, (cellW - 23f) / b.Width);
-                        m.Translate(d * cellW + cellW / 2f, cellH / 2f);
-                        m.Scale(s, 1f);
-                        m.Translate(-(b.X + b.Width / 2f), -(b.Y + b.Height / 2f));
-                        path.Transform(m);
-                    }
-                    g.DrawPath(outline, path);
-                    g.FillPath(fill, path);
-                }
+            {
+                g.ResetTransform();
+                g.ResetClip();
+                g.SetClip(new Rectangle(d * cellW, 0, cellW, cellH));
+                g.TranslateTransform(d * cellW, 0);
+                ink.Width = 40f;
+                // The ink caps are shorter than half the pen (10 past the end, like the sides), so they are drawn as longer lines
+                foreach (var s in strokes[d]) g.DrawLines(ink, Reach(Paint.Points(s), -10f));
+                foreach (var s in strokes[d]) g.DrawLines(white, Paint.Points(s));
+                g.SetClip(new RectangleF(0, 78, cellW, cellH), CombineMode.Intersect);
+                foreach (var s in strokes[d]) g.DrawLines(band, Paint.Points(s));
+            }
             var file = Path.Combine(dir, "..", "Resources", "DigitFont.png");
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             bmp.Save(file, ImageFormat.Png);
         }
+    }
+
+    // The same line with both ends moved out by `by` (negative = shorter).
+    static PointF[] Reach(PointF[] p, float by)
+    {
+        var r = (PointF[])p.Clone();
+        for (var end = 0; end < 2; end++)
+        {
+            int i = end == 0 ? 0 : p.Length - 1, j = end == 0 ? 1 : p.Length - 2;
+            float dx = p[i].X - p[j].X, dy = p[i].Y - p[j].Y, len = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (len < 0.01f) continue;
+            var k = Math.Max(by, 1f - len);
+            r[i] = new PointF(p[i].X + dx / len * k, p[i].Y + dy / len * k);
+        }
+        return r;
     }
 
     // ---------- Scenery helpers for the big pictures ----------

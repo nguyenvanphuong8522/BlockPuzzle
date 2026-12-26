@@ -48,9 +48,9 @@ namespace Survivor
         [SerializeField] Sprite selectedSprite;
         [Tooltip("Tint of a locked tab when the pictures are set (it uses Normal Sprite).")]
         [SerializeField] Color lockedTint = new Color(0.55f, 0.55f, 0.6f);
-        [SerializeField] Color normalColor = new Color(0.19f, 0.23f, 0.3f);
+        [SerializeField] Color normalColor = new Color(0.24f, 0.29f, 0.37f);
         [SerializeField] Color selectedColor = new Color(1f, 0.72f, 0.15f);
-        [SerializeField] Color lockedColor = new Color(0.12f, 0.14f, 0.2f);
+        [SerializeField] Color lockedColor = new Color(0.15f, 0.17f, 0.25f);
 
         bool UsesSprites => normalSprite != null && selectedSprite != null;
 

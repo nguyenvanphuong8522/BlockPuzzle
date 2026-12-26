@@ -49,7 +49,7 @@ namespace Survivor
             if (data == null) return;
             var gems = data.Gems != null ? data.Gems() : 0;
             gemCostText.text = data.GemCost.ToString();
-            gemCostText.color = gems >= data.GemCost ? Color.white : new Color(0.84f, 0.44f, 0.4f);
+            gemCostText.color = gems >= data.GemCost ? Color.white : new Color(0.88f, 0.47f, 0.43f);
             if (balanceText != null) balanceText.text = Loc.Format("revive.balance", gems);
         }
 

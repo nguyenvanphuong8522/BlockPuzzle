@@ -6,16 +6,16 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
 
-// Builds the UI font asset (Baloo 2 Medium, full Vietnamese) and moves every prefab, scene and outline material
+// Builds the UI font asset (Chakra Petch Bold, cut corners like the UI, full Vietnamese) and moves every prefab, scene and outline material
 // from LiberationSans SDF to it. Safe to run again: the font asset is rebuilt and references are already swapped.
 public static class UiFontSwap
 {
-    const string SourceFont = "Assets/Art/Fonts/Baloo2-Medium.ttf";
-    const string FontAssetPath = "Assets/Art/Fonts/Baloo2-Medium SDF.asset";
+    const string SourceFont = "Assets/Art/Fonts/ChakraPetch-Bold.ttf";
+    const string FontAssetPath = "Assets/Art/Fonts/UiFont SDF.asset";
     const string OldFontPath = "Assets/TextMesh Pro/Fonts & Materials/LiberationSans SDF.asset";
     const string LocCsv = "Assets/Resources/Localization/Localization.csv";
 
-    [MenuItem("Survivor/Fonts/Use Baloo 2 for UI")]
+    [MenuItem("Survivor/Fonts/Rebuild UI Font")]
     public static void Run()
     {
         var ttf = AssetDatabase.LoadAssetAtPath<Font>(SourceFont);
@@ -112,7 +112,7 @@ public static class UiFontSwap
         font.atlasPopulationMode = AtlasPopulationMode.Dynamic;
         font.TryAddCharacters(unique, out string missing);
         if (!string.IsNullOrEmpty(missing))
-            Debug.Log("[UiFontSwap] Not in Baloo 2 (TMP falls back): " + new string(missing.Distinct().ToArray()));
+            Debug.Log("[UiFontSwap] Not in the UI font (TMP falls back): " + new string(missing.Distinct().ToArray()));
         font.atlasPopulationMode = AtlasPopulationMode.Static;
         var so = new SerializedObject(font);
         so.FindProperty("m_ClearDynamicDataOnBuild").boolValue = false;

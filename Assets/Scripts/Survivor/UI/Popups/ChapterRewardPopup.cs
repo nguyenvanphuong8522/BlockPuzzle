@@ -29,9 +29,9 @@ namespace Survivor
         [SerializeField] TapButton closeButton;
 
         [Header("Look")]
-        [SerializeField] Color claimColor = new Color(0.37f, 0.67f, 0.41f);
-        [SerializeField] Color claimedColor = new Color(0.42f, 0.45f, 0.53f);
-        [SerializeField] Color lockedColor = new Color(0.31f, 0.33f, 0.4f);
+        [SerializeField] Color claimColor = new Color(0.42f, 0.75f, 0.46f);
+        [SerializeField] Color claimedColor = new Color(0.49f, 0.53f, 0.62f);
+        [SerializeField] Color lockedColor = new Color(0.38f, 0.4f, 0.48f);
 
         readonly List<ChapterRewardRow> rows = new List<ChapterRewardRow>();
         ChapterRewardService rewards;

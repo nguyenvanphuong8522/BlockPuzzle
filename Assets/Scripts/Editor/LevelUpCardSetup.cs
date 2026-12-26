@@ -133,7 +133,7 @@ public static class LevelUpCardSetup
             panel.SetSiblingIndex(description.transform.GetSiblingIndex());
             panelProp.objectReferenceValue = panel;
         }
-        Rounded(panel.GetComponent<Image>(), stripe, new Color(0f, 0f, 0f, 0.42f), 1.4f);
+        Rounded(panel.GetComponent<Image>(), stripe, new Color(0f, 0f, 0f, 0.3f), 1.4f);
         panel.offsetMin = new Vector2(12f, 130f); // above the attack line
         panel.offsetMax = new Vector2(-12f, -314f);
         var d = description.rectTransform;
@@ -211,9 +211,9 @@ public static class LevelUpCardSetup
         var star = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/ui_star.png");
         if (star == null) star = sprites.Star;
         so.FindProperty("companionTray").objectReferenceValue =
-            Tray("CompanionTray", hint, round, star, -264f, CompanionSystem.MaxSlots, new Color(0.19f, 0.37f, 0.61f));
+            Tray("CompanionTray", hint, round, star, -264f, CompanionSystem.MaxSlots, new Color(0.26f, 0.51f, 0.82f));
         so.FindProperty("itemTray").objectReferenceValue =
-            Tray("ItemTray", hint, round, star, 264f, 6, new Color(0.68f, 0.42f, 0.14f));
+            Tray("ItemTray", hint, round, star, 264f, 6, new Color(0.84f, 0.53f, 0.17f));
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

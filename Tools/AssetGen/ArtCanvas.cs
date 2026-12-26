@@ -1075,7 +1075,7 @@ sealed class Canvas : IDisposable
             if (v <= 0.14f) continue;
             var t = Math.Min(1f, (v - 0.14f) / 0.2f);
             t = t * t * (3 - 2 * t);
-            float k = 1f + amount * 4f * (1f - v) * t, lum = px[i] * 0.11f + px[i + 1] * 0.59f + px[i + 2] * 0.30f, s = 1f - amount * 0.5f * t;   // lighter, not louder
+            float k = 1f + amount * 4f * (1f - v) * t, lum = px[i] * 0.11f + px[i + 1] * 0.59f + px[i + 2] * 0.30f, s = 1f - amount * 0.2f * t;   // lighter, not louder
             for (var j = 0; j < 3; j++) px[i + j] = Clamp((lum + (px[i + j] - lum) * s) * k);
         }
         Marshal.Copy(px, 0, d.Scan0, px.Length);

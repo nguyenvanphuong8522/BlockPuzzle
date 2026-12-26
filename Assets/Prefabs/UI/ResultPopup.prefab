@@ -327,7 +327,7 @@ MonoBehaviour:
   rewardsBlock: {fileID: 0}
   rewardList: {fileID: 0}
   survivedColor: {r: 1, g: 0.85, b: 0.3, a: 1}
-  defeatedColor: {r: 0.78, g: 0.41, b: 0.41, a: 1}
+  defeatedColor: {r: 0.84, g: 0.44, b: 0.44, a: 1}
 --- !u!1 &3461120065255587980
 GameObject:
   m_ObjectHideFlags: 0
@@ -464,7 +464,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.27, g: 0.51, b: 0.75, a: 1}
+  m_Color: {r: 0.3, g: 0.55, b: 0.81, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

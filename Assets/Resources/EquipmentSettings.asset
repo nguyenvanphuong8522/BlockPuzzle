@@ -24,15 +24,15 @@ MonoBehaviour:
     StatMultiplier: 1
     MaxSlotLevel: 10
     SalvageMaterials: 1
-  - Color: {r: 0.39, g: 0.86, b: 0.39, a: 1}
+  - Color: {r: 0.42, g: 0.9, b: 0.42, a: 1}
     StatMultiplier: 1.6
     MaxSlotLevel: 20
     SalvageMaterials: 3
-  - Color: {r: 0.35, g: 0.52, b: 0.78, a: 1}
+  - Color: {r: 0.38, g: 0.56, b: 0.84, a: 1}
     StatMultiplier: 2.5
     MaxSlotLevel: 30
     SalvageMaterials: 9
-  - Color: {r: 0.62, g: 0.42, b: 0.79, a: 1}
+  - Color: {r: 0.66, g: 0.45, b: 0.84, a: 1}
     StatMultiplier: 4
     MaxSlotLevel: 40
     SalvageMaterials: 27
@@ -40,7 +40,7 @@ MonoBehaviour:
     StatMultiplier: 6.5
     MaxSlotLevel: 50
     SalvageMaterials: 81
-  - Color: {r: 0.8, g: 0.31, b: 0.29, a: 1}
+  - Color: {r: 0.85, g: 0.34, b: 0.31, a: 1}
     StatMultiplier: 10
     MaxSlotLevel: 60
     SalvageMaterials: 243

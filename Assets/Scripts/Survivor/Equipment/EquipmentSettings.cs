@@ -16,11 +16,11 @@ namespace Survivor
         public RarityInfo[] Rarities =
         {
             new RarityInfo { Color = new Color(0.82f, 0.84f, 0.88f), StatMultiplier = 1f, MaxSlotLevel = 10, SalvageMaterials = 1 },
-            new RarityInfo { Color = new Color(0.39f, 0.86f, 0.39f), StatMultiplier = 1.6f, MaxSlotLevel = 20, SalvageMaterials = 3 },
-            new RarityInfo { Color = new Color(0.35f, 0.52f, 0.78f), StatMultiplier = 2.5f, MaxSlotLevel = 30, SalvageMaterials = 9 },
-            new RarityInfo { Color = new Color(0.62f, 0.42f, 0.79f), StatMultiplier = 4f, MaxSlotLevel = 40, SalvageMaterials = 27 },
+            new RarityInfo { Color = new Color(0.42f, 0.9f, 0.42f), StatMultiplier = 1.6f, MaxSlotLevel = 20, SalvageMaterials = 3 },
+            new RarityInfo { Color = new Color(0.38f, 0.56f, 0.84f), StatMultiplier = 2.5f, MaxSlotLevel = 30, SalvageMaterials = 9 },
+            new RarityInfo { Color = new Color(0.66f, 0.45f, 0.84f), StatMultiplier = 4f, MaxSlotLevel = 40, SalvageMaterials = 27 },
             new RarityInfo { Color = new Color(1f, 0.78f, 0.2f), StatMultiplier = 6.5f, MaxSlotLevel = 50, SalvageMaterials = 81 },
-            new RarityInfo { Color = new Color(0.8f, 0.31f, 0.29f), StatMultiplier = 10f, MaxSlotLevel = 60, SalvageMaterials = 243 },
+            new RarityInfo { Color = new Color(0.85f, 0.34f, 0.31f), StatMultiplier = 10f, MaxSlotLevel = 60, SalvageMaterials = 243 },
         };
 
         [Header("Ghép")]

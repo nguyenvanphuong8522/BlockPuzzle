@@ -512,7 +512,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.32, g: 0.46, b: 0.39, a: 1}
+  m_Color: {r: 0.38, g: 0.55, b: 0.47, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -693,7 +693,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.22, g: 0.27, b: 0.54, a: 1}
+  m_Color: {r: 0.26, g: 0.32, b: 0.62, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1293,7 +1293,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.27, g: 0.51, b: 0.75, a: 1}
+  m_Color: {r: 0.3, g: 0.55, b: 0.81, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1715,7 +1715,7 @@ MonoBehaviour:
   fpsToggle: {fileID: 7768957561067382916}
   fpsToggleBackground: {fileID: 6116309718516067907}
   fpsToggleLabel: {fileID: 1071067409142725381}
-  toggleOnColor: {r: 0.33, g: 0.63, b: 0.4, a: 1}
+  toggleOnColor: {r: 0.38, g: 0.71, b: 0.46, a: 1}
   toggleOffColor: {r: 0.4, g: 0.4, b: 0.45, a: 1}
   languageButton: {fileID: 7915382664043491487}
   languageLabel: {fileID: 2006221550560233308}
@@ -3113,7 +3113,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.33, g: 0.63, b: 0.4, a: 1}
+  m_Color: {r: 0.38, g: 0.71, b: 0.46, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

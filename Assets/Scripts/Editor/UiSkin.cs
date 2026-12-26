@@ -18,8 +18,8 @@ public static class UiSkin
     const string PrefabDir = "Assets/Prefabs/UI";
 
     static readonly Vector2 Screen = new Vector2(1080f, 1920f);
-    static readonly Color PanelColor = new Color(0.22f, 0.27f, 0.54f, 1f);
-    static readonly Color BarColor = new Color(0.13f, 0.15f, 0.34f, 1f);
+    static readonly Color PanelColor = new Color(0.26f, 0.32f, 0.62f, 1f);
+    static readonly Color BarColor = new Color(0.16f, 0.19f, 0.42f, 1f);
 
     [MenuItem("Survivor/Apply UI Skin")]
     public static void Run()

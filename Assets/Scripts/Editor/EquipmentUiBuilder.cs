@@ -20,7 +20,7 @@ public static class EquipmentUiBuilder
     const string UiDir = "Assets/Art/UI";
 
     static readonly Color Gold = new Color(1f, 0.85f, 0.3f);
-    static readonly Color PanelColor = new Color(0.11f, 0.13f, 0.18f, 0.97f);
+    static readonly Color PanelColor = new Color(0.13f, 0.16f, 0.22f, 0.97f);
     static readonly string[] SlotIcons = { "ui_equip_weapon", "ui_equip_helmet", "ui_equip_armor", "ui_equip_gloves", "ui_equip_boots", "ui_equip_necklace" };
 
     [MenuItem("Survivor/Add equipment to hero page")]
@@ -213,11 +213,11 @@ public static class EquipmentUiBuilder
         stats.lineSpacing = 12;
         var slotInfo = CodeText(panel.transform, "SlotInfo", "", 34, Gold);
         slotInfo.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -130), new Vector2(800, 110));
-        var equip = PanelButton(panel.transform, "Equip", new Vector2(-205, -270), new Color(0.31f, 0.52f, 0.74f));
-        var merge = PanelButton(panel.transform, "Merge", new Vector2(205, -270), new Color(0.62f, 0.42f, 0.79f));
-        var salvage = PanelButton(panel.transform, "Salvage", new Vector2(-205, -400), new Color(0.57f, 0.44f, 0.35f));
-        var upgrade = PanelButton(panel.transform, "Upgrade", new Vector2(205, -400), new Color(0.37f, 0.67f, 0.41f));
-        var close = Img(panel.transform, "Close", circle, new Color(0.7f, 0.26f, 0.26f));
+        var equip = PanelButton(panel.transform, "Equip", new Vector2(-205, -270), new Color(0.34f, 0.57f, 0.8f));
+        var merge = PanelButton(panel.transform, "Merge", new Vector2(205, -270), new Color(0.66f, 0.45f, 0.84f));
+        var salvage = PanelButton(panel.transform, "Salvage", new Vector2(-205, -400), new Color(0.66f, 0.51f, 0.41f));
+        var upgrade = PanelButton(panel.transform, "Upgrade", new Vector2(205, -400), new Color(0.42f, 0.75f, 0.46f));
+        var close = Img(panel.transform, "Close", circle, new Color(0.77f, 0.29f, 0.29f));
         close.rectTransform.Place(new Vector2(1f, 1f), new Vector2(-10, -10), new Vector2(84, 84));
         Txt(close.transform, "X", "X", 46, Color.white).rectTransform.Stretch();
         var closeButton = close.gameObject.AddComponent<TapButton>();
@@ -257,11 +257,11 @@ public static class EquipmentUiBuilder
     // A gear square: rarity frame, dark inside, picture, label strip at the bottom, worn mark, merge dot.
     static EquipItemView ItemView(Transform parent, string name, Vector2 pos, float size, bool slot)
     {
-        var frame = Img(parent, name, square, new Color(0.36f, 0.39f, 0.46f));
+        var frame = Img(parent, name, square, new Color(0.43f, 0.47f, 0.55f));
         frame.rectTransform.Place(new Vector2(0.5f, 0.5f), pos, new Vector2(size, size));
         var view = frame.gameObject.AddComponent<EquipItemView>();
         view.Frame = frame;
-        var inside = Img(frame.transform, "Inside", square, new Color(0.09f, 0.1f, 0.14f, 0.92f));
+        var inside = Img(frame.transform, "Inside", square, new Color(0.1f, 0.11f, 0.15f, 0.92f));
         inside.rectTransform.Stretch(new Vector2(-12, -12));
         inside.raycastTarget = false;
         var icon = Img(frame.transform, "Icon", null, Color.white);
@@ -283,7 +283,7 @@ public static class EquipmentUiBuilder
         label.fontSizeMax = size * 0.17f;
         label.raycastTarget = false;
         view.Label = label;
-        var worn = Img(frame.transform, "Worn", circle, new Color(0.33f, 0.88f, 0.38f));
+        var worn = Img(frame.transform, "Worn", circle, new Color(0.35f, 0.91f, 0.4f));
         worn.rectTransform.Place(new Vector2(0f, 1f), new Vector2(size * 0.14f, -size * 0.14f), new Vector2(size * 0.2f, size * 0.2f));
         worn.raycastTarget = false;
         Txt(worn.transform, "E", "E", size * 0.13f, Color.white).rectTransform.Stretch();

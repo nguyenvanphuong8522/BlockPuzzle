@@ -444,7 +444,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.14, g: 0.14, b: 0.21, a: 0.95}
+  m_Color: {r: 0.18, g: 0.18, b: 0.26, a: 0.95}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -487,7 +487,7 @@ MonoBehaviour:
   background: {fileID: 17109467800313255}
   attack: {fileID: 1698323871549818050}
   attackUp: {r: 0.45, g: 1, b: 0.5, a: 1}
-  attackDown: {r: 0.84, g: 0.44, b: 0.4, a: 1}
+  attackDown: {r: 0.88, g: 0.47, b: 0.43, a: 1}
   stars:
   - {fileID: 8774523306688069068}
   - {fileID: 8473724429663390970}
@@ -495,7 +495,7 @@ MonoBehaviour:
   - {fileID: 428067618227851075}
   - {fileID: 5595996501433298905}
   starOn: {r: 1, g: 0.82, b: 0.2, a: 1}
-  starOff: {r: 0.11, g: 0.11, b: 0.15, a: 0.55}
+  starOff: {r: 0.12, g: 0.12, b: 0.17, a: 0.55}
   starNewBlink: {r: 1, g: 1, b: 1, a: 1}
   starBlinkSpeed: 6
   recipeRoot: {fileID: 9207863817320629589}
@@ -2066,7 +2066,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.42}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.3}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

@@ -21,10 +21,10 @@ public static class ChapterMapSetup
         }
         SetMap(chapter3, MapLimit.Rectangle, 36f, 48f);
 
-        var chapter4 = GetOrCopy(chapter3, 4, new Color(0.15f, 0.29f, 0.24f, 1f));
+        var chapter4 = GetOrCopy(chapter3, 4, new Color(0.19f, 0.36f, 0.3f, 1f));
         SetMap(chapter4, MapLimit.LeftRight, 16f, 48f);   // narrow corridor, endless up and down
 
-        var chapter5 = GetOrCopy(chapter3, 5, new Color(0.4f, 0.32f, 0.18f, 1f));
+        var chapter5 = GetOrCopy(chapter3, 5, new Color(0.48f, 0.39f, 0.22f, 1f));
         SetMap(chapter5, MapLimit.TopBottom, 30f, 24f);   // low band, endless left and right
 
         var home = AssetDatabase.LoadAssetAtPath<HomeSettings>("Assets/Resources/HomeSettings.asset");

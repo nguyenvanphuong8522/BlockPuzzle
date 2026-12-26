@@ -105,7 +105,7 @@ static partial class ArtGen
 
     public const float Calm = 0.74f, CalmUi = 0.82f;   // color strength of characters, weapons and items: muted, so they look tougher
 
-    public const float Lift = 0.085f;   // how much every picture is brightened at the end (Canvas.Lift); grounds take a third
+    public const float Lift = 0.17f;   // how much every picture is brightened at the end (Canvas.Lift); effects and grounds take half
 
     static void AddJobs()
     {
@@ -983,75 +983,21 @@ static partial class ArtGen
         }
     }
 
-    // Roast ham leg: a crusty golden-brown leg (criss-cross scored skin) that widens up-right into a big round cut
-    // face (red-orange meat, light fat rim, small bone in the middle); a short bone knob sticks out bottom-left.
+    // Drumstick: a faceted roast with one hard shade and two score marks, a bone with a double knob at the lower right.
     static void Meat()
     {
-        using (var c = new Canvas(128, 128, 3f))
+        using (var c = new Canvas(128, 128, 3.4f))
         {
-            var bone = Paint.Hex("F7D9B8");
-            var crust = Paint.Hex("DE8A34");
-            // Drawn along a local axis (+x = toward the cut face), then turned up-right.
-            var m = new Matrix();
-            m.Translate(58f, 68f);
-            m.Rotate(-42f);
-            m.Scale(0.8f, 0.8f);
-
-            // Bone stub with a double knob (behind the leg)
-            var shaft = Paint.RoundRect(-70, -7, 34, 14, 6);
-            var knobA = Paint.Ellipse(-70, -8, 9, 9);
-            var knobB = Paint.Ellipse(-70, 8, 9, 9);
-            shaft.Transform(m); knobA.Transform(m); knobB.Transform(m);
-            c.Add(knobA, bone);
-            c.Add(knobB, bone);
-            c.Add(shaft, bone);
+            var bone = Paint.Hex("FFF1D6");
+            c.Limb(bone, 14, 72, 74, 103, 105);
+            c.Add(Paint.Facet(111, 100, 10.5f, 10.5f, 8), bone);
+            c.Add(Paint.Facet(100, 111, 10.5f, 10.5f, 8), bone);
             c.Flush();
-
-            // Leg: narrow at the bone, swelling toward the cut face
-            var leg = Paint.Smooth(-50, 0, -44, -13, -30, -21, -10, -33, 10, -40, 28, -39, 36, 0, 28, 39, 10, 40,
-                -10, 33, -30, 21, -44, 13);
-            leg.Transform(m);
-            c.Add(leg, crust);
+            c.Add(Paint.Poly(28, 14, 64, 10, 88, 30, 96, 60, 90, 84, 78, 92, 50, 92, 24, 78, 9, 52, 12, 30), Paint.Hex("E07A30"), Matter.Shiny);
             c.Flush();
-
-            var state = c.G.Save();
-            c.G.SetClip(leg);
-            c.G.MultiplyTransform(m);
-            // Shadow on the underside, warm light on top
-            using (var b = new SolidBrush(Color.FromArgb(140, 150, 62, 18))) c.G.FillEllipse(b, -60, 6, 100, 50);
-            using (var b = new SolidBrush(Color.FromArgb(120, 255, 200, 110))) c.G.FillEllipse(b, -40, -38, 70, 30);
-            // Criss-cross scored skin
-            using (var pen = new Pen(Color.FromArgb(120, 140, 58, 16), 2f))
-            {
-                for (var k = -120; k <= 120; k += 11)
-                {
-                    c.G.DrawLine(pen, k - 40, -45, k + 40, 45);
-                    c.G.DrawLine(pen, k + 40, -45, k - 40, 45);
-                }
-            }
-            c.G.Restore(state);
-
-            // Cut face: ink edge, light fat rim, red-orange meat with a lighter middle, the bone, wet shine
-            state = c.G.Save();
-            c.G.MultiplyTransform(m);
-            using (var b = new SolidBrush(Paint.Ink)) c.G.FillEllipse(b, 0, -42, 62, 84);
-            using (var b = new SolidBrush(Paint.Hex("F7C08A"))) c.G.FillEllipse(b, 3.5f, -38.5f, 55, 77);
-            using (var b = new SolidBrush(Paint.Hex("D9532E"))) c.G.FillEllipse(b, 8, -33, 46, 66);
-            using (var b = new SolidBrush(Paint.Hex("EC7A48"))) c.G.FillEllipse(b, 13, -25, 36, 50);
-            using (var b = new SolidBrush(Paint.Hex("F59766"))) c.G.FillEllipse(b, 19, -15, 24, 30);
-            using (var pen = new Pen(Color.FromArgb(110, 190, 60, 30), 1.6f))
-            {
-                c.G.DrawArc(pen, 11, -28, 40, 56, 100, 150);
-                c.G.DrawArc(pen, 18, -19, 30, 40, 280, 140);
-            }
-            // Bone in the middle (slightly toward the top)
-            using (var b = new SolidBrush(Paint.Ink)) c.G.FillEllipse(b, 28, -13, 13, 15);
-            using (var b = new SolidBrush(Paint.Hex("FFF4E4"))) c.G.FillEllipse(b, 30, -11, 9, 11);
-            c.G.Restore(state);
-
-            // Little shine on the bone knob
-            var k1 = Pt(m, -72, -11);
-            c.Shine(k1.X, k1.Y, 3f, 2.2f, 200);
+            c.FillFlat(Paint.Poly(30, 21, 58, 17, 66, 24, 36, 29, 22, 43, 19, 35), Paint.Hex("F6A552"));   // light on the top edge
+            c.Line(Paint.Hex("9A4418"), 5f, 40, 56, 54, 68);
+            c.Line(Paint.Hex("9A4418"), 5f, 56, 44, 72, 58);
             c.Save(P("pickup_meat"));
         }
     }
