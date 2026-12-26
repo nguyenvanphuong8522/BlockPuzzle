@@ -482,7 +482,7 @@ static partial class ArtGen
     }
 
     // ---------- Damage number font: 0-9 side by side, white (tinted by the game) ----------
-    // Drawn, not from a font: heavy strokes with cut corners like the UI, white with one hard gray band (the game tints them).
+    // Drawn, not from a font: heavy strokes with cut corners like the UI, plain white, one color (the game tints them).
     static void DigitAtlas()
     {
         const int cellW = 96, cellH = 128;
@@ -504,7 +504,6 @@ static partial class ArtGen
         using (var g = Graphics.FromImage(bmp))
         using (var ink = new Pen(Paint.Ink, 40f) { LineJoin = LineJoin.Miter, StartCap = LineCap.Square, EndCap = LineCap.Square })
         using (var white = new Pen(Color.White, 21f) { LineJoin = LineJoin.Miter })
-        using (var band = new Pen(Color.FromArgb(255, 205, 207, 224), 21f) { LineJoin = LineJoin.Miter })
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
@@ -518,8 +517,6 @@ static partial class ArtGen
                 // The ink caps are shorter than half the pen (10 past the end, like the sides), so they are drawn as longer lines
                 foreach (var s in strokes[d]) g.DrawLines(ink, Reach(Paint.Points(s), -10f));
                 foreach (var s in strokes[d]) g.DrawLines(white, Paint.Points(s));
-                g.SetClip(new RectangleF(0, 78, cellW, cellH), CombineMode.Intersect);
-                foreach (var s in strokes[d]) g.DrawLines(band, Paint.Points(s));
             }
             var file = Path.Combine(dir, "..", "Resources", "DigitFont.png");
             Directory.CreateDirectory(Path.GetDirectoryName(file));
