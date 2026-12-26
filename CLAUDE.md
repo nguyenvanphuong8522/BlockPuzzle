@@ -92,9 +92,17 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
     (also the `webgl` entry in `.claude/launch.json`).
   - Publish: `Tools/publish-itch.ps1` (uses butler).
 - **Placeholder art and sound:** `powershell -ExecutionPolicy Bypass -File Tools/AssetGen/generate.ps1`.
-  - This compiles `Tools/AssetGen/ArtGen.cs` / `SfxGen.cs` with `csc` (C# 5, System.Drawing) into
-    `Assets/Art/Sprites` and `Assets/Audio`.
+  - This compiles `Tools/AssetGen/*.cs` with `csc` (C# 5, System.Drawing) into `Assets/Art`, `Assets/Audio`, the loading
+    screen and `DigitFont.png`. `-Only crab,fx_boom` redraws only the jobs whose name contains one of these (`-Only ","` =
+    all the art, no sounds); `-Out <folder>` draws somewhere else to look first.
+  - `ArtCanvas.cs` = the core: every part given to `Canvas.Add` is inflated and lit (warm light from the top left, colored
+    shadows, rim, gloss) with an ink outline; `Patch` = lit without outline, `Fill` / `Line` = paint on the surface below,
+    `Glow` / `FillFlat` = unlit. Hero + big bosses `ArtHero.cs`, enemies `ArtEnemies.cs`, effects `ArtFx.cs`, grounds and
+    props `ArtWorld.cs`, UI `ArtUi.cs`, Home icons, panels and page backgrounds `ArtHome.cs` (`Assets/Art/UIBackground`), companions, weapons and items `ArtGen.cs`.
+  - Pictures replaced by hand are listed in `ArtGen.HandMade` and never overwritten: add a name there after replacing one.
+  - `Canvas.OutScale` sets the output size. All game sprites must fit one 4096 atlas page (World sorting is per texture). The atlas has mipmaps (small web canvas), padding 8.
   - Then run `ArtSetup.Run()` (menu "Survivor/Setup Art & Audio") to fill `SpriteCatalog`.
+  - "Survivor/Apply UI Skin" (`Editor/UiSkin.cs`, safe to run again) puts the panel and background pictures on the UI prefabs.
   - Enemy art files are named `enemy{index}_<name>_<frame>`, where index is the position in `GameConfig.Enemies`.
 - **Editor setup menus (`Survivor/...`):**
   - `UiPrefabBuilder`: builds the UI prefabs once; existing ones are not overwritten.

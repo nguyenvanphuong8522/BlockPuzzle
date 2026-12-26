@@ -85,7 +85,7 @@ MonoBehaviour:
     WallColor: {r: 0.95, g: 0.85, b: 0.55, a: 0.9}
     WallThickness: 0.25
   GroundTile: {fileID: 0}
-  GroundTileSize: 6
+  GroundTileSize: 14
   OwnGroundLook: 0
   GroundTint: {r: 1, g: 1, b: 1, a: 1}
   GroundSaturation: 1

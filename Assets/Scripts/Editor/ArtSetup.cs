@@ -36,7 +36,8 @@ public static class ArtSetup
 
     static readonly (string name, float height)[] Decorations =
     {
-        ("deco_rock", 1.1f), ("deco_rock", 1.1f), ("deco_palm", 3.4f)
+        ("deco_rock", 1.2f), ("deco_rock", 1.2f), ("deco_palm", 3.8f), ("deco_beachgrass", 1.1f), ("deco_beachgrass", 1.1f),
+        ("deco_shells", 0.6f), ("deco_shells", 0.6f), ("deco_umbrella", 3.2f), ("deco_sandcastle", 1.6f), ("deco_barrel", 1.2f)
     };
 
     [MenuItem("Survivor/Setup Art & Audio")]
@@ -125,7 +126,29 @@ public static class ArtSetup
     static void CreateAtlas()
     {
         CreateAtlas(AtlasPath, SpritesDir);
+        FitOnePage(AtlasPath);
         CreateAtlas(UiAtlasPath, UiDir);
+    }
+
+    // All game sprites must share one texture (the World layer sorts by depth per texture), and they need up to 4096.
+    // Compressed, that page takes about the memory of an uncompressed 2048 one.
+    static void FitOnePage(string atlasPath)
+    {
+        if (!(AssetImporter.GetAtPath(atlasPath) is SpriteAtlasImporter importer)) return;
+        // Mipmaps: the sprites are stored for tall phones; on a small canvas (web) they are drawn 3-4 times smaller and
+        // would look jagged without them. Wider padding so neighbors do not bleed into the smaller levels.
+        var packing = importer.packingSettings;
+        packing.padding = 8;
+        importer.packingSettings = packing;
+        var texture = importer.textureSettings;
+        texture.generateMipMaps = true;
+        texture.filterMode = FilterMode.Trilinear;
+        importer.textureSettings = texture;
+        var platform = importer.GetPlatformSettings("DefaultTexturePlatform");
+        platform.maxTextureSize = 4096;
+        platform.textureCompression = TextureImporterCompression.CompressedHQ;
+        importer.SetPlatformSettings(platform);
+        importer.SaveAndReimport();
     }
 
     static void CreateAtlas(string atlasPath, string folder)
@@ -229,7 +252,7 @@ public static class ArtSetup
         catalog.Magnet = Single("pickup_magnet");
 
         catalog.GroundTile = AssetDatabase.LoadAssetAtPath<Texture2D>(GroundPath);
-        catalog.GroundTileSize = 6f;
+        catalog.GroundTileSize = 14f;
         catalog.SpriteScale = 1.5f;
 
         EditorUtility.SetDirty(catalog);

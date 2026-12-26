@@ -308,8 +308,8 @@ static class Program
     static void Main(string[] args)
     {
         var root = args.Length > 0 ? args[0] : ".";
-        ArtGen.Run(Path.Combine(root, "Assets", "Art"));
-        SfxGen.Run(Path.Combine(root, "Assets", "Audio"));
+        ArtGen.Run(Path.Combine(root, "Assets", "Art"), args.Length > 1 ? args[1] : null);
+        if (args.Length < 2) SfxGen.Run(Path.Combine(root, "Assets", "Audio"));
         Console.WriteLine("Done.");
     }
 }

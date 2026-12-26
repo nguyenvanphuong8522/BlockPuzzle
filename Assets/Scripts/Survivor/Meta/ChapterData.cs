@@ -71,7 +71,7 @@ namespace Survivor
         [Tooltip("Ground tile of this chapter (repeats endlessly). Empty = SpriteCatalog's ground (the beach sand).")]
         public Texture2D GroundTile;
         [Tooltip("World size of one ground tile.")]
-        [Min(0.5f)] public float GroundTileSize = 6f;
+        [Min(0.5f)] public float GroundTileSize = 14f;
         [Tooltip("On = use the Ground Tint / Saturation below instead of PlayerTuning's.")]
         public bool OwnGroundLook;
         [Tooltip("Multiplies the ground tile (white = as drawn).")]

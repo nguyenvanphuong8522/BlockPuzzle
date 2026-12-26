@@ -136,7 +136,7 @@ namespace Survivor
 
         [Header("World")]
         public Texture2D GroundTile;
-        public float GroundTileSize = 6f;
+        public float GroundTileSize = 14f;
         public Sprite[] Decorations = new Sprite[0];
         [Tooltip("World height of each decoration, same order as Decorations")]
         public float[] DecorationHeights = new float[0];

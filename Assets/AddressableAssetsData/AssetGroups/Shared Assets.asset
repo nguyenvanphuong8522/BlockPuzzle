@@ -123,6 +123,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 4b46af08b36a4e142b2b35ffcaf0f3a8
+    m_Address: Assets/Art/UI/ui_card.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 4d2a3bd3ebb0b0d49a8ebbd8cad6a617
     m_Address: Assets/Art/UI/ui_hero_walk_0.png
     m_ReadOnly: 0
@@ -413,6 +419,12 @@ MonoBehaviour:
     m_FolderGuid: 
   - m_GUID: eea80aaf2ef45184abc6bf4a40f56910
     m_Address: Assets/Art/UI/ui_shop_gems_3.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: eebda88cc8ac3e644970b86b0f363778
+    m_Address: Assets/Art/UI/ui_chest.png
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -93,9 +93,9 @@ namespace Survivor
 
         [Header("Nền")]
         [Tooltip("Multiplies the ground picture: lower = darker ground, so characters, enemies and gems stand out. White = original.")]
-        public Color GroundTint = new Color(0.62f, 0.6f, 0.57f);
+        public Color GroundTint = Color.white;
         [Tooltip("Color strength of the ground: 0 = gray, 1 = original colors.")]
-        [Range(0f, 1.5f)] public float GroundSaturation = 0.75f;
+        [Range(0f, 1.5f)] public float GroundSaturation = 1f;
 
         [Header("Mũi tên hướng đi")]
         [Tooltip("While moving, an arrow circles the hero and points where it is walking.")]

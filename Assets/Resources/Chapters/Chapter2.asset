@@ -74,10 +74,10 @@ MonoBehaviour:
   DamageTakenScale: 1.3
   SpawnRateScale: 1.15
   GroundTile: {fileID: 2800000, guid: 5fb8cb995d61e3749b205e873171005a, type: 3}
-  GroundTileSize: 6
+  GroundTileSize: 14
   OwnGroundLook: 1
-  GroundTint: {r: 0.6320754, g: 0.6320754, b: 0.6320754, a: 1}
-  GroundSaturation: 0.9
+  GroundTint: {r: 1, g: 1, b: 1, a: 1}
+  GroundSaturation: 1
   Decorations:
   - Sprite: {fileID: 21300000, guid: 6c13c384543ef0347b5b9eeb7836f0e4, type: 3}
     Height: 4

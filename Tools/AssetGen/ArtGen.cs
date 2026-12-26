@@ -1,6 +1,9 @@
-// Placeholder art generator: draws bright cartoon sprites (thick ink outline, gradient shading) to PNG.
+// Art generator: every sprite, UI picture, ground and the loading screen of the game, drawn from code to PNG.
+//   ArtCanvas.cs = the drawing core (lit, inflated shapes with an ink outline); ArtGen.cs = the job list, companions,
+//   weapons, items; ArtHero.cs = hero and big bosses; ArtEnemies.cs; ArtFx.cs = effects and bullets; ArtWorld.cs =
+//   grounds and props; ArtUi.cs = UI icons, banner, loading screen, damage digits.
 // Written for the C# 5 compiler that ships with Windows (csc.exe), so no newer syntax here.
-// Run Tools/AssetGen/generate.ps1. Replace any PNG later with real art using the same file name.
+// Run Tools/AssetGen/generate.ps1. A picture replaced by hand goes into HandMade below, so it is never overwritten.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,323 +11,185 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 
-static class Paint
-{
-    public static readonly Color Ink = Color.FromArgb(255, 45, 30, 40);
-
-    public static Color Lighter(Color c, float k)
-    {
-        return Color.FromArgb(c.A, (int)(c.R + (255 - c.R) * k), (int)(c.G + (255 - c.G) * k), (int)(c.B + (255 - c.B) * k));
-    }
-
-    public static Color Darker(Color c, float k)
-    {
-        return Color.FromArgb(c.A, (int)(c.R * (1 - k)), (int)(c.G * (1 - k)), (int)(c.B * (1 - k)));
-    }
-
-    public static Color Hex(string hex)
-    {
-        return ColorTranslator.FromHtml("#" + hex);
-    }
-
-    public static GraphicsPath Ellipse(float cx, float cy, float rx, float ry)
-    {
-        var p = new GraphicsPath();
-        p.AddEllipse(cx - rx, cy - ry, rx * 2, ry * 2);
-        return p;
-    }
-
-    public static GraphicsPath RoundRect(float x, float y, float w, float h, float r)
-    {
-        var p = new GraphicsPath();
-        var d = r * 2;
-        p.AddArc(x, y, d, d, 180, 90);
-        p.AddArc(x + w - d, y, d, d, 270, 90);
-        p.AddArc(x + w - d, y + h - d, d, d, 0, 90);
-        p.AddArc(x, y + h - d, d, d, 90, 90);
-        p.CloseFigure();
-        return p;
-    }
-
-    public static GraphicsPath Poly(params float[] xy)
-    {
-        var pts = new PointF[xy.Length / 2];
-        for (var i = 0; i < pts.Length; i++) pts[i] = new PointF(xy[i * 2], xy[i * 2 + 1]);
-        var p = new GraphicsPath();
-        p.AddPolygon(pts);
-        return p;
-    }
-
-    public static GraphicsPath Smooth(params float[] xy)
-    {
-        var pts = new PointF[xy.Length / 2];
-        for (var i = 0; i < pts.Length; i++) pts[i] = new PointF(xy[i * 2], xy[i * 2 + 1]);
-        var p = new GraphicsPath();
-        p.AddClosedCurve(pts, 0.5f);
-        return p;
-    }
-
-    public static GraphicsPath Star(float cx, float cy, float outer, float inner, int points, float rotationDeg)
-    {
-        var pts = new PointF[points * 2];
-        for (var i = 0; i < pts.Length; i++)
-        {
-            var a = (rotationDeg + i * 180.0 / points) * Math.PI / 180.0;
-            var r = i % 2 == 0 ? outer : inner;
-            pts[i] = new PointF(cx + (float)(Math.Cos(a) * r), cy + (float)(Math.Sin(a) * r));
-        }
-        var p = new GraphicsPath();
-        p.AddClosedCurve(pts, 0.15f);
-        return p;
-    }
-
-    public static GraphicsPath Pie(float cx, float cy, float r, float start, float sweep)
-    {
-        var p = new GraphicsPath();
-        p.AddPie(cx - r, cy - r, r * 2, r * 2, start, sweep);
-        return p;
-    }
-}
-
-// One sprite canvas. Parts are collected into groups; Flush() draws the ink outline of the
-// whole group first and the fills on top, so overlapping parts share one clean outer outline.
-sealed class Canvas : IDisposable
-{
-    sealed class Part
-    {
-        public GraphicsPath Path;
-        public Color Color;
-        public bool Shade;
-    }
-
-    public readonly Bitmap Bitmap;
-    public readonly Graphics G;
-    readonly float outline;
-    readonly List<Part> parts = new List<Part>();
-
-    // Set by ArtGen.Capture: canvases are drawn this many times bigger (vector, so still sharp) and Save() hands the
-    // bitmap to `Captured` instead of writing a file. Used to reuse the sprite drawings in big pictures (loading screen).
-    public static float Scale = 1f;
-    public static List<Bitmap> Captured;
-
-    public Canvas(int w, int h, float outlineWidth)
-    {
-        Bitmap = new Bitmap((int)Math.Ceiling(w * Scale), (int)Math.Ceiling(h * Scale), PixelFormat.Format32bppArgb);
-        G = Graphics.FromImage(Bitmap);
-        if (Scale != 1f) G.ScaleTransform(Scale, Scale);
-        G.SmoothingMode = SmoothingMode.AntiAlias;
-        G.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        G.CompositingQuality = CompositingQuality.HighQuality;
-        G.Clear(Color.Transparent);
-        outline = outlineWidth;
-    }
-
-    public void Add(GraphicsPath path, Color color)
-    {
-        parts.Add(new Part { Path = path, Color = color, Shade = true });
-    }
-
-    public void AddFlat(GraphicsPath path, Color color)
-    {
-        parts.Add(new Part { Path = path, Color = color, Shade = false });
-    }
-
-    public void Flush()
-    {
-        using (var pen = new Pen(Paint.Ink, outline * 2) { LineJoin = LineJoin.Round })
-            foreach (var part in parts) G.DrawPath(pen, part.Path);
-        foreach (var part in parts)
-        {
-            var b = part.Path.GetBounds();
-            if (part.Shade && b.Height > 1)
-            {
-                // Soft cartoon shading: light on top, darker at the bottom.
-                var rect = new RectangleF(b.X, b.Y - 1, b.Width + 1, b.Height + 2);
-                using (var brush = new LinearGradientBrush(rect, Paint.Lighter(part.Color, 0.3f), Paint.Darker(part.Color, 0.18f), 90f))
-                    G.FillPath(brush, part.Path);
-            }
-            else
-            {
-                using (var brush = new SolidBrush(part.Color)) G.FillPath(brush, part.Path);
-            }
-        }
-        parts.Clear();
-    }
-
-    // Glossy highlight blob.
-    public void Shine(float cx, float cy, float rx, float ry, int alpha)
-    {
-        using (var b = new SolidBrush(Color.FromArgb(alpha, 255, 255, 255)))
-            G.FillEllipse(b, cx - rx, cy - ry, rx * 2, ry * 2);
-    }
-
-    public void Fill(GraphicsPath p, Color c)
-    {
-        using (var b = new SolidBrush(c)) G.FillPath(b, p);
-    }
-
-    public void Line(Color c, float width, params float[] xy)
-    {
-        using (var pen = new Pen(c, width) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-        {
-            var pts = new PointF[xy.Length / 2];
-            for (var i = 0; i < pts.Length; i++) pts[i] = new PointF(xy[i * 2], xy[i * 2 + 1]);
-            if (pts.Length == 2) G.DrawLine(pen, pts[0], pts[1]);
-            else G.DrawCurve(pen, pts, 0.5f);
-        }
-    }
-
-    // Outlined thick stroke (tentacles, stalks, arms).
-    public void Limb(Color c, float width, params float[] xy)
-    {
-        Line(Paint.Ink, width + outline * 2, xy);
-        Line(c, width, xy);
-    }
-
-    // Big cartoon eye looking slightly in (lookX, lookY).
-    public void Eye(float cx, float cy, float rx, float ry, float lookX, float lookY)
-    {
-        using (var ink = new SolidBrush(Paint.Ink)) G.FillEllipse(ink, cx - rx - 2, cy - ry - 2, rx * 2 + 4, ry * 2 + 4);
-        using (var white = new SolidBrush(Color.White)) G.FillEllipse(white, cx - rx, cy - ry, rx * 2, ry * 2);
-        var pr = rx * 0.58f;
-        var px = cx + lookX * rx * 0.35f;
-        var py = cy + lookY * ry * 0.3f;
-        using (var ink = new SolidBrush(Paint.Ink)) G.FillEllipse(ink, px - pr, py - pr * 1.1f, pr * 2, pr * 2.2f);
-        Shine(px - pr * 0.35f, py - pr * 0.45f, pr * 0.4f, pr * 0.4f, 255);
-    }
-
-    // Angry eyebrow above an eye.
-    public void Brow(float x1, float y1, float x2, float y2)
-    {
-        Line(Paint.Ink, 4f, x1, y1, x2, y2);
-    }
-
-    public void Smile(float cx, float cy, float w, float h)
-    {
-        using (var pen = new Pen(Paint.Ink, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            G.DrawArc(pen, cx - w / 2, cy - h, w, h * 2, 20, 140);
-    }
-
-    public void Blush(float cx, float cy)
-    {
-        using (var b = new SolidBrush(Color.FromArgb(110, 255, 110, 130))) G.FillEllipse(b, cx - 6, cy - 3.5f, 12, 7);
-    }
-
-    public void Save(string path)
-    {
-        if (Captured != null)
-        {
-            Captured.Add(new Bitmap(Bitmap));
-            return;
-        }
-        Directory.CreateDirectory(Path.GetDirectoryName(path));
-        Bitmap.Save(path, ImageFormat.Png);
-    }
-
-    public void Dispose()
-    {
-        G.Dispose();
-        Bitmap.Dispose();
-    }
-}
-
-static class ArtGen
+static partial class ArtGen
 {
     static string dir;
 
-    public static void Run(string outputDir)
+    // Pictures replaced by hand after they were first generated: never overwritten.
+    static readonly HashSet<string> HandMade = new HashSet<string>
+    {
+        // e.g. "ui_gem"
+    };
+
+    public static bool IsHandMade(string path)
+    {
+        return HandMade.Contains(Path.GetFileNameWithoutExtension(path));
+    }
+
+    sealed class Job
+    {
+        public string Name;
+        public Action Draw;
+        public Color Iris, Sclera;
+        public float EyeScale, Vibrance;
+    }
+
+    static readonly List<Job> jobs = new List<Job>();
+    static Color jobIris, jobSclera;
+    static float jobEyeScale, jobVibrance;
+
+    static void One(string name, Action draw)
+    {
+        jobs.Add(new Job { Name = name, Draw = draw, Iris = jobIris, Sclera = jobSclera, EyeScale = jobEyeScale, Vibrance = jobVibrance });
+    }
+
+    static void Many(string name, int frames, Action<int> draw)
+    {
+        for (var i = 0; i < frames; i++)
+        {
+            var f = i;
+            One(name, () => draw(f));
+        }
+    }
+
+    // Eye color of the jobs added next. Friends have warm or clear eyes on white, enemies burning ones on pale yellow.
+    static void Eyes(string iris, string sclera, float scale)
+    {
+        jobEyeScale = scale;
+        jobIris = Paint.Hex(iris);
+        jobSclera = Paint.Hex(sclera);
+    }
+
+    // Draws everything, or only the jobs whose name contains `only`, on a few threads.
+    public static void Run(string outputDir, string only)
     {
         dir = outputDir;
-        for (var f = 0; f < 4; f++) Player(f);
-        for (var f = 0; f < 5; f++) PlayerIdle(f);
-        for (var f = 0; f < 2; f++) Crab("enemy0_crab_" + f, f, 128, Paint.Hex("FF6B4A"), false);
-        for (var f = 0; f < 2; f++) FlyingFish(f);
-        for (var f = 0; f < 2; f++) Seagull(f);
-        for (var f = 0; f < 2; f++) Spider(f);
-        for (var f = 0; f < 2; f++) Mantis(f);
-        Chapter2BossArt();
-        for (var f = 0; f < 5; f++) LightningOrb(f);
-        for (var f = 0; f < 5; f++) LaserSoldier(f);
-        LaserRifle();
-        for (var f = 0; f < 5; f++) RedMech(f);
-        for (var f = 0; f < 6; f++) KangarooBoxer(f);
-        BoxingGlove();
-        for (var f = 0; f < 6; f++) StormOwl(f);
-        for (var f = 0; f < 7; f++) BoltKangaroo(f);
-        for (var f = 0; f < 3; f++) Jelly(f);
-        for (var f = 0; f < 2; f++) Starfish(f);
-        for (var f = 0; f < 3; f++) Octopus(f);
-        for (var f = 0; f < 2; f++) Hermit(f);
-        for (var f = 0; f < 2; f++) Crab("enemy6_kingcrab_" + f, f, 256, Paint.Hex("E8333A"), true);
+        AddJobs();
+        var todo = jobs.FindAll(j => string.IsNullOrEmpty(only) || Array.Exists(only.Split(','), o => j.Name.Contains(o)));
+        var options = new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) };
+        System.Threading.Tasks.Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(todo, true), options, job =>
+        {
+            Canvas.Iris = job.Iris;
+            Canvas.Sclera = job.Sclera;
+            Canvas.EyeScale = job.EyeScale;
+            Canvas.Vibrance = job.Vibrance;
+            job.Draw();
+        });
+    }
 
-        Pearl();
-        Chest();
-        Meat();
-        Magnet();
-        Cannonball();
-        Gun();
-        for (var f = 0; f < 6; f++) Monkey(f);
-        for (var f = 0; f < 7; f++) Otter(f);
-        for (var f = 0; f < SlashFrames; f++) Slash(f);
-        for (var f = 0; f < 6; f++) Turtle(f);
-        for (var f = 0; f < 2; f++) MagicOrb(f);
-        for (var f = 0; f < 4; f++) Blast(f);
-        HeroMarker();
-        DigitAtlas();
-        for (var f = 0; f < 5; f++) Gunner(f);
-        Smg();
-        for (var f = 0; f < 6; f++) Frog(f);
-        Pellet();
-        BarbedFence();
-        HealPlus();
-        Banana();
-        for (var f = 0; f < 2; f++) MuzzleFlash(f);
-        Anchor();
-        Palm();
-        Rock();
-        Sand();
-        JungleArt();
-        for (var f = 0; f < 9; f++) Pig(f);
-        ItemIcons();
-        for (var f = 0; f < 9; f++) Wukong(f);
-        Staff();
-        StarIcon();
-        for (var f = 0; f < 6; f++) Bear(f);
-        Rifle();
-        for (var f = 0; f < 5; f++) Cowboy(f);
-        for (var f = 0; f < 3; f++) Gatling(f);
-        for (var f = 0; f < 6; f++) FlameBear(f);
-        Flamethrower();
-        for (var f = 0; f < 3; f++) Monk(f);
-        Plume();
-        for (var f = 0; f < 6; f++) Drunkard(f);
-        FireBottle();
-        for (var f = 0; f < 6; f++) Archer(f);
-        ArrowSprite();
-        for (var f = 0; f < 7; f++) RobinHood(f);
-        for (var f = 0; f < 6; f++) Rocketeer(f);
-        RocketSprite();
-        for (var f = 0; f < 4; f++) Boom(f);
-        for (var f = 0; f < 4; f++) Buddha(f);
-        BuddhaPalm();
-        for (var f = 0; f < 4; f++) Fire(f);
-        UiArrow();
-        UiIcons();
-        UiTalentIcons();
-        UiShopIcons();
-        UiEquipIcons();
-        UiChallengeIcon();
-        UiSkullIcon();
-        UiPatrolArt();
-        UiTutorial();
-        for (var f = 0; f < 3; f++) Squid(f);
-        InkBlob();
-        for (var f = 0; f < 2; f++) BossClaw(f);
-        for (var f = 0; f < 2; f++) Hammerhead(f);
-        for (var f = 0; f < 2; f++) MantisShrimp(f);
-        for (var f = 0; f < 2; f++) Swordfish(f);
-        SwordBill();
-        LoadingBackground();
+    static void AddJobs()
+    {
+        // Big pictures first, so they do not finish last on their own.
+        One("loading", LoadingBackground);
+        One("ground", Sand);
+        One("jungle", JungleArt);
+
+        Eyes("7A4218", "FFFFFF", 1.1f);
+        Many("player", 4, Player);
+        Many("player", 5, PlayerIdle);
+
+        Eyes("FF3D1A", "FFF3C0", 1.18f);
+        Many("crab", 2, f => Crab("enemy0_crab_" + f, f, 128, Paint.Hex("FF6B4A"), false));
+        Many("flyfish", 2, FlyingFish);
+        Many("seagull", 2, Seagull);
+        Many("spider", 2, Spider);
+        Many("mantis_", 2, Mantis);
+        One("chapter2boss", Chapter2BossArt);
+        Many("jelly", 3, Jelly);
+        Many("starfish", 2, Starfish);
+        Many("octopus", 3, Octopus);
+        Many("hermit", 2, Hermit);
+        Many("kingcrab", 2, f => Crab("enemy6_kingcrab_" + f, f, 256, Paint.Hex("E8333A"), true));
+        Many("squid", 3, Squid);
+        Many("hammerhead", 2, Hammerhead);
+        Many("mantisshrimp", 2, MantisShrimp);
+        Many("swordfish", 2, Swordfish);
+
+        jobVibrance = 1.2f;
+        Eyes("9C4E16", "FFFFFF", 1.28f);
+        Many("lightningorb", 5, LightningOrb);
+        Many("lasersoldier", 5, LaserSoldier);
+        Many("redmech", 5, RedMech);
+        Many("kangaroo", 6, KangarooBoxer);
+        Many("stormowl", 6, StormOwl);
+        Many("boltkangaroo", 7, BoltKangaroo);
+        Many("monkey", 6, Monkey);
+        Many("otter", 7, Otter);
+        Many("turtle", 6, Turtle);
+        Many("gunner", 5, Gunner);
+        Many("frog", 6, Frog);
+        Many("pig", 9, Pig);
+        Many("wukong", 9, Wukong);
+        Many("companion_bear", 6, Bear);
+        Many("cowboy", 5, Cowboy);
+        Many("flamebear", 6, FlameBear);
+        Many("monk_", 3, Monk);
+        Many("drunk", 6, Drunkard);
+        Many("archer", 6, Archer);
+        Many("robinhood", 7, RobinHood);
+        Many("rocketeer", 6, Rocketeer);
+        Many("buddha", 4, Buddha);
+
+        jobVibrance = 1.12f;
+        One("weapon", LaserRifle);
+        One("weapon", Gun);
+        One("weapon", Smg);
+        One("weapon", Rifle);
+        One("weapon", Flamethrower);
+        One("weapon", Anchor);
+        One("weapon", Cannonball);
+        Many("weapon", 3, Gatling);
+
+        One("projectile", BoxingGlove);
+        One("projectile", Pellet);
+        One("projectile", Banana);
+        One("projectile", Staff);
+        One("projectile", FireBottle);
+        One("projectile", ArrowSprite);
+        One("projectile", RocketSprite);
+        One("projectile", InkBlob);
+        One("projectile", SwordBill);
+        Many("projectile", 2, MagicOrb);
+
+        Many("fx_slash", SlashFrames, Slash);
+        Many("fx_blast", 4, Blast);
+        Many("fx_muzzle", 2, MuzzleFlash);
+        Many("fx_boom", 4, Boom);
+        Many("fx_fire", 4, Fire);
+        Many("fx_bossclaw", 2, BossClaw);
+        One("fx_plume", Plume);
+        One("fx_palm", BuddhaPalm);
+        One("fx_heal", HealPlus);
+        One("fx_fence", BarbedFence);
+
+        One("pickup", Pearl);
+        One("pickup", Chest);
+        One("pickup", Meat);
+        One("pickup", Magnet);
+        One("item", ItemIcons);
+        One("deco", Palm);
+        One("deco", Rock);
+        One("deco", BeachGrass);
+        One("deco", Shells);
+        One("deco", SandCastle);
+        One("deco", Umbrella);
+        One("deco", Barrel);
+
+        One("ui", HeroMarker);
+        One("ui", StarIcon);
+        One("digits", DigitAtlas);
+        One("ui", UiArrow);
+        One("ui", HomeIcons);
+        One("ui", HomeTabs);
+        One("ui", HomeShop);
+        One("ui", HomeButtons);
+        One("ui", PageBackgrounds);
+        One("ui", UiTalentIcons);
+        One("ui", UiEquipIcons);
+        One("ui", UiExpIcon);
+        One("ui", UiSkullIcon);
+        One("ui", UiPatrolArt);
+        One("ui", UiTutorial);
     }
 
     static string P(string name)
@@ -337,42 +202,6 @@ static class ArtGen
     static string PU(string name)
     {
         return Path.Combine(dir, "UI", name + ".png");
-    }
-
-    // Only the challenge tab icon (used to add it without redrawing everything).
-    public static void RunChallengeIcon(string outputDir)
-    {
-        dir = outputDir;
-        UiChallengeIcon();
-    }
-
-    // Only the melee slash fan effect fx_slash_0..2 (used to redraw it without redrawing everything).
-    public static void RunSlash(string outputDir)
-    {
-        dir = outputDir;
-        for (var f = 0; f < SlashFrames; f++) Slash(f);
-    }
-
-    // Only the gunner's gun weapon_smg (used to redraw it without redrawing everything).
-    public static void RunSmg(string outputDir)
-    {
-        dir = outputDir;
-        Smg();
-    }
-
-    // Only the HUD kill counter skull (used to add it without redrawing everything).
-    public static void RunSkullIcon(string outputDir)
-    {
-        dir = outputDir;
-        UiSkullIcon();
-    }
-
-    // Only the patrol popup pictures (used to add them without redrawing everything).
-    public static void RunPatrolArt(string outputDir)
-    {
-        dir = outputDir;
-        UiPatrolArt();
-        for (var f = 0; f < 4; f++) Player(f); // also writes ui_hero_walk_0..3
     }
 
     // Patrol income popup (bright look): a beach banner (the hero walks over it, drawn by the UI), the blue title tab,
@@ -395,109 +224,8 @@ static class ArtGen
         }
     }
 
-    const int BannerW = 908, BannerH = 328;
-
-    static void PatrolBanner()
-    {
-        using (var c = new Canvas(BannerW, BannerH, 0f))
-        {
-            var g = c.G;
-            var rnd = new Random(7);
-            using (var clip = Paint.RoundRect(0, 0, BannerW, BannerH, 18)) g.SetClip(clip);
-
-            const float horizon = 188f, shore = 236f;
-            using (var sky = new LinearGradientBrush(new RectangleF(0, -1, BannerW, horizon + 2), Paint.Hex("6EC0F2"), Paint.Hex("D2F0FF"), 90f))
-                g.FillRectangle(sky, 0, 0, BannerW, horizon + 1);
-
-            // Sun with a soft glow, top right.
-            using (var glow = Paint.Ellipse(770, 66, 86, 86))
-            using (var brush = new PathGradientBrush(glow))
-            {
-                brush.CenterColor = Color.FromArgb(170, 255, 246, 190);
-                brush.SurroundColors = new[] { Color.FromArgb(0, 255, 246, 190) };
-                g.FillPath(brush, glow);
-            }
-            c.Add(Paint.Ellipse(770, 66, 40, 40), Paint.Hex("FFD84A"));
-            c.Flush();
-            c.Shine(758, 52, 15, 9, 150);
-
-            Cloud(c, 170, 66, 0.42f);
-            Cloud(c, 490, 44, 0.33f);
-            Cloud(c, 640, 116, 0.26f);
-
-            // Far islands on the horizon.
-            using (var far = new SolidBrush(Paint.Hex("7FB8C9")))
-            {
-                g.FillEllipse(far, 235, horizon - 32, 215, 66);
-                g.FillEllipse(far, 355, horizon - 21, 150, 47);
-            }
-            using (var far = new SolidBrush(Paint.Hex("6AA6B8")))
-                g.FillEllipse(far, 600, horizon - 25, 190, 54);
-
-            // Sea.
-            using (var sea = new LinearGradientBrush(new RectangleF(0, horizon - 1, BannerW, shore - horizon + 2), Paint.Hex("3FA6DE"), Paint.Hex("74CDEF"), 90f))
-                g.FillRectangle(sea, 0, horizon, BannerW, shore - horizon);
-            for (var i = 0; i < 14; i++)
-            {
-                var x = (float)rnd.NextDouble() * BannerW;
-                var y = horizon + 8 + (float)rnd.NextDouble() * (shore - horizon - 18);
-                var w = 18 + (float)rnd.NextDouble() * 26;
-                c.Line(Color.FromArgb(120, 255, 255, 255), 3f, x - w, y, x - w / 2, y - 4, x, y);
-            }
-
-            // Beach, with a lighter path along the middle where the hero walks.
-            using (var sand = new LinearGradientBrush(new RectangleF(0, shore - 1, BannerW, BannerH - shore + 2), Paint.Hex("F6DDA4"), Paint.Hex("E2B26C"), 90f))
-                g.FillRectangle(sand, 0, shore, BannerW, BannerH - shore);
-            var foam = new List<float>();
-            for (var x = -40; x <= BannerW + 40; x += 60)
-            {
-                foam.Add(x);
-                foam.Add(shore + (x / 60 % 2 == 0 ? -4 : 5));
-            }
-            c.Line(Color.FromArgb(230, 255, 255, 255), 10f, foam.ToArray());
-            using (var path = new SolidBrush(Color.FromArgb(70, 255, 248, 225)))
-                g.FillEllipse(path, -60, 270, BannerW + 120, 44);
-            for (var i = 0; i < 150; i++)
-            {
-                var x = (float)rnd.NextDouble() * BannerW;
-                var y = shore + 14 + (float)rnd.NextDouble() * (BannerH - shore - 14);
-                var r = 1.5f + (float)rnd.NextDouble() * 2.5f;
-                using (var b = new SolidBrush(rnd.Next(3) == 0 ? Color.FromArgb(130, 255, 250, 235) : Color.FromArgb(80, 190, 140, 80)))
-                    g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
-            }
-
-            // Palms at both sides, rocks at their feet, bushes along the bottom edge.
-            Place(g, Capture(1f, Palm), 66, 290, 0.94f, true);
-            Place(g, Capture(0.86f, Palm), 848, 282, 0.94f, false);
-            Place(g, Capture(0.66f, Rock), 160, 306, 0.84f, false);
-            Place(g, Capture(0.52f, Rock), 750, 300, 0.84f, true);
-            foreach (var bx in new[] { 20f, 300f, 610f, 890f })
-            {
-                c.Add(Paint.Ellipse(bx, BannerH + 6, 46, 30), Paint.Hex("5CC25A"));
-                c.Add(Paint.Ellipse(bx + 34, BannerH + 10, 32, 22), Paint.Hex("4CAF4C"));
-            }
-            c.Flush();
-
-            c.Save(PU("ui_patrol_banner"));
-        }
-    }
 
     // Blue title tab: wide at the top, a point at the bottom middle (620 x 124).
-    static void TitleTab()
-    {
-        using (var c = new Canvas(620, 124, 0f))
-        {
-            var g = c.G;
-            c.Fill(Paint.Poly(8, 4, 612, 4, 612, 92, 330, 92, 310, 118, 290, 92, 8, 92), Paint.Hex("234A86"));
-            using (var body = Paint.Poly(14, 10, 606, 10, 606, 86, 328, 86, 310, 110, 292, 86, 14, 86))
-            using (var brush = new LinearGradientBrush(new RectangleF(14, 9, 592, 103), Paint.Hex("8FD0FF"), Paint.Hex("3D8BE6"), 90f))
-                g.FillPath(brush, body);
-            c.Fill(Paint.RoundRect(24, 16, 572, 24, 10), Color.FromArgb(80, 255, 255, 255));
-            c.Fill(Paint.Poly(14, 76, 606, 76, 606, 86, 14, 86), Color.FromArgb(60, 20, 50, 120));
-            c.Save(PU("ui_title_tab"));
-        }
-    }
-
     // Thin line fading at both ends with a small diamond in the middle (840 x 24). Tinted by the UI.
     static void Divider()
     {
@@ -514,145 +242,11 @@ static class ArtGen
     }
 
     // Blue stopwatch (64 x 64).
-    static void Stopwatch()
-    {
-        using (var c = new Canvas(64, 64, 3f))
-        {
-            c.Add(Paint.RoundRect(27, 3, 10, 9, 3), Paint.Hex("4C8EE8"));
-            c.Add(Paint.Ellipse(32, 36, 25, 25), Paint.Hex("4C8EE8"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(32, 36, 18, 18), Color.White);
-            c.Line(Paint.Ink, 4f, 32, 36, 32, 24);
-            c.Line(Paint.Ink, 4f, 32, 36, 40, 40);
-            c.Fill(Paint.Ellipse(32, 36, 3, 3), Paint.Ink);
-            c.Save(PU("ui_clock"));
-        }
-    }
-
     // Light reward cell: white rim, soft white-to-grey inside, so the UI can tint it per reward kind (152 x 152).
-    static void RewardCell()
-    {
-        using (var c = new Canvas(152, 152, 0f))
-        {
-            var g = c.G;
-            c.Fill(Paint.RoundRect(2, 6, 148, 144, 22), Color.FromArgb(90, 60, 40, 20)); // shadow
-            c.Fill(Paint.RoundRect(2, 0, 148, 144, 22), Paint.Hex("8A8F98"));
-            c.Fill(Paint.RoundRect(6, 4, 140, 136, 18), Color.White);
-            using (var inner = Paint.RoundRect(12, 10, 128, 124, 14))
-            using (var brush = new LinearGradientBrush(new RectangleF(12, 9, 128, 126), Paint.Hex("F4F5F7"), Paint.Hex("C5C9D0"), 90f))
-                g.FillPath(brush, inner);
-            c.Save(PU("ui_reward_cell"));
-        }
-    }
-
     // Glossy button with a darker base (360 x 130): light top colour, main colour, base, outline.
-    static void PopupButton(string name, string light, string main, string baseHex, string ink)
-    {
-        using (var c = new Canvas(360, 130, 0f))
-        {
-            var g = c.G;
-            c.Fill(Paint.RoundRect(2, 8, 356, 120, 26), Paint.Hex(ink));
-            c.Fill(Paint.RoundRect(6, 12, 348, 110, 22), Paint.Hex(baseHex));
-            using (var top = Paint.RoundRect(6, 4, 348, 102, 22))
-            using (var brush = new LinearGradientBrush(new RectangleF(6, 3, 348, 104), Paint.Hex(light), Paint.Hex(main), 90f))
-                g.FillPath(brush, top);
-            c.Fill(Paint.RoundRect(20, 12, 320, 34, 16), Color.FromArgb(90, 255, 255, 255));
-            using (var pen = new Pen(Paint.Hex(ink), 4f))
-            using (var rim = Paint.RoundRect(4, 2, 352, 122, 24))
-                g.DrawPath(pen, rim);
-            c.Save(PU(name));
-        }
-    }
-
     // Round-cornered blue square with a white X (120 x 120).
-    static void CloseButton()
-    {
-        using (var c = new Canvas(120, 120, 0f))
-        {
-            var g = c.G;
-            c.Fill(Paint.RoundRect(4, 8, 112, 110, 24), Paint.Hex("234A86"));
-            using (var top = Paint.RoundRect(8, 4, 104, 100, 20))
-            using (var brush = new LinearGradientBrush(new RectangleF(8, 3, 104, 102), Paint.Hex("8FD0FF"), Paint.Hex("3D8BE6"), 90f))
-                g.FillPath(brush, top);
-            c.Fill(Paint.RoundRect(16, 10, 88, 26, 12), Color.FromArgb(70, 255, 255, 255));
-            using (var pen = new Pen(Paint.Hex("234A86"), 4f))
-            using (var rim = Paint.RoundRect(6, 2, 108, 114, 22))
-                g.DrawPath(pen, rim);
-            c.Line(Paint.Hex("234A86"), 20f, 40, 36, 80, 76);
-            c.Line(Paint.Hex("234A86"), 20f, 80, 36, 40, 76);
-            c.Line(Color.White, 12f, 40, 36, 80, 76);
-            c.Line(Color.White, 12f, 80, 36, 40, 76);
-            c.Save(PU("ui_close"));
-        }
-    }
-
     // ui_skull: the HUD kill counter, a bone-white skull with a dark outline (own colors, not tinted).
-    static void UiSkullIcon()
-    {
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("2A2320");
-            var bone = Paint.Hex("F4EFE3");
-            // Outline: round cranium and the jaw under it.
-            c.G.FillEllipse(new SolidBrush(ink), 12, 6, 104, 92);
-            c.Fill(Paint.RoundRect(32, 66, 64, 52, 14), ink);
-            // Bone.
-            c.G.FillEllipse(new SolidBrush(bone), 18, 12, 92, 80);
-            c.Fill(Paint.RoundRect(38, 70, 52, 42, 10), bone);
-            // Shade along the bottom of the cranium.
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("DCD3C2")), 22, 60, 84, 30);
-            c.G.FillEllipse(new SolidBrush(bone), 24, 50, 80, 32);
-            // Eye sockets and nose.
-            c.G.FillEllipse(new SolidBrush(ink), 30, 42, 28, 30);
-            c.G.FillEllipse(new SolidBrush(ink), 70, 42, 28, 30);
-            c.Fill(Paint.Poly(64, 70, 56, 86, 72, 86), ink);
-            // Teeth.
-            using (var pen = new Pen(ink, 5f))
-            {
-                c.G.DrawLine(pen, 40, 94, 88, 94);
-                c.G.DrawLine(pen, 52, 94, 52, 110);
-                c.G.DrawLine(pen, 64, 94, 64, 110);
-                c.G.DrawLine(pen, 76, 94, 76, 110);
-            }
-            // Shine.
-            c.G.FillEllipse(new SolidBrush(Color.FromArgb(200, 255, 255, 255)), 32, 20, 24, 12);
-            c.Save(PU("ui_skull"));
-        }
-    }
-
     // ui_tab_challenge (Home > Thử thách, Boss Rush): gold trophy over two crossed swords, red star. Own colors.
-    static void UiChallengeIcon()
-    {
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("2A1A12");
-            // Crossed swords behind the cup.
-            c.Fill(Paint.Poly(10, 18, 22, 10, 104, 92, 94, 102), ink);
-            c.Fill(Paint.Poly(14, 18, 20, 14, 100, 92, 96, 96), Paint.Hex("E6EEF5"));
-            c.Fill(Paint.Poly(118, 18, 106, 10, 24, 92, 34, 102), ink);
-            c.Fill(Paint.Poly(114, 18, 108, 14, 28, 92, 32, 96), Paint.Hex("E6EEF5"));
-            c.Fill(Paint.Poly(14, 98, 30, 82, 38, 90, 22, 106), Paint.Hex("8C4F22"));
-            c.Fill(Paint.Poly(114, 98, 98, 82, 90, 90, 106, 106), Paint.Hex("8C4F22"));
-            // Handles.
-            c.G.FillEllipse(new SolidBrush(ink), 22, 30, 32, 36);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 27, 35, 22, 26);
-            c.G.FillEllipse(new SolidBrush(ink), 74, 30, 32, 36);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 79, 35, 22, 26);
-            c.G.FillEllipse(new SolidBrush(ink), 32, 40, 12, 16);
-            c.G.FillEllipse(new SolidBrush(ink), 84, 40, 12, 16);
-            // Cup, stem, base.
-            c.Fill(Paint.Poly(34, 22, 94, 22, 90, 62, 76, 78, 52, 78, 38, 62), ink);
-            c.Fill(Paint.Poly(39, 26, 89, 26, 86, 60, 74, 73, 54, 73, 42, 60), Paint.Hex("F6C445"));
-            c.Fill(Paint.Poly(64, 26, 89, 26, 86, 60, 74, 73, 64, 73), Paint.Hex("E0A62E"));
-            c.Fill(Paint.RoundRect(56, 74, 16, 18, 3), ink);
-            c.Fill(Paint.RoundRect(42, 88, 44, 18, 5), ink);
-            c.Fill(Paint.RoundRect(46, 92, 36, 10, 3), Paint.Hex("C47B3C"));
-            // Red star on the cup.
-            c.Fill(Paint.Poly(64, 32, 68, 42, 79, 42, 70, 49, 73, 60, 64, 53, 55, 60, 58, 49, 49, 42, 60, 42), Paint.Hex("E8453C"));
-            c.Save(PU("ui_tab_challenge"));
-        }
-    }
-
     // ---------- Player: young pirate (teal bandana, white shirt, blue shorts) ----------
     // Walk cycle: player_0..3.
     static void Player(int f)
@@ -671,315 +265,18 @@ static class ArtGen
         DrawPlayer("hero_idle_" + f, breathe[i], 0f, flutter[i], f == 4);
     }
 
-    static void DrawPlayer(string name, float bob, float step, float flutter, bool blink)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            // Back: bandana tails and legs
-            c.Add(Paint.Poly(30, 40 + bob, 16, 34 + bob - flutter, 20, 48 + bob - flutter * 0.5f), Paint.Hex("1FB5A8"));
-            c.Add(Paint.Poly(30, 44 + bob, 14 - flutter * 0.5f, 52 + bob + flutter * 0.4f, 24, 56 + bob), Paint.Hex("1FB5A8"));
-            c.Add(Paint.Ellipse(54 + step, 112, 10, 7), Paint.Hex("7A4A2A"));
-            c.Add(Paint.Ellipse(74 - step, 112, 10, 7), Paint.Hex("7A4A2A"));
-            c.Add(Paint.RoundRect(50 + step * 0.6f, 96, 9, 14, 3), Paint.Hex("F6C9A0"));
-            c.Add(Paint.RoundRect(69 - step * 0.6f, 96, 9, 14, 3), Paint.Hex("F6C9A0"));
-            c.Flush();
-
-            // Body: arms, shorts, shirt with a red sash
-            c.Add(Paint.Ellipse(40, 84 + bob + step * 0.3f, 7, 9), Paint.Hex("F6C9A0"));
-            c.Add(Paint.Ellipse(88, 84 + bob - step * 0.3f, 7, 9), Paint.Hex("F6C9A0"));
-            c.Add(Paint.RoundRect(46, 88 + bob, 36, 14, 5), Paint.Hex("3A6FD8"));
-            c.Add(Paint.RoundRect(44, 70 + bob, 40, 24, 9), Paint.Hex("FFFFFF"));
-            c.Flush();
-            c.Fill(Paint.RoundRect(45, 85 + bob, 38, 6, 3), Paint.Hex("E8443A"));
-
-            // Head
-            c.Add(Paint.Ellipse(64, 50 + bob, 30, 27), Paint.Hex("F6C9A0"));
-            c.Flush();
-            // Spiky dark hair under the bandana
-            c.Add(Paint.Poly(36, 46 + bob, 40, 58 + bob, 46, 48 + bob, 52, 56 + bob, 58, 46 + bob, 50, 38 + bob), Paint.Hex("3B2A2A"));
-            c.Add(Paint.Poly(92, 46 + bob, 88, 58 + bob, 84, 48 + bob, 80, 40 + bob), Paint.Hex("3B2A2A"));
-            c.Flush();
-            // Bandana
-            var band = new GraphicsPath();
-            band.AddArc(33, 20 + bob, 62, 48, 180, 180);
-            band.CloseFigure();
-            c.Add(band, Paint.Hex("1FB5A8"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(50, 30 + bob, 3, 3), Color.White);
-            c.Fill(Paint.Ellipse(64, 26 + bob, 3, 3), Color.White);
-            c.Fill(Paint.Ellipse(78, 30 + bob, 3, 3), Color.White);
-
-            // Face, looking right
-            if (blink)
-            {
-                c.Smile(58, 53 + bob, 13, 4);   // closed eyes
-                c.Smile(76, 53 + bob, 13, 4);
-            }
-            else
-            {
-                c.Eye(58, 55 + bob, 6.5f, 8.5f, 0.7f, 0.1f);
-                c.Eye(76, 55 + bob, 6.5f, 8.5f, 0.7f, 0.1f);
-            }
-            c.Blush(50, 66 + bob);
-            c.Blush(84, 66 + bob);
-            c.Smile(68, 66 + bob, 14, 6);
-            c.Save(P(name));
-            // The idle frames also go to Art/UI for the Home hero page (prefabs never use the game atlas).
-            if (name.StartsWith("hero_idle_")) c.Save(PU("ui_" + name));
-            // The walk frames too: the hero walking in the patrol popup banner.
-            if (name.StartsWith("player_")) c.Save(PU("ui_hero_walk_" + name.Substring(7)));
-        }
-    }
 
     // ---------- Crab (also the boss with crown and spikes) ----------
-    static void Crab(string name, int f, int size, Color shell, bool king)
-    {
-        var s = size / 128f;
-        using (var c = new Canvas(size, size, 3f * s))
-        {
-            // The king is drawn at 86% and centered, so its claws and legs keep a margin from the edges.
-            var fit = king ? 0.86f : 1f;
-            c.G.TranslateTransform(size * (1f - fit) / 2f, size * (1f - fit) / 2f);
-            c.G.ScaleTransform(s * fit, s * fit);
-            var claw = f == 0 ? 0f : -6f;
-            var leg = f == 0 ? 0f : 3f;
-
-            // Legs
-            for (var i = 0; i < 3; i++)
-            {
-                var y = 78 + i * 8;
-                var l = (i % 2 == 0 ? leg : -leg);
-                c.Limb(Paint.Darker(shell, 0.1f), 5, 34, y, 18, y + 8 + l, 14, y + 18 + l);
-                c.Limb(Paint.Darker(shell, 0.1f), 5, 94, y, 110, y + 8 - l, 114, y + 18 - l);
-            }
-            // Eye stalks
-            c.Limb(shell, 5, 54, 56, 50, 36);
-            c.Limb(shell, 5, 74, 56, 78, 36);
-            // Arms + claws
-            c.Limb(shell, 8, 34, 70, 24, 58 + claw);
-            c.Limb(shell, 8, 94, 70, 104, 58 + claw);
-            var open = f == 0 ? 40f : 15f;
-            // Pincers: a circle with a wedge cut out at the top (GDI angles: 270 = up).
-            c.Add(Paint.Pie(20, 48 + claw, 17, 270 + open / 2, 360 - open), shell);
-            c.Add(Paint.Pie(108, 48 + claw, 17, 270 + open / 2, 360 - open), shell);
-            c.Flush();
-
-            // Body
-            c.Add(Paint.Ellipse(64, 76, 42, 27), shell);
-            if (king)
-            {
-                c.Add(Paint.Poly(30, 62, 26, 50, 40, 58), shell);
-                c.Add(Paint.Poly(98, 62, 102, 50, 88, 58), shell);
-            }
-            c.Flush();
-            c.Shine(50, 64, 12, 6, 90);
-            c.Fill(Paint.Ellipse(44, 84, 3, 3), Paint.Lighter(shell, 0.4f));
-            c.Fill(Paint.Ellipse(84, 86, 3, 3), Paint.Lighter(shell, 0.4f));
-
-            // Eyes on stalks
-            c.Eye(50, 34, 8, 9, 0.5f, 0.2f);
-            c.Eye(78, 34, 8, 9, 0.5f, 0.2f);
-            c.Brow(42, 22, 56, 27);
-            c.Brow(86, 22, 72, 27);
-            c.Smile(64, 84, 18, 6);
-
-            if (king)
-            {
-                // Golden crown with jewels
-                c.Add(Paint.Poly(44, 58, 44, 40, 52, 48, 58, 34, 64, 46, 70, 34, 76, 48, 84, 40, 84, 58), Paint.Hex("FFC93C"));
-                c.Flush();
-                c.Fill(Paint.Ellipse(64, 53, 4, 4), Paint.Hex("3A9BFF"));
-                c.Fill(Paint.Ellipse(52, 54, 3, 3), Paint.Hex("FF4FA0"));
-                c.Fill(Paint.Ellipse(76, 54, 3, 3), Paint.Hex("FF4FA0"));
-            }
-            c.Save(P(name));
-        }
-    }
 
     // ---------- Flying fish ----------
-    static void FlyingFish(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var wing = f == 0 ? -18f : 8f;
-            var body = Paint.Hex("3AA7F2");
-            c.Add(Paint.Poly(26, 66, 6, 48, 12, 66, 6, 84), Paint.Hex("2B86D6"));
-            c.Add(Paint.Poly(60, 58, 40, 34 + wing, 84, 52), Paint.Hex("8FE3FF"));
-            c.Flush();
-            c.Add(Paint.Ellipse(64, 66, 42, 19), body);
-            c.Flush();
-            c.Fill(Paint.Ellipse(66, 74, 30, 8), Paint.Hex("CFF4FF"));
-            c.Add(Paint.Poly(56, 70, 48, 90 - wing * 0.4f, 70, 76), Paint.Hex("8FE3FF"));
-            c.Flush();
-            c.Shine(56, 58, 14, 5, 110);
-            c.Eye(88, 62, 7, 8, 0.8f, 0f);
-            c.Smile(100, 70, 8, 3);
-            c.Save(P("enemy1_flyfish_" + f));
-        }
-    }
 
     // ---------- Poison spider (enemy type 11): white, purple markings, leaves a poison pool ----------
     // Front view like the crab. Frame 0 / 1 = legs stepping.
-    static void Spider(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var white = Paint.Hex("F4F2FA");
-            var leg = Paint.Hex("E2DDEE");
-            var purple = Paint.Hex("9B3FD6");
-            var step = f == 0 ? 4f : -4f;
-
-            // Four legs a side: up to a knee above the body, then down to the ground.
-            for (var i = 0; i < 4; i++)
-            {
-                var y = 62 + i * 8;
-                var lift = (i % 2 == 0 ? step : -step);
-                var kneeY = 36 + i * 10 + lift;
-                var footY = 78 + i * 12 - lift * 0.5f;
-                c.Limb(leg, 5, 40, y, 16 - i * 2, kneeY, 8 + i * 2, footY);
-                c.Limb(leg, 5, 88, y, 112 + i * 2, kneeY - lift * 2f, 120 - i * 2, footY + lift);
-            }
-            // Purple bands on the knees.
-            for (var i = 0; i < 4; i++)
-            {
-                var lift = (i % 2 == 0 ? step : -step);
-                c.Fill(Paint.Ellipse(16 - i * 2, 36 + i * 10 + lift, 3.5f, 3.5f), purple);
-                c.Fill(Paint.Ellipse(112 + i * 2, 36 + i * 10 - lift, 3.5f, 3.5f), purple);
-            }
-
-            // Round body.
-            c.Add(Paint.Ellipse(64, 72, 34, 30), white);
-            c.Flush();
-            c.Shine(52, 56, 12, 7, 120);
-            // Poison mark on the back: a purple hourglass.
-            c.Fill(Paint.Poly(56, 48, 72, 48, 66, 56, 72, 64, 56, 64, 62, 56), purple);
-
-            // Face: two big eyes, four small ones above, purple fangs, angry brows.
-            c.Fill(Paint.Ellipse(52, 66, 3, 3), purple);
-            c.Fill(Paint.Ellipse(76, 66, 3, 3), purple);
-            c.Fill(Paint.Ellipse(58, 64, 2.5f, 2.5f), purple);
-            c.Fill(Paint.Ellipse(70, 64, 2.5f, 2.5f), purple);
-            c.Eye(54, 78, 8, 9, 0.3f, 0.3f);
-            c.Eye(74, 78, 8, 9, -0.3f, 0.3f);
-            c.Brow(45, 68, 59, 72);
-            c.Brow(83, 68, 69, 72);
-            c.Add(Paint.Poly(58, 90, 62, 90, 60, 99), purple);
-            c.Add(Paint.Poly(66, 90, 70, 90, 68, 99), purple);
-            c.Flush();
-            c.Blush(44, 88);
-            c.Blush(84, 88);
-            c.Save(P("enemy11_spider_" + f));
-        }
-    }
 
     // ---------- Praying mantis (enemy type 12): green, folded scythe arms ----------
     // Front view like the crab. Frame 0 / 1 = scythes raised / swinging down a little, legs stepping.
-    static void Mantis(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var green = Paint.Hex("74C94A");
-            var dark = Paint.Hex("4E9A32");
-            var light = Paint.Hex("B8EE7A");
-            var swing = f == 0 ? 0f : 6f;
-            var step = f == 0 ? 3f : -3f;
-
-            // Walking legs (thin, behind the body).
-            c.Limb(dark, 4, 54, 92, 34, 98 + step, 26, 116 + step);
-            c.Limb(dark, 4, 74, 92, 94, 98 - step, 102, 116 - step);
-            c.Limb(dark, 4, 56, 100, 42, 110 - step, 38, 124 - step);
-            c.Limb(dark, 4, 72, 100, 86, 110 + step, 90, 124 + step);
-
-            // Long abdomen, then the thorax.
-            c.Add(Paint.Ellipse(64, 98, 14, 22), green);
-            c.Add(Paint.Ellipse(64, 72, 9, 16), green);
-            c.Flush();
-            for (var i = 0; i < 3; i++) c.Line(dark, 2f, 54, 92 + i * 7, 74, 92 + i * 7);
-            c.Shine(59, 92, 4, 8, 90);
-
-            // Scythe arms: upper arm out, forearm folded up, blade with spikes.
-            c.Limb(green, 7, 58, 66, 36, 62 + swing, 30, 40 + swing);
-            c.Limb(green, 7, 70, 66, 92, 62 + swing, 98, 40 + swing);
-            c.Add(Paint.Poly(30, 40 + swing, 22, 46 + swing, 30, 76 + swing, 36, 52 + swing), light);
-            c.Add(Paint.Poly(98, 40 + swing, 106, 46 + swing, 98, 76 + swing, 92, 52 + swing), light);
-            c.Flush();
-            for (var i = 0; i < 3; i++)
-            {
-                var y = 50 + i * 8 + swing;
-                c.Fill(Paint.Poly(27, y, 22, y + 2, 27, y + 4), Paint.Hex("2F5E1F"));
-                c.Fill(Paint.Poly(101, y, 106, y + 2, 101, y + 4), Paint.Hex("2F5E1F"));
-            }
-
-            // Antennae.
-            c.Line(Paint.Ink, 2.5f, 58, 34, 50, 18, 42, 10);
-            c.Line(Paint.Ink, 2.5f, 70, 34, 78, 18, 86, 10);
-
-            // Triangular head with big bulging eyes on its corners.
-            c.Add(Paint.Poly(40, 38, 88, 38, 64, 64), green);
-            c.Flush();
-            c.Eye(44, 38, 9, 9, 0.4f, 0.3f);
-            c.Eye(84, 38, 9, 9, -0.4f, 0.3f);
-            c.Brow(38, 27, 52, 32);
-            c.Brow(90, 27, 76, 32);
-            c.Fill(Paint.Poly(60, 54, 68, 54, 64, 60), Paint.Hex("2F5E1F")); // little mouth
-            c.Save(P("enemy12_mantis_" + f));
-        }
-    }
 
     // ---------- Lightning orb companion: frames 0-3 crackling idle, 4 = bright flash when it strikes ----------
-    static void LightningOrb(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var strike = f == 4;
-            const float cx = 64, cy = 64;
-            // Soft aura.
-            c.Fill(Paint.Ellipse(cx, cy, strike ? 58 : 50, strike ? 58 : 50), Color.FromArgb(strike ? 110 : 60, 120, 200, 255));
-            c.Fill(Paint.Ellipse(cx, cy, strike ? 48 : 42, strike ? 48 : 42), Color.FromArgb(strike ? 120 : 70, 160, 225, 255));
-            // The sphere.
-            c.Add(Paint.Ellipse(cx, cy, 34, 34), strike ? Paint.Hex("BFEAFF") : Paint.Hex("4FB4FF"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(cx, cy + 6, 26, 22), Color.FromArgb(70, 20, 80, 200));
-            // Lightning inside, turning a little each frame.
-            var rnd = new Random(5 + f * 17);
-            var turn = f * 0.8;
-            for (var k = 0; k < 3; k++)
-            {
-                var a = turn + k * Math.PI * 2 / 3;
-                var pts = new List<float> { cx, cy };
-                for (var s = 1; s <= 3; s++)
-                {
-                    var r = s * 9.5f;
-                    var aa = a + (rnd.NextDouble() - 0.5) * 0.7;
-                    pts.Add(cx + (float)Math.Cos(aa) * r);
-                    pts.Add(cy + (float)Math.Sin(aa) * r);
-                }
-                using (var pen = new Pen(Color.FromArgb(255, 255, 238, 120), 3.6f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    for (var s = 0; s + 3 < pts.Count; s += 2) c.G.DrawLine(pen, pts[s], pts[s + 1], pts[s + 2], pts[s + 3]);
-            }
-            c.Fill(Paint.Ellipse(cx, cy, 6, 6), Color.FromArgb(240, 255, 255, 230));
-            c.Shine(cx - 12, cy - 16, 11, 6, 150);
-            // Cute face.
-            c.Eye(cx - 11, cy + 2, 6, 7, 0.2f, 0.2f);
-            c.Eye(cx + 11, cy + 2, 6, 7, -0.2f, 0.2f);
-            c.Smile(cx, cy + 14, 9, 3);
-            // Sparks jumping off the surface.
-            for (var k = 0; k < (strike ? 6 : 3); k++)
-            {
-                var a = turn * 1.7 + k * Math.PI * 2 / (strike ? 6 : 3) + 0.4;
-                var x0 = cx + (float)Math.Cos(a) * 36;
-                var y0 = cy + (float)Math.Sin(a) * 36;
-                var x1 = cx + (float)Math.Cos(a + 0.15) * 46;
-                var y1 = cy + (float)Math.Sin(a + 0.15) * 46;
-                var x2 = cx + (float)Math.Cos(a - 0.1) * 54;
-                var y2 = cy + (float)Math.Sin(a - 0.1) * 54;
-                using (var pen = new Pen(Color.FromArgb(255, 255, 238, 120), 3f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    c.G.DrawLines(pen, new[] { new PointF(x0, y0), new PointF(x1, y1), new PointF(x2, y2) });
-            }
-            c.Save(P("companion_lightningorb_" + f));
-        }
-    }
-
     // ---------- Laser soldier companion: frames 0-3 idle (breathing), 4 = blink. Rifle drawn separately. ----------
     static void LaserSoldier(int f)
     {
@@ -1124,7 +421,7 @@ static class ArtGen
                     c.G.DrawLine(pen, 2, 96, 24, 96);
                 }
             }
-            KangarooFigure(c, Paint.Hex("C98A55"), Paint.Hex("F2D7B0"), Paint.Hex("FF8A2A"), Paint.Hex("FFF4E6"),
+            KangarooFigure(c, Paint.Hex("DD9248"), Paint.Hex("FFE2B4"), Paint.Hex("FF8A2A"), Paint.Hex("FFF4E6"),
                 pose, bob, f == 6, true, f);
             c.Save(P("companion_boltkangaroo_" + f));
         }
@@ -1141,6 +438,7 @@ static class ArtGen
         var accent = Paint.Hex("FF8A2A");
         var feet = electric ? accent : dark;
         var bx = 62 + lean * 0.6f;
+        c.Fit(0.93f, 66, 122);   // room for the ears
 
         if (electric)
         {
@@ -1180,7 +478,7 @@ static class ArtGen
         }
         else
         {
-            c.Fill(Paint.Ellipse(bx + 4, 88 + bob, 11, 15), belly);
+            c.Patch(Paint.Ellipse(bx + 4, 88 + bob, 11, 15), belly);
         }
 
         // Head with long ears.
@@ -1190,8 +488,8 @@ static class ArtGen
         c.Add(Paint.Smooth(hx + 1, hy - 14, hx + 1, hy - 40, hx + 10, hy - 43, hx + 11, hy - 14), fur);
         c.Flush();
         var inner = Paint.Hex("F3A9A0");
-        c.Fill(Paint.Smooth(hx - 14, hy - 16, hx - 18, hy - 33, hx - 14, hy - 37, hx - 9, hy - 18), inner);
-        c.Fill(Paint.Smooth(hx + 4, hy - 18, hx + 4, hy - 36, hx + 8, hy - 38, hx + 8, hy - 18), inner);
+        c.Patch(Paint.Smooth(hx - 14, hy - 16, hx - 18, hy - 33, hx - 14, hy - 37, hx - 9, hy - 18), inner);
+        c.Patch(Paint.Smooth(hx + 4, hy - 18, hx + 4, hy - 36, hx + 8, hy - 38, hx + 8, hy - 18), inner);
         c.Add(Paint.Ellipse(hx, hy, 22, 19), fur);
         c.Add(Paint.Ellipse(hx + 16, hy + 7, 11, 8), belly);
         c.Flush();
@@ -1251,10 +549,7 @@ static class ArtGen
                 var y2 = y1 + (float)Math.Sin(a) * 7 + (float)(rnd.NextDouble() - 0.5) * 6;
                 var x3 = x2 + (float)Math.Cos(a) * 6;
                 var y3 = y2 + (float)Math.Sin(a) * 6;
-                using (var glow = new Pen(Color.FromArgb(140, 255, 130, 40), 5f) { LineJoin = LineJoin.Round })
-                    c.G.DrawLines(glow, new[] { new PointF(x1, y1), new PointF(x2, y2), new PointF(x3, y3) });
-                using (var core = new Pen(Color.White, 2f) { LineJoin = LineJoin.Round })
-                    c.G.DrawLines(core, new[] { new PointF(x1, y1), new PointF(x2, y2), new PointF(x3, y3) });
+                Zap(c, x1, y1, x3, y3, 5f, 40 + frame * 7 + k);
             }
         }
     }
@@ -1325,13 +620,13 @@ static class ArtGen
             c.Add(Paint.Poly(86, 52 + bob, 84, 30 + bob, 72, 44 + bob), body);
             c.Add(Paint.Ellipse(64, 72 + bob, 26, 29), body);
             c.Flush();
-            c.Fill(Paint.Ellipse(64, 88 + bob, 15, 12), light);
+            c.Patch(Paint.Ellipse(64, 88 + bob, 15, 12), light);
             for (var k = 0; k < 3; k++)
                 c.Line(Paint.Darker(light, 0.25f), 2f, 56 + k * 8, 84 + bob, 59 + k * 8, 88 + bob, 62 + k * 8, 84 + bob);
 
             // Face disc, eyes, beak.
-            c.Fill(Paint.Ellipse(55, 62 + bob, 12, 11), light);
-            c.Fill(Paint.Ellipse(73, 62 + bob, 12, 11), light);
+            c.Patch(Paint.Ellipse(55, 62 + bob, 12, 11), light);
+            c.Patch(Paint.Ellipse(73, 62 + bob, 12, 11), light);
             if (f == 5)
             {
                 c.Smile(55, 62 + bob, 11, 4);
@@ -1384,10 +679,11 @@ static class ArtGen
         {
             var red = Paint.Hex("D9342B");
             var redDark = Paint.Hex("9E1F1A");
-            var steel = Paint.Hex("A7B0BD");
-            var steelDark = Paint.Hex("5D6573");
-            var cyan = Paint.Hex("7FE0FF");
+            var steel = Paint.Hex("C3D2EA");
+            var steelDark = Paint.Hex("66789C");
+            var cyan = Paint.Hex("4FE4FF");
             var firing = f == 4;
+            c.Matter = Matter.Shiny;
             float[] flames = { 10f, 14f, 8f, 12f, 16f };
             var flame = flames[f];
 
@@ -1411,10 +707,8 @@ static class ArtGen
             // Torso with steel side panels and a belt.
             c.Add(Paint.RoundRect(38, 60, 52, 36, 12), red);
             c.Flush();
-            c.Fill(Paint.RoundRect(38, 66, 8, 24, 3), steel);
-            c.Fill(Paint.RoundRect(82, 66, 8, 24, 3), steel);
-            c.Fill(Paint.RoundRect(42, 88, 44, 6, 2), steelDark);
-            c.Fill(Paint.Ellipse(64, 91, 3, 2), Paint.Hex("FFD24A"));
+            c.Patch(Paint.RoundRect(47, 63, 34, 27, 9), steel);
+            c.Patch(Paint.RoundRect(42, 89, 44, 6, 3), Paint.Hex("FFC02E"));
             // Chest core: a glowing hexagon.
             var glow = firing ? 150 : 80;
             var hexR = firing ? 13f : 11f;
@@ -1425,7 +719,7 @@ static class ArtGen
                 hex.Add(64 + (float)Math.Cos(a) * hexR);
                 hex.Add(76 + (float)Math.Sin(a) * hexR);
             }
-            c.Fill(Paint.Ellipse(64, 76, hexR + (firing ? 12 : 7), hexR + (firing ? 12 : 7)), Color.FromArgb(glow, 110, 200, 255));
+            c.Glow(64, 76, hexR + (firing ? 16 : 9), hexR + (firing ? 16 : 9), Color.FromArgb(glow + 80, 60, 220, 255));
             c.Add(Paint.Poly(hex.ToArray()), firing ? Paint.Hex("E8FAFF") : cyan);
             c.Flush();
             c.Fill(Paint.Ellipse(64, 76, hexR * 0.45f, hexR * 0.45f), Color.White);
@@ -1433,21 +727,26 @@ static class ArtGen
             c.Add(Paint.Ellipse(36, 62, 13, 10), redDark);
             c.Add(Paint.Ellipse(92, 62, 13, 10), redDark);
             c.Flush();
-            c.Fill(Paint.Ellipse(32, 60, 3, 2.5f), Paint.Hex("FFD24A"));
-            c.Fill(Paint.Ellipse(96, 60, 3, 2.5f), Paint.Hex("FFD24A"));
+            c.Patch(Paint.Ellipse(32, 60, 4, 3.5f), Paint.Hex("FFD24A"));
+            c.Patch(Paint.Ellipse(96, 60, 4, 3.5f), Paint.Hex("FFD24A"));
             // Helmet: rounded block with ear fins, one glowing visor band, an antenna.
-            c.Line(steelDark, 3f, 72, 22, 76, 10);
-            c.Fill(Paint.Ellipse(76, 9, 4, 4), firing ? Color.White : cyan);
+            c.Limb(steelDark, 3f, 72, 24, 76, 12);
+            c.Glow(76, 10, 11, 11, Color.FromArgb(150, 80, 230, 255));
+            c.Add(Paint.Ellipse(76, 10, 4.5f, 4.5f), firing ? Color.White : cyan);
+            c.Flush();
             c.Add(Paint.Poly(36, 40, 30, 30, 40, 34), steel);
             c.Add(Paint.Poly(92, 40, 98, 30, 88, 34), steel);
             c.Add(Paint.RoundRect(40, 22, 48, 38, 15), red);
             c.Flush();
-            c.Fill(Paint.RoundRect(44, 46, 40, 10, 4), redDark);
-            c.Fill(Paint.RoundRect(45, 34, 38, 10, 5), Paint.Hex("1E2A3A"));
-            c.Fill(Paint.RoundRect(48, 36, 32, 6, 3), firing ? Color.White : cyan);
-            c.Fill(Paint.Ellipse(74, 39, 4, 2), Color.White);
-            c.Shine(54, 28, 10, 4, 110);
-            c.Shine(48, 66, 6, 3, 80);
+            c.Patch(Paint.RoundRect(47, 50, 34, 8, 4), steel);
+            for (var k = 0; k < 4; k++) c.Line(steelDark, 1.8f, 54 + k * 6.6f, 52, 54 + k * 6.6f, 56);
+            c.FillFlat(Paint.RoundRect(43, 31, 42, 16, 7), Paint.Ink);
+            c.Gradient(Paint.RoundRect(45, 33, 38, 12, 5), Paint.Hex("0C3A78"), Paint.Hex("1470C8"), 90f);
+            // Two glowing eyes with an angry slant
+            c.Glow(56, 39, 11, 9, Color.FromArgb(200, 60, 230, 255));
+            c.Glow(73, 39, 11, 9, Color.FromArgb(200, 60, 230, 255));
+            c.FillFlat(Paint.Poly(50, 35, 61, 39, 60, 43, 51, 43), firing ? Color.White : Paint.Hex("9FF6FF"));
+            c.FillFlat(Paint.Poly(79, 35, 68, 39, 69, 43, 78, 43), firing ? Color.White : Paint.Hex("9FF6FF"));
             c.Save(P("companion_redmech_" + f));
         }
     }
@@ -1479,287 +778,17 @@ static class ArtGen
     }
 
     // Boss: a giant carnivorous plant. Frame 0 = jaws wide open, 1 = half closed.
-    static void FlytrapQueen(int f)
-    {
-        using (var c = new Canvas(256, 256, 4f))
-        {
-            var leaf = Paint.Hex("3F9A3A");
-            var green = Paint.Hex("5CBF48");
-            var stem = Paint.Hex("3E8A35");
-            // Big leaves at the foot.
-            c.Add(Paint.Smooth(128, 236, 50, 222, 14, 196, 70, 200), leaf);
-            c.Add(Paint.Smooth(128, 236, 206, 222, 242, 196, 186, 200), leaf);
-            c.Add(Paint.Smooth(128, 240, 84, 236, 40, 236, 92, 222), Paint.Darker(leaf, 0.1f));
-            c.Add(Paint.Smooth(128, 240, 172, 236, 216, 236, 164, 222), Paint.Darker(leaf, 0.1f));
-            c.Flush();
-            c.Line(Paint.Darker(leaf, 0.3f), 3f, 124, 232, 70, 206, 24, 198);
-            c.Line(Paint.Darker(leaf, 0.3f), 3f, 132, 232, 186, 206, 232, 198);
-            // Thick stem with two small leaves.
-            c.Limb(stem, 22, 128, 236, 120, 196, 132, 158);
-            c.Add(Paint.Smooth(124, 200, 96, 186, 82, 192, 104, 202), green);
-            c.Add(Paint.Smooth(130, 186, 158, 172, 172, 178, 150, 190), green);
-            c.Flush();
-
-            // The head: two jaws around a pink mouth.
-            var open = f == 0 ? 1f : 0.55f;
-            const float hx = 128, hy = 98;
-            var jaw = 64f;
-            var upperY = hy - 14 * open;
-            var lowerY = hy + 14 * open;
-            c.Add(Paint.Pie(hx, lowerY, jaw, 5, 170), green);
-            c.Add(Paint.Pie(hx, upperY, jaw, 185, 170), green);
-            c.Flush();
-            c.Fill(HalfEllipse(hx, lowerY, jaw - 8, 22, false), Paint.Hex("D9406E"));
-            c.Fill(HalfEllipse(hx, upperY, jaw - 8, 22, true), Paint.Hex("D9406E"));
-            c.Fill(Paint.Ellipse(hx, hy, 40, 10 * open + 4), Paint.Hex("7A1033")); // throat
-            // Teeth along both lips.
-            for (var i = 0; i < 9; i++)
-            {
-                var x = hx - 52 + i * 13;
-                c.Fill(Paint.Poly(x - 4, upperY + 2, x + 4, upperY + 2, x, upperY + 14), Color.White);
-                c.Fill(Paint.Poly(x + 2, lowerY - 2, x + 10, lowerY - 2, x + 6, lowerY - 14), Color.White);
-            }
-            // Red spots on the jaws, spikes on the rims.
-            c.Fill(Paint.Ellipse(hx - 34, upperY - 30, 7, 5), Paint.Hex("E5483B"));
-            c.Fill(Paint.Ellipse(hx + 30, upperY - 36, 6, 4), Paint.Hex("E5483B"));
-            c.Fill(Paint.Ellipse(hx + 38, lowerY + 30, 7, 5), Paint.Hex("E5483B"));
-            c.Fill(Paint.Ellipse(hx - 28, lowerY + 36, 6, 4), Paint.Hex("E5483B"));
-            for (var i = 0; i < 7; i++)
-            {
-                var a = (200 + i * 23) * Math.PI / 180;
-                var x0 = hx + (float)Math.Cos(a) * jaw;
-                var y0 = upperY + (float)Math.Sin(a) * jaw;
-                c.Line(Paint.Hex("2E6B2A"), 3f, x0, y0, x0 + (float)Math.Cos(a) * 12, y0 + (float)Math.Sin(a) * 12);
-            }
-            // Crown of red petals on top, angry yellow eyes.
-            c.Add(Paint.Poly(hx - 26, upperY - 58, hx - 34, upperY - 84, hx - 12, upperY - 66), Paint.Hex("E5483B"));
-            c.Add(Paint.Poly(hx - 8, upperY - 62, hx, upperY - 92, hx + 8, upperY - 62), Paint.Hex("E5483B"));
-            c.Add(Paint.Poly(hx + 26, upperY - 58, hx + 34, upperY - 84, hx + 12, upperY - 66), Paint.Hex("E5483B"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(hx - 24, upperY - 40, 11, 9), Paint.Hex("FFE15A"));
-            c.Fill(Paint.Ellipse(hx + 24, upperY - 40, 11, 9), Paint.Hex("FFE15A"));
-            c.Fill(Paint.Ellipse(hx - 22, upperY - 39, 4, 6), Paint.Ink);
-            c.Fill(Paint.Ellipse(hx + 22, upperY - 39, 4, 6), Paint.Ink);
-            c.Line(Paint.Ink, 5f, hx - 40, upperY - 56, hx - 12, upperY - 46);
-            c.Line(Paint.Ink, 5f, hx + 40, upperY - 56, hx + 12, upperY - 46);
-            c.Shine(hx - 30, upperY - 50, 14, 6, 70);
-            // Drool.
-            c.Fill(Paint.Ellipse(hx + 18, lowerY + 4, 4, 7), Color.FromArgb(200, 180, 255, 140));
-            c.Save(P("enemy13_flytrapqueen_" + f));
-        }
-    }
 
     // Boss: a huge purple mushroom with glowing spots and an angry face on its stem. Frame 1 = cap squashed (breathing).
-    static void MushroomKing(int f)
-    {
-        using (var c = new Canvas(256, 256, 4f))
-        {
-            var squash = f == 0 ? 0f : 5f;
-            var stemColor = Paint.Hex("F2E9DA");
-            // Root tendrils at the foot.
-            c.Limb(Paint.Hex("E6DCCB"), 7, 104, 226, 76, 238, 50, 236);
-            c.Limb(Paint.Hex("E6DCCB"), 7, 152, 226, 180, 238, 206, 236);
-            c.Limb(Paint.Hex("E6DCCB"), 6, 118, 230, 108, 246);
-            c.Limb(Paint.Hex("E6DCCB"), 6, 138, 230, 148, 246);
-            // Stem.
-            c.Add(Paint.RoundRect(84, 112, 88, 120, 30), stemColor);
-            c.Flush();
-            c.Fill(Paint.Ellipse(108, 200, 10, 18), Color.FromArgb(40, 120, 90, 140));
-            // Angry face on the stem.
-            c.Fill(Paint.Ellipse(110, 160, 13, 11), Paint.Hex("B266FF"));
-            c.Fill(Paint.Ellipse(146, 160, 13, 11), Paint.Hex("B266FF"));
-            c.Fill(Paint.Ellipse(110, 161, 5, 6), Paint.Ink);
-            c.Fill(Paint.Ellipse(146, 161, 5, 6), Paint.Ink);
-            c.Fill(Paint.Ellipse(108, 158, 2, 2), Color.White);
-            c.Fill(Paint.Ellipse(144, 158, 2, 2), Color.White);
-            c.Line(Paint.Ink, 5f, 94, 142, 122, 152);
-            c.Line(Paint.Ink, 5f, 162, 142, 134, 152);
-            c.Fill(Paint.Poly(108, 188, 148, 188, 140, 202, 116, 202), Paint.Hex("4A1F5C"));
-            for (var i = 0; i < 4; i++)
-            {
-                var x = 112 + i * 9;
-                c.Fill(Paint.Poly(x, 188, x + 6, 188, x + 3, 194), Color.White);
-            }
-            // Gills under the cap.
-            c.Add(Paint.Ellipse(128, 118, 92, 16), Paint.Hex("D8C4E6"));
-            c.Flush();
-            for (var i = 0; i < 11; i++)
-            {
-                var x = 52 + i * 15;
-                c.Line(Paint.Hex("A98BC0"), 2f, x, 110, 128 + (x - 128) * 0.7f, 124);
-            }
-            // The cap.
-            c.Add(Paint.Pie(128, 116 + squash, 104, 180, 180), Paint.Hex("8E44C9"));
-            c.Flush();
-            // Glowing spots.
-            float[][] spots =
-            {
-                new[] { 78f, 84f, 14f }, new[] { 120f, 50f, 17f }, new[] { 170f, 72f, 13f }, new[] { 200f, 104f, 9f },
-                new[] { 52f, 108f, 8f }, new[] { 142f, 94f, 10f }, new[] { 98f, 108f, 7f }
-            };
-            var glow = f == 0 ? 70 : 110;
-            foreach (var s in spots)
-            {
-                var y = s[1] + squash * 0.8f;
-                c.Fill(Paint.Ellipse(s[0], y, s[2] * 1.7f, s[2] * 1.4f), Color.FromArgb(glow, 160, 255, 110));
-                c.Fill(Paint.Ellipse(s[0], y, s[2], s[2] * 0.8f), Paint.Hex("A6FF6E"));
-                c.Fill(Paint.Ellipse(s[0] - s[2] * 0.3f, y - s[2] * 0.3f, s[2] * 0.35f, s[2] * 0.3f), Color.White);
-            }
-            c.Shine(96, 40 + squash, 26, 9, 60);
-            // Tiny mushrooms sprouting on the cap rim.
-            c.Add(Paint.RoundRect(34, 100 + squash, 6, 12, 2), stemColor);
-            c.Add(Paint.Pie(37, 102 + squash, 9, 180, 180), Paint.Hex("B266FF"));
-            c.Add(Paint.RoundRect(214, 100 + squash, 6, 12, 2), stemColor);
-            c.Add(Paint.Pie(217, 102 + squash, 9, 180, 180), Paint.Hex("B266FF"));
-            c.Flush();
-            c.Save(P("enemy14_mushroomking_" + f));
-        }
-    }
 
     // Minion: a small carnivorous plant that spits seeds. Frame 0 = open, 1 = shut a bit.
-    static void FlytrapSprout(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var green = Paint.Hex("5CBF48");
-            c.Add(Paint.Smooth(64, 118, 28, 108, 18, 96, 44, 102), Paint.Hex("3F9A3A"));
-            c.Add(Paint.Smooth(64, 118, 100, 108, 110, 96, 84, 102), Paint.Hex("3F9A3A"));
-            c.Flush();
-            c.Limb(Paint.Hex("3E8A35"), 8, 64, 116, 60, 96, 64, 78);
-            var open = f == 0 ? 1f : 0.5f;
-            var upper = 60 - 7 * open;
-            var lower = 60 + 7 * open;
-            c.Add(Paint.Pie(64, lower, 30, 5, 170), green);
-            c.Add(Paint.Pie(64, upper, 30, 185, 170), green);
-            c.Flush();
-            c.Fill(HalfEllipse(64, lower, 26, 10, false), Paint.Hex("D9406E"));
-            c.Fill(HalfEllipse(64, upper, 26, 10, true), Paint.Hex("D9406E"));
-            for (var i = 0; i < 5; i++)
-            {
-                var x = 44 + i * 10;
-                c.Fill(Paint.Poly(x - 3, upper + 1, x + 3, upper + 1, x, upper + 8), Color.White);
-                c.Fill(Paint.Poly(x + 2, lower - 1, x + 8, lower - 1, x + 5, lower - 8), Color.White);
-            }
-            c.Fill(Paint.Ellipse(52, upper - 18, 6, 5), Paint.Hex("FFE15A"));
-            c.Fill(Paint.Ellipse(76, upper - 18, 6, 5), Paint.Hex("FFE15A"));
-            c.Fill(Paint.Ellipse(53, upper - 18, 2.2f, 3.2f), Paint.Ink);
-            c.Fill(Paint.Ellipse(75, upper - 18, 2.2f, 3.2f), Paint.Ink);
-            c.Brow(44, upper - 28, 58, upper - 23);
-            c.Brow(84, upper - 28, 70, upper - 23);
-            c.Save(P("enemy15_flytrapsprout_" + f));
-        }
-    }
 
     // Minion: a small purple mushroom with little feet that shoots spores. Frames = stepping.
-    static void Mushling(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var step = f == 0 ? 3f : -3f;
-            c.Add(Paint.Ellipse(52, 112 + step, 9, 6), Paint.Hex("E6DCCB"));
-            c.Add(Paint.Ellipse(76, 112 - step, 9, 6), Paint.Hex("E6DCCB"));
-            c.Flush();
-            c.Add(Paint.RoundRect(42, 62, 44, 50, 16), Paint.Hex("F2E9DA"));
-            c.Flush();
-            c.Eye(54, 84, 7, 8, 0.3f, 0.2f);
-            c.Eye(74, 84, 7, 8, -0.3f, 0.2f);
-            c.Brow(46, 72, 59, 77);
-            c.Brow(82, 72, 69, 77);
-            c.Smile(64, 101, 10, 3);
-            c.Add(Paint.Pie(64, 66, 46, 180, 180), Paint.Hex("8E44C9"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(44, 46, 7, 6), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(70, 34, 8, 6), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(90, 54, 5, 4), Paint.Hex("A6FF6E"));
-            c.Shine(52, 32, 12, 5, 70);
-            c.Save(P("enemy16_mushling_" + f));
-        }
-    }
 
     // Flytrap Queen's roots: thorny brown roots bursting up, leaves at the tips, dirt clods at the base.
-    static void RootThorn()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var bark = Paint.Hex("7B5634");
-            c.Add(Paint.Poly(40, 120, 30, 70, 22, 34, 40, 66, 54, 120), bark);
-            c.Add(Paint.Poly(56, 122, 58, 56, 64, 8, 72, 56, 76, 122), Paint.Lighter(bark, 0.08f));
-            c.Add(Paint.Poly(76, 120, 92, 74, 106, 40, 98, 76, 92, 120), bark);
-            c.Flush();
-            float[][] thorns = { new[] { 30f, 76f, -1f }, new[] { 60f, 70f, -1f }, new[] { 70f, 44f, 1f }, new[] { 96f, 80f, 1f }, new[] { 62f, 96f, -1f } };
-            foreach (var t in thorns)
-                c.Fill(Paint.Poly(t[0], t[1] - 4, t[0], t[1] + 4, t[0] + t[2] * 10, t[1] - 4), Paint.Hex("4A321C"));
-            c.Fill(Paint.Smooth(64, 12, 54, 4, 60, 0, 70, 6), Paint.Hex("5CBF48"));
-            c.Fill(Paint.Smooth(24, 38, 14, 30, 18, 24, 28, 30), Paint.Hex("5CBF48"));
-            c.Fill(Paint.Ellipse(30, 122, 10, 5), Paint.Hex("6B4A2C"));
-            c.Fill(Paint.Ellipse(98, 122, 11, 5), Paint.Hex("6B4A2C"));
-            c.Fill(Paint.Ellipse(64, 124, 14, 4), Paint.Hex("5A3C22"));
-            c.Save(P("fx_root_thorn"));
-        }
-    }
-
     // Mushroom King's roots: white mycelium threads curling up with glowing tips and a mushroom popping out.
-    static void RootMycelium()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var white = Paint.Hex("EEE6F5");
-            c.Limb(white, 6, 40, 124, 30, 92, 40, 62, 28, 40);
-            c.Limb(white, 6, 88, 124, 100, 92, 90, 64, 102, 42);
-            c.Limb(white, 5, 54, 124, 50, 100, 58, 80);
-            c.Limb(white, 5, 74, 124, 80, 102, 72, 84);
-            c.Fill(Paint.Ellipse(28, 40, 6, 6), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(102, 42, 6, 6), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(28, 40, 10, 10), Color.FromArgb(70, 160, 255, 110));
-            c.Fill(Paint.Ellipse(102, 42, 10, 10), Color.FromArgb(70, 160, 255, 110));
-            // The mushroom in the middle.
-            c.Add(Paint.RoundRect(56, 54, 16, 46, 6), Paint.Hex("F2E9DA"));
-            c.Flush();
-            c.Add(Paint.Pie(64, 58, 26, 180, 180), Paint.Hex("8E44C9"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(54, 46, 5, 4), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(72, 40, 4, 3), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(64, 124, 22, 5), Paint.Hex("5A3C22"));
-            c.Save(P("fx_root_mycelium"));
-        }
-    }
-
     // Flytrap Queen's bullet: a spiky green seed pointing right (+x = flight direction).
-    static void Seed()
-    {
-        using (var c = new Canvas(64, 64, 2.5f))
-        {
-            for (var i = 0; i < 6; i++)
-            {
-                var a = i * Math.PI / 3 + Math.PI / 6;
-                var x = 32 + (float)Math.Cos(a) * 14;
-                var y = 32 + (float)Math.Sin(a) * 9;
-                c.Add(Paint.Poly(x - 3, y, x + 3, y, 32 + (float)Math.Cos(a) * 22, 32 + (float)Math.Sin(a) * 15), Paint.Hex("2E6B2A"));
-            }
-            c.Add(Paint.Ellipse(32, 32, 20, 13), Paint.Hex("7ACB4C"));
-            c.Flush();
-            c.Line(Paint.Hex("3E8A35"), 2.5f, 16, 32, 48, 32);
-            c.Shine(28, 26, 8, 3, 120);
-            c.Save(P("fx_seed"));
-        }
-    }
-
     // Mushroom King's bullet: a glowing purple spore.
-    static void Spore()
-    {
-        using (var c = new Canvas(64, 64, 2.5f))
-        {
-            c.Fill(Paint.Ellipse(32, 32, 28, 28), Color.FromArgb(70, 190, 110, 255));
-            c.Add(Paint.Ellipse(32, 32, 17, 17), Paint.Hex("A35BE0"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(32, 32, 9, 9), Paint.Hex("E3C4FF"));
-            c.Fill(Paint.Ellipse(24, 26, 3, 3), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(40, 38, 2.5f, 2.5f), Paint.Hex("A6FF6E"));
-            c.Fill(Paint.Ellipse(38, 24, 2, 2), Paint.Hex("A6FF6E"));
-            c.Save(P("fx_spore"));
-        }
-    }
-
     // ---------- Seagull (enemy type 10, only for the flying swarms) ----------
     // Side view facing right. Frame 0 = wings up, frame 1 = wings down.
     static void Seagull(int f)
@@ -1768,10 +797,10 @@ static class ArtGen
         {
             var up = f == 0;
             var white = Paint.Hex("F7F9FC");
-            var grey = Paint.Hex("B9C6D3");
-            var farGrey = Paint.Hex("8E9CAB");
-            var tip = Paint.Hex("2E3440");
-            var beak = Paint.Hex("FFC23D");
+            var grey = Paint.Hex("7FB4F0");
+            var farGrey = Paint.Hex("5A8CD8");
+            var tip = Paint.Hex("2C3E86");
+            var beak = Paint.Hex("FFA51E");
 
             // Far wing (behind the body) and the tail fan.
             if (up) c.Add(Paint.Poly(64, 62, 76, 24, 88, 28, 74, 64), farGrey);
@@ -1822,290 +851,24 @@ static class ArtGen
     }
 
     // ---------- Jellyfish ----------
-    static void Jelly(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var squash = new[] { 0f, 4f, -3f }[f];
-            var wave = new[] { 0f, 5f, -5f }[f];
-            var color = Paint.Hex("B567F0");
-            for (var i = 0; i < 4; i++)
-            {
-                var x = 44 + i * 13;
-                c.Limb(Paint.Hex("F29BE8"), 5, x, 70, x + wave, 86, x - wave, 100 - squash, x + wave * 0.5f, 114 - squash);
-            }
-            var dome = new GraphicsPath();
-            dome.AddArc(26 - squash, 26 + squash, 76 + squash * 2, 72 - squash * 2, 180, 180);
-            dome.AddCurve(new[]
-            {
-                new PointF(102 + squash, 62 + squash * 0.5f), new PointF(90, 70), new PointF(77, 64), new PointF(64, 71),
-                new PointF(51, 64), new PointF(38, 70), new PointF(26 - squash, 62 + squash * 0.5f)
-            }, 0.5f);
-            dome.CloseFigure();
-            c.Add(dome, Color.FromArgb(240, color.R, color.G, color.B));
-            c.Flush();
-            c.Shine(48, 42 + squash, 10, 7, 140);
-            c.Fill(Paint.Ellipse(80, 38 + squash, 4, 4), Color.FromArgb(150, 255, 255, 255));
-            c.Eye(54, 54, 6, 7, 0f, 0.3f);
-            c.Eye(74, 54, 6, 7, 0f, 0.3f);
-            c.Blush(46, 62);
-            c.Blush(82, 62);
-            c.Save(P("enemy2_jelly_" + f));
-        }
-    }
 
     // ---------- Spiky starfish ----------
-    static void Starfish(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var rot = -90f + (f == 0 ? -8f : 8f);
-            c.Add(Paint.Star(64, 68, 54, 24, 5, rot), Paint.Hex("FFA43A"));
-            c.Flush();
-            var rnd = new Random(7);
-            for (var i = 0; i < 14; i++)
-            {
-                var a = rnd.NextDouble() * Math.PI * 2;
-                var r = 14 + rnd.NextDouble() * 30;
-                c.Fill(Paint.Ellipse(64 + (float)(Math.Cos(a) * r), 68 + (float)(Math.Sin(a) * r), 2.5f, 2.5f), Paint.Hex("FFE08A"));
-            }
-            c.Eye(55, 64, 6, 7.5f, 0f, 0.2f);
-            c.Eye(73, 64, 6, 7.5f, 0f, 0.2f);
-            c.Brow(48, 54, 59, 58);
-            c.Brow(80, 54, 69, 58);
-            c.Smile(64, 76, 12, 4);
-            c.Save(P("enemy3_starfish_" + f));
-        }
-    }
 
     // ---------- Octopus ----------
     // ---------- Enemy: ink-spitting squid (ranged), enemy7_squid_0..2 ----------
     // Pointed purple mantle with fins, big eyes, a little spout mouth; tentacles sway between frames.
     // ---------- Boss 2: hammerhead shark (enemy8, 256 px) ----------
     // Chibi front view: wide hammer head with an eye at each end, toothy grin, white belly, tail swaying (f 0 / 1).
-    static void Hammerhead(int f)
-    {
-        var size = 256;
-        var s = size / 128f;
-        using (var c = new Canvas(size, size, 3f * s))
-        {
-            // Drawn at 86% and centered, so the fins and outline keep a margin from the edges.
-            const float fit = 0.86f;
-            c.G.TranslateTransform(size * (1f - fit) / 2f, size * (1f - fit) / 2f);
-            c.G.ScaleTransform(s * fit, s * fit);
-            var body = Paint.Hex("5C7C9A");
-            var dark = Paint.Darker(body, 0.25f);
-            var belly = Paint.Hex("E9F1F5");
-            var sway = f == 0 ? -6f : 6f;
-            var fin = f == 0 ? 0f : 4f;
-
-            // Tail and side fins (behind the body)
-            c.Add(Paint.Poly(64, 98, 42 + sway, 124, 64, 112, 86 + sway, 124), dark);
-            c.Add(Paint.Poly(34, 72, 10, 92 + fin, 40, 88), dark);
-            c.Add(Paint.Poly(94, 72, 118, 92 + fin, 88, 88), dark);
-            // Dorsal fin sticking up behind the head
-            c.Add(Paint.Poly(54, 34, 66, 4, 76, 34), dark);
-            c.Flush();
-
-            // Body + belly
-            c.Add(Paint.Smooth(64, 36, 92, 48, 98, 78, 86, 104, 42, 104, 30, 78, 36, 48), body);
-            c.Flush();
-            c.Fill(Paint.Ellipse(64, 84, 21, 16), belly);
-            // Gills
-            for (var i = 0; i < 3; i++)
-            {
-                c.Line(dark, 2f, 38 + i * 4, 62, 36 + i * 4, 74);
-                c.Line(dark, 2f, 90 - i * 4, 62, 92 - i * 4, 74);
-            }
-
-            // Hammer head
-            c.Add(Paint.RoundRect(10, 24, 108, 28, 14), body);
-            c.Flush();
-            c.Shine(40, 31, 16, 4, 110);
-            c.Eye(22, 38, 7, 8, 0.35f, 0.1f);
-            c.Eye(106, 38, 7, 8, -0.35f, 0.1f);
-            c.Brow(14, 27, 30, 31);
-            c.Brow(114, 27, 98, 31);
-
-            // Toothy grin
-            using (var b = new SolidBrush(Paint.Hex("3A1820"))) c.G.FillEllipse(b, 46, 56, 36, 16);
-            for (var i = 0; i < 5; i++)
-            {
-                var x = 49 + i * 6.2f;
-                c.Fill(Paint.Poly(x, 57, x + 3.1f, 63, x + 6.2f, 57), Color.White);
-                c.Fill(Paint.Poly(x + 2, 71, x + 5.1f, 65.5f, x + 8, 71), Color.White);
-            }
-            c.Save(P("enemy8_hammerhead_" + f));
-        }
-    }
 
     // ---------- Boss 3: giant mantis shrimp (enemy9, 256 px) ----------
     // Side view facing right: blue tail fan, striped green abdomen, big head with two stalk eyes and antennae,
     // pink punching clubs in front (f 0 = cocked, f 1 = thrown forward), little orange legs pedalling.
-    static void MantisShrimp(int f)
-    {
-        var size = 256;
-        var s = size / 128f;
-        using (var c = new Canvas(size, size, 3f * s))
-        {
-            // Drawn at 86% and centered, so the outline, antennae and clubs keep a margin from the edges.
-            const float fit = 0.86f;
-            c.G.TranslateTransform(size * (1f - fit) / 2f, size * (1f - fit) / 2f);
-            c.G.ScaleTransform(s * fit, s * fit);
-            var body = Paint.Hex("2FA86E");
-            var dark = Paint.Darker(body, 0.3f);
-            var stripe = Paint.Hex("F2D14B");
-            var leg = Paint.Hex("FF8A3D");
-            var tail = Paint.Hex("3E7BE6");
-            var club = Paint.Hex("F0506E");
-            var step = f == 0 ? 0f : 3f;
-            var punch = f == 0 ? 0f : 6f;
-
-            // Antennae (behind everything)
-            c.Limb(leg, 2f, 98, 50, 114, 34, 125, 30);
-            c.Limb(leg, 2f, 94, 48, 106, 22, 114, 8);
-
-            // Little legs under the body
-            for (var i = 0; i < 4; i++)
-            {
-                var x = 46 + i * 11;
-                var k = (i % 2 == 0 ? step : -step);
-                c.Limb(leg, 4f, x, 84, x - 3 + k, 96, x + 1 + k, 104);
-            }
-
-            // Tail fan
-            c.Add(Paint.Poly(22, 76, 4, 58, 2, 74), tail);
-            c.Add(Paint.Poly(22, 78, 2, 80, 6, 96), tail);
-            c.Add(Paint.Poly(24, 80, 12, 100, 26, 98), tail);
-            c.Flush();
-            c.Fill(Paint.Ellipse(8, 68, 2.5f, 2.5f), stripe);
-            c.Fill(Paint.Ellipse(8, 88, 2.5f, 2.5f), stripe);
-
-            // Abdomen: overlapping striped segments, tail to head
-            var segX = new float[] { 28, 40, 52, 64 };
-            var segR = new float[] { 11, 13, 15, 17 };
-            for (var i = 0; i < segX.Length; i++)
-            {
-                c.Add(Paint.Ellipse(segX[i], 78 - i * 1.5f, segR[i], segR[i] * 0.85f), body);
-                c.Flush();
-                c.Line(stripe, 3f, segX[i] - segR[i] * 0.6f, 72 - i * 2, segX[i], 66 - i * 3, segX[i] + segR[i] * 0.6f, 72 - i * 2);
-            }
-
-            // Back club (behind the head): elbow down, forearm up, club at the end
-            var backClub = Paint.Darker(club, 0.2f);
-            c.Limb(backClub, 5f, 84, 84, 98, 98, 104 + punch, 86 + punch * 0.3f);
-            c.Add(Paint.Ellipse(106 + punch, 80 + punch * 0.5f, 6, 8), backClub);
-            c.Flush();
-
-            // Head / carapace
-            c.Add(Paint.Smooth(64, 54, 84, 44, 100, 50, 106, 66, 98, 84, 74, 90, 60, 74), body);
-            c.Flush();
-            c.Shine(80, 54, 11, 4, 110);
-            for (var i = 0; i < 3; i++) c.Line(dark, 2f, 68 + i * 3, 60, 64 + i * 3, 82);
-
-            // Eye stalks + big eyes (gold rims)
-            c.Limb(dark, 5f, 80, 52, 77, 40, 76, 32);
-            c.Limb(dark, 5f, 92, 52, 97, 42, 100, 34);
-            c.Add(Paint.Ellipse(75, 26, 11, 11), stripe);
-            c.Add(Paint.Ellipse(101, 28, 11, 11), stripe);
-            c.Flush();
-            c.Eye(75, 26, 8, 8, 0.6f, 0.2f);
-            c.Eye(101, 28, 8, 8, 0.6f, 0.2f);
-            c.Brow(66, 14, 82, 19);
-            c.Brow(94, 17, 110, 14);
-
-            // Toothy grin on the front of the head
-            using (var b = new SolidBrush(Paint.Hex("3A1820"))) c.G.FillEllipse(b, 90, 62, 14, 8);
-            c.Fill(Paint.Poly(92, 63, 94.5f, 67, 97, 63), Color.White);
-            c.Fill(Paint.Poly(97, 63, 99.5f, 67, 102, 63), Color.White);
-
-            // Front club: elbow down, forearm up, big pink club (thrown forward on f 1) with a folded hook
-            c.Limb(club, 6f, 90, 84, 104, 100, 112 + punch, 88 + punch * 0.3f);
-            c.Add(Paint.Ellipse(115 + punch, 80 + punch * 0.5f, 8, 10), club);
-            c.Flush();
-            c.Shine(112 + punch, 75 + punch * 0.5f, 3.5f, 2.5f, 170);
-            c.Line(Paint.Ink, 2f, 110 + punch, 84 + punch * 0.5f, 118 + punch, 86 + punch * 0.5f);
-            c.Save(P("enemy9_mantisshrimp_" + f));
-        }
-    }
 
     // Ranged enemy (enemy7): teal squid with a long siphon snout pointing forward (sprites face right = toward
     // the hero). Its shots come out of the snout tip: <Id>_Settings Muzzle Offset (~ 1.0, 0.11 body radii).
-    static void Squid(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var color = Paint.Hex("22B8A8");
-            var dark = Paint.Hex("12806F");
-            var w = new[] { 0f, 5f, -5f }[f];
-            for (var i = 0; i < 5; i++)
-            {
-                var x = 32 + i * 10f;
-                var sway = (i % 2 == 0 ? w : -w);
-                c.Limb(dark, 6, x, 82, x + sway * 0.6f, 98, x - sway * 0.4f, 112, x + sway, 122);
-            }
-            // Mantle: tall pointed body with side fins
-            c.Add(Paint.Poly(24, 40, 12, 28, 30, 30), color);
-            c.Add(Paint.Poly(84, 40, 96, 28, 78, 30), color);
-            c.Add(Paint.Smooth(54, 6, 82, 40, 84, 70, 72, 88, 36, 88, 24, 70, 26, 40), color);
-            c.Flush();
-            // Big snout growing out of the middle of the face, pointing forward to a wide round mouth
-            var puff = f == 0 ? 0f : 2f;
-            c.Limb(dark, 20, 54, 70, 80, 71, 100, 72);
-            c.Add(Paint.Ellipse(54, 70, 12, 11), dark);             // base of the snout on the face
-            c.Add(Paint.Ellipse(106, 72, 12 + puff, 16 + puff), dark); // mouth rim
-            c.Flush();
-            c.Fill(Paint.Ellipse(107, 72, 6.5f + puff * 0.5f, 10 + puff * 0.5f), Paint.Hex("08332D")); // mouth hole
-            c.Line(Paint.Lighter(dark, 0.3f), 3f, 58, 64, 96, 66);                                       // shine on the tube
-            c.Shine(42, 30, 8, 12, 110);
-            c.Fill(Paint.Ellipse(62, 22, 3.5f, 3.5f), Paint.Lighter(color, 0.45f));
-            c.Fill(Paint.Ellipse(68, 34, 2.5f, 2.5f), Paint.Lighter(color, 0.45f));
-            // Grumpy eyes looking at the target (to the right)
-            c.Eye(42, 50, 7, 9, 0.5f, 0.2f);
-            c.Eye(64, 50, 7, 9, 0.5f, 0.2f);
-            c.Brow(34, 38, 48, 42);
-            c.Brow(72, 38, 58, 42);
-            c.Save(P("enemy7_squid_" + f));
-        }
-    }
 
     // Ranged enemy (enemy17): deep-blue swordfish facing right, tall crescent sail, silver belly, long pointed bill.
     // It launches the bill as a lance: <Id>_Settings Muzzle Offset (~ 0.45, 0.02 body radii) = base of the bill.
-    static void Swordfish(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var back = Paint.Hex("2B5FB8");
-            var dark = Paint.Hex("1B3F80");
-            var belly = Paint.Hex("D8E4EE");
-            var bill = Paint.Hex("B8C6D4");
-            var sway = f == 0 ? -5f : 5f;
-            var fin = f == 0 ? 0f : 3f;
-
-            // Crescent tail and fins (behind the body)
-            c.Add(Paint.Smooth(26, 66, 10, 40 + sway, 4, 38 + sway, 14, 66, 4, 94 + sway, 10, 92 + sway), dark);
-            c.Add(Paint.Poly(44, 48, 52, 14, 62, 10, 70, 46), dark);           // tall sail
-            c.Add(Paint.Poly(56, 80, 46, 100 + fin, 66, 84), dark);             // pectoral fin
-            c.Flush();
-
-            // Bill: long, pointed, slightly tilted up
-            c.Add(Paint.Poly(84, 58, 126, 57, 84, 66), bill);
-            c.Flush();
-            c.Line(Color.FromArgb(200, 255, 255, 255), 1.5f, 90, 59.5f, 118, 58);
-
-            // Body: long torpedo, silver belly
-            c.Add(Paint.Smooth(20, 66, 34, 52, 60, 46, 84, 52, 94, 62, 84, 76, 60, 82, 34, 78), back);
-            c.Flush();
-            c.Fill(Paint.Smooth(30, 72, 52, 74, 78, 72, 88, 68, 80, 78, 56, 82, 36, 78), belly);
-            c.Line(Paint.Lighter(back, 0.35f), 2f, 34, 60, 56, 54, 78, 56);
-            c.Shine(64, 52, 9, 3, 110);
-            // Grumpy eye looking forward, gill line
-            c.Line(dark, 2.5f, 70, 58, 68, 70, 70, 78);
-            c.Eye(80, 60, 6, 7, 0.6f, 0f);
-            c.Brow(72, 51, 86, 54);
-            c.Save(P("enemy17_swordfish_" + f));
-        }
-    }
 
     // Swordfish lance (128x24, pointing right): the launched bill, a silver spike with a bright edge.
     static void SwordBill()
@@ -2121,85 +884,10 @@ static class ArtGen
     }
 
     // Ink blob shot by the squid (48x48): dark purple ball with a glossy highlight.
-    static void InkBlob()
-    {
-        using (var c = new Canvas(48, 48, 2.5f))
-        {
-            c.Add(Paint.Smooth(24, 6, 38, 14, 42, 28, 32, 40, 16, 40, 6, 28, 10, 14), Paint.Hex("4A2380"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(27, 27, 9, 8), Paint.Hex("6A38B0"));
-            c.Shine(18, 16, 6, 4, 170);
-            c.Save(P("projectile_ink"));
-        }
-    }
-
-    static void Octopus(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var color = Paint.Hex("FF7EB6");
-            var w = new[] { 0f, 6f, -6f }[f];
-            for (var i = 0; i < 5; i++)
-            {
-                var x = 36 + i * 14;
-                var dir = (i - 2) * 6;
-                var sway = (i % 2 == 0 ? w : -w);
-                c.Limb(color, 9, x, 70, x + dir * 0.5f + sway, 92, x + dir + sway * 0.4f, 106, x + dir * 1.4f - sway, 116);
-            }
-            c.Add(Paint.Ellipse(64, 50, 34, 32), color);
-            c.Flush();
-            c.Shine(52, 34, 11, 7, 120);
-            c.Fill(Paint.Ellipse(80, 34, 4, 4), Paint.Lighter(color, 0.45f));
-            c.Fill(Paint.Ellipse(86, 46, 3, 3), Paint.Lighter(color, 0.45f));
-            c.Eye(54, 56, 7, 9, 0.2f, 0.2f);
-            c.Eye(74, 56, 7, 9, 0.2f, 0.2f);
-            using (var b = new SolidBrush(Paint.Ink)) c.G.FillEllipse(b, 60, 68, 8, 7);
-            c.Save(P("enemy4_octopus_" + f));
-        }
-    }
 
     // ---------- Hermit crab in a spiral shell (tank) ----------
-    static void Hermit(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var leg = f == 0 ? 0f : 3f;
-            var body = Paint.Hex("FF8A4A");
-            c.Limb(body, 5, 30, 94, 20, 108 + leg);
-            c.Limb(body, 5, 44, 98, 40, 114 - leg);
-            c.Limb(body, 4, 28, 74, 26, 58);
-            c.Flush();
-            c.Add(Paint.Ellipse(36, 88, 18, 14), body);
-            c.Add(Paint.Pie(14, 78, 11, 210, 300), body);
-            c.Flush();
-            // Shell
-            c.Add(Paint.Smooth(44, 92, 46, 50, 70, 28, 104, 38, 116, 70, 104, 100, 74, 106), Paint.Hex("F2D2A2"));
-            c.Flush();
-            using (var pen = new Pen(Paint.Hex("B07A4A"), 5) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            {
-                c.G.DrawArc(pen, 58, 42, 48, 48, 180, 270);
-                c.G.DrawArc(pen, 70, 54, 26, 26, 90, 270);
-            }
-            c.Shine(70, 42, 12, 6, 110);
-            c.Eye(26, 56, 6, 7, -0.6f, 0.2f);
-            c.Brow(18, 46, 32, 50);
-            c.Save(P("enemy5_hermit_" + f));
-        }
-    }
 
     // ---------- Pickups ----------
-    static void Pearl()
-    {
-        using (var c = new Canvas(64, 64, 2.5f))
-        {
-            c.Add(Paint.Ellipse(32, 32, 22, 22), Color.FromArgb(255, 236, 240, 250));
-            c.Flush();
-            c.Shine(25, 24, 8, 6, 230);
-            c.Fill(Paint.Ellipse(40, 41, 3, 3), Color.FromArgb(160, 255, 255, 255));
-            c.Save(P("pickup_pearl"));
-        }
-    }
-
     static void Chest()
     {
         using (var c = new Canvas(128, 128, 3f))
@@ -2367,7 +1055,7 @@ static class ArtGen
     {
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("A0612E");
+            var fur = Paint.Hex("B8682A");
             var face = Paint.Hex("F2C99A");
             var throwing = f == 4;
             var blink = f == 5;
@@ -2384,7 +1072,7 @@ static class ArtGen
             c.Add(Paint.Ellipse(78, 112, 9, 6), fur);
             c.Add(Paint.Ellipse(64, 92 + bob * 0.5f, 24 + widen, 22 - widen * 0.5f), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(64, 96 + bob * 0.5f, 14 + widen * 0.5f, 13), face);
+            c.Patch(Paint.Ellipse(64, 96 + bob * 0.5f, 14 + widen * 0.5f, 13), face);
             // Arm: down holding the banana (swinging a little), or raised to throw
             if (!throwing) c.Limb(fur, 9, 84, 86 + bob * 0.5f, 96, 98 + bob * 0.4f);
             else c.Limb(fur, 9, 82, 80 + bob, 98, 56);
@@ -2394,9 +1082,9 @@ static class ArtGen
             c.Add(Paint.Ellipse(92, 50 + bob, 11, 11), fur);
             c.Add(Paint.Ellipse(64, 52 + bob, 28, 25), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(36, 50 + bob, 6, 6), face);
-            c.Fill(Paint.Ellipse(92, 50 + bob, 6, 6), face);
-            c.Fill(Paint.Smooth(44, 50 + bob, 64, 40 + bob, 84, 50 + bob, 80, 70 + bob, 64, 76 + bob, 48, 70 + bob), face);
+            c.Patch(Paint.Ellipse(36, 50 + bob, 6, 6), face);
+            c.Patch(Paint.Ellipse(92, 50 + bob, 6, 6), face);
+            c.Patch(Paint.Smooth(44, 50 + bob, 64, 40 + bob, 84, 50 + bob, 80, 70 + bob, 64, 76 + bob, 48, 70 + bob), face);
             if (blink)
             {
                 c.Smile(56, 52 + bob, 12, 4);   // closed eyes: happy little arcs
@@ -2407,7 +1095,7 @@ static class ArtGen
                 c.Eye(56, 54 + bob, 6, 7.5f, 0.5f, 0f);
                 c.Eye(72, 54 + bob, 6, 7.5f, 0.5f, 0f);
             }
-            c.Smile(66, 66 + bob, 12, 5);
+            c.Laugh(66, 64 + bob, 14, 6.5f);
             c.Blush(48, 64 + bob);
             c.Blush(82, 64 + bob);
             // Banana in the hand
@@ -2426,7 +1114,7 @@ static class ArtGen
     {
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("8A6248");
+            var fur = Paint.Hex("9C6038");
             var belly = Paint.Hex("F3E2C4");
             var band = Paint.Hex("E8443A");
             var dash = f == 4;
@@ -2445,7 +1133,7 @@ static class ArtGen
             // Body
             c.Add(Paint.Ellipse(64 + lean * 0.5f, 92 + bob * 0.5f, 22 + bob * 0.4f, 22 - bob * 0.2f), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(67 + lean * 0.5f, 95 + bob * 0.5f, 14, 15), belly);
+            c.Patch(Paint.Ellipse(67 + lean * 0.5f, 95 + bob * 0.5f, 14, 15), belly);
 
             // Head with small round ears
             var hx = 62 + lean;
@@ -2454,14 +1142,15 @@ static class ArtGen
             c.Add(Paint.Ellipse(hx + 21, hy - 19, 8, 8), fur);
             c.Add(Paint.Ellipse(hx, hy, 29, 25), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(hx - 21, hy - 19, 4, 4), belly);
-            c.Fill(Paint.Ellipse(hx + 21, hy - 19, 4, 4), belly);
+            c.Patch(Paint.Ellipse(hx - 21, hy - 19, 4, 4), belly);
+            c.Patch(Paint.Ellipse(hx + 21, hy - 19, 4, 4), belly);
             // Red headband with tails flying behind
-            c.Fill(Paint.Poly(hx - 26, hy - 12, hx - 42, hy - 20 - (dash ? 5 : 0), hx - 38, hy - 6), band);
-            c.Fill(Paint.Poly(hx - 26, hy - 10, hx - 40, hy - 2 - (dash ? 3 : 0), hx - 32, hy + 2), band);
-            c.Fill(Paint.RoundRect(hx - 28, hy - 17, 56, 9, 4), band);
+            c.Add(Paint.Poly(hx - 26, hy - 12, hx - 42, hy - 20 - (dash ? 5 : 0), hx - 38, hy - 6), band);
+            c.Add(Paint.Poly(hx - 26, hy - 10, hx - 40, hy - 2 - (dash ? 3 : 0), hx - 32, hy + 2), band);
+            c.Add(Paint.Smooth(hx - 29, hy - 14, hx, hy - 20, hx + 29, hy - 14, hx + 29, hy - 6, hx, hy - 11, hx - 29, hy - 6), band);
+            c.Flush();
             // Muzzle, eyes, whiskers
-            c.Fill(Paint.Ellipse(hx + 5, hy + 10, 15, 11), belly);
+            c.Patch(Paint.Ellipse(hx + 5, hy + 10, 15, 11), belly);
             if (blink)
             {
                 c.Smile(hx - 4, hy - 1, 12, 4);
@@ -2474,7 +1163,7 @@ static class ArtGen
                 c.Eye(hx + 13, hy + 1, 5.5f, 7f, look, 0f);
             }
             c.Fill(Paint.Ellipse(hx + 6, hy + 7, 4, 3), Paint.Ink);
-            c.Smile(hx + 6, hy + 14, 9, 3);
+            c.Laugh(hx + 6, hy + 11.5f, 10, 5);
             c.Line(Paint.Ink, 1.5f, hx + 16, hy + 9, hx + 27, hy + 6);
             c.Line(Paint.Ink, 1.5f, hx + 16, hy + 12, hx + 27, hy + 13);
             c.Blush(hx - 12, hy + 10);
@@ -2518,14 +1207,13 @@ static class ArtGen
 
             if (dash) Club(c, 50, 70, 130f, 40);     // raised behind the head
             // Curly tail and feet
-            c.Line(dark, 3.5f, 38, 96 - bob * 0.5f, 30, 92 - bob);
-            c.Fill(Paint.Ellipse(28, 90 - bob, 4, 4), dark);
+            c.Limb(dark, 4f, 42, 98 - bob * 0.5f, 32, 99 - bob, 25, 92 - bob, 30, 86 - bob, 34, 91 - bob);
             c.Add(Paint.Ellipse(52, 114, 10, 6), dark);
             c.Add(Paint.Ellipse(76, 114, 10, 6), dark);
             // Round body
             c.Add(Paint.Ellipse(64 + lean * 0.5f, 92 + bob * 0.5f, 25 + bob * 0.4f, 23 - bob * 0.2f), skin);
             c.Flush();
-            c.Fill(Paint.Ellipse(68 + lean * 0.5f, 96 + bob * 0.5f, 15, 14), belly);
+            c.Patch(Paint.Ellipse(68 + lean * 0.5f, 96 + bob * 0.5f, 15, 14), belly);
 
             // Head with floppy triangle ears
             var hx = 62 + lean;
@@ -2635,7 +1323,7 @@ static class ArtGen
             c.Add(Paint.Ellipse(78, 113, 9, 6), fur);
             c.Add(Paint.Ellipse(64, 92 + bob * 0.5f, 23, 21), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(66, 96 + bob * 0.5f, 13, 12), face);
+            c.Patch(Paint.Ellipse(66, 96 + bob * 0.5f, 13, 12), face);
             // Golden armor vest with a red belt
             c.Fill(Paint.Poly(46, 80 + bob * 0.5f, 82, 80 + bob * 0.5f, 78, 100 + bob * 0.5f, 50, 100 + bob * 0.5f),
                 Color.FromArgb(235, 255, 200, 58));
@@ -2658,9 +1346,9 @@ static class ArtGen
             c.Add(Paint.Ellipse(92, hy, 10, 10), fur);
             c.Add(Paint.Ellipse(64, hy + 2, 28, 25), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(36, hy, 5.5f, 5.5f), face);
-            c.Fill(Paint.Ellipse(92, hy, 5.5f, 5.5f), face);
-            c.Fill(Paint.Smooth(44, hy, 64, hy - 10, 84, hy, 80, hy + 20, 64, hy + 26, 48, hy + 20), face);
+            c.Patch(Paint.Ellipse(36, hy, 5.5f, 5.5f), face);
+            c.Patch(Paint.Ellipse(92, hy, 5.5f, 5.5f), face);
+            c.Patch(Paint.Smooth(44, hy, 64, hy - 10, 84, hy, 80, hy + 20, 64, hy + 26, 48, hy + 20), face);
             // Golden circlet across the forehead with a jewel and two upswept tips
             c.Add(Paint.RoundRect(38, hy - 16, 52, 7, 3.5f), gold);
             c.Add(Paint.Poly(38, hy - 13, 30, hy - 26, 42, hy - 15), gold);
@@ -2682,7 +1370,7 @@ static class ArtGen
             c.Line(Paint.Ink, 2.5f, 67, hy - 3, 80, hy - 6);
             if (throwing) c.Fill(Paint.Ellipse(66, hy + 17, 5, 4), Paint.Hex("8E3A30"));   // shouting
             else if (blow) c.Fill(Paint.Ellipse(70, hy + 17, 3.5f, 3.5f), Paint.Hex("8E3A30")); // "o" blowing
-            else c.Smile(66, hy + 16, 13, 5);
+            else c.Laugh(66, hy + 14, 15, 6.5f);
             if (blow)
             {
                 // Puffed cheeks
@@ -2735,8 +1423,8 @@ static class ArtGen
     {
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("9A6A42");
-            var light = Paint.Hex("E8C9A0");
+            var fur = Paint.Hex("C07A3C");
+            var light = Paint.Hex("FFE0B0");
             var cap = Paint.Hex("F07A2A");
             float[] breathe = { 0f, 1.3f, 2.6f, 1.3f };
             var bob = f <= 3 ? breathe[f] : 0f;
@@ -2748,10 +1436,11 @@ static class ArtGen
             c.Add(Paint.Ellipse(78, 114, 11, 6.5f), fur);
             c.Add(Paint.Ellipse(64, 92 + bob * 0.5f, 27 + bob * 0.3f, 23 - bob * 0.2f), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(66, 96 + bob * 0.5f, 16, 14), light);
-            c.Line(Paint.Hex("5A3A22"), 5f, 46, 74 + bob * 0.5f, 84, 108 + bob * 0.5f);
+            c.Patch(Paint.Ellipse(66, 96 + bob * 0.5f, 16, 14), light);
+            c.Limb(Paint.Hex("7A4426"), 6f, 45, 76 + bob * 0.5f, 62, 94 + bob * 0.5f, 84, 105 + bob * 0.5f);
             for (var k = 0; k < 4; k++)
-                c.Fill(Paint.RoundRect(52 + k * 8, 80 + k * 7 + bob * 0.5f, 5, 8, 2), Paint.Hex("E8B030"));   // bullets on the strap
+                c.Add(Paint.RoundRect(49 + k * 8, 78 + k * 6.5f + bob * 0.5f, 5, 10, 2.5f), Paint.Hex("FFC02E"), Matter.Shiny);   // bullets on the strap
+            c.FlushThin(0.55f);
 
             // Head with round ears and an orange hunter cap
             var hy = 50 + bob;
@@ -2759,8 +1448,8 @@ static class ArtGen
             c.Add(Paint.Ellipse(88, hy - 18, 9, 9), fur);
             c.Add(Paint.Ellipse(64, hy, 30, 26), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(40, hy - 18, 4.5f, 4.5f), light);
-            c.Fill(Paint.Ellipse(88, hy - 18, 4.5f, 4.5f), light);
+            c.Patch(Paint.Ellipse(40, hy - 18, 4.5f, 4.5f), light);
+            c.Patch(Paint.Ellipse(88, hy - 18, 4.5f, 4.5f), light);
             var dome = new GraphicsPath();
             dome.AddArc(40, hy - 32, 48, 34, 180, 180);
             dome.CloseFigure();
@@ -2769,7 +1458,7 @@ static class ArtGen
             c.Flush();
             c.Fill(Paint.Ellipse(64, hy - 31, 3.5f, 3.5f), Paint.Darker(cap, 0.25f));
             // Muzzle, nose, eyes
-            c.Fill(Paint.Ellipse(70, hy + 10, 15, 11), light);
+            c.Patch(Paint.Ellipse(70, hy + 10, 15, 11), light);
             c.Fill(Paint.Ellipse(72, hy + 5, 5, 3.5f), Paint.Ink);
             if (blink)
             {
@@ -2787,7 +1476,7 @@ static class ArtGen
                 c.Line(Paint.Ink, 2.5f, 64, hy + 15, 76, hy + 14);   // concentrating, flat mouth
                 c.Fill(Paint.Smooth(96, hy - 20, 100, hy - 10, 96, hy - 6, 92, hy - 10), Paint.Hex("8FD0FF")); // sweat drop
             }
-            else c.Smile(71, hy + 15, 10, 4);
+            else c.Laugh(71, hy + 12.5f, 11, 5);
             c.Blush(48, hy + 10);
             c.Blush(92, hy + 10);
 
@@ -2877,7 +1566,7 @@ static class ArtGen
             }
             c.Line(Paint.Ink, 2.5f, 51, hy - 5, 63, hy - 3);
             c.Line(Paint.Ink, 2.5f, 70, hy - 3, 83, hy - 5);
-            c.Smile(70, hy + 15, 12, 4);
+            c.Laugh(70, hy + 14, 13, 5.5f);
             c.Blush(50, hy + 13);
             c.Blush(86, hy + 13);
             // Hands in front
@@ -2922,22 +1611,14 @@ static class ArtGen
         }
     }
 
-    // Only the flame bear and its flamethrower (used to add them without redrawing everything).
-    public static void RunFlameBear(string outputDir)
-    {
-        dir = outputDir;
-        for (var f = 0; f < 6; f++) FlameBear(f);
-        Flamethrower();
-    }
-
     // ---------- Companion: drunken flame bear (fusion of the bear hunter + Chi Pheo; faces right) ----------
     // 0-3 = idle loop (tipsy sway), 4 = blink, 5 = firing (shouting). The flamethrower is drawn by the game.
     static void FlameBear(int f)
     {
         using (var c = new Canvas(128, 128, 3f))
         {
-            var fur = Paint.Hex("8E5E3A");
-            var light = Paint.Hex("E8C9A0");
+            var fur = Paint.Hex("B0662E");
+            var light = Paint.Hex("FFDDAC");
             var tank = Paint.Hex("D8342C");
             float[] breathe = { 0f, 1.3f, 2.6f, 1.3f };
             float[] sway = { 0f, 1.5f, 0f, -1.5f };
@@ -2946,20 +1627,19 @@ static class ArtGen
             var blink = f == 4;
             var firing = f == 5;
 
-            // Fuel tank on its back (behind the body), with a yellow hazard band and a hose to the hands
-            c.Add(Paint.RoundRect(18, 62 + bob * 0.5f, 22, 42, 9), tank);
+            // Fuel tank on its back (behind the body), with a yellow hazard band and a valve on top
+            c.Add(Paint.RoundRect(23, 55 + bob * 0.5f, 12, 12, 3), Paint.Hex("7C8798"), Matter.Shiny);
+            c.Add(Paint.RoundRect(17, 62 + bob * 0.5f, 24, 43, 10), tank, Matter.Shiny);
             c.Flush();
-            c.Fill(Paint.RoundRect(18, 76 + bob * 0.5f, 22, 7, 2), Paint.Hex("F6C445"));
-            c.Fill(Paint.RoundRect(24, 56 + bob * 0.5f, 10, 8, 3), Paint.Hex("3A3F48"));
-            c.Shine(24, 66 + bob * 0.5f, 4, 20, 90);
+            c.Fill(Paint.RoundRect(17, 78 + bob * 0.5f, 24, 9, 1), Paint.Hex("FFC928"));
 
             // Feet, round belly
             c.Add(Paint.Ellipse(50, 114, 11, 6.5f), fur);
             c.Add(Paint.Ellipse(78, 114, 11, 6.5f), fur);
             c.Add(Paint.Ellipse(64 + sx * 0.4f, 92 + bob * 0.5f, 27 + bob * 0.3f, 23 - bob * 0.2f), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(66 + sx * 0.4f, 96 + bob * 0.5f, 16, 14), light);
-            c.Line(Paint.Hex("2E333B"), 4.5f, 34, 70 + bob * 0.5f, 80, 92 + bob * 0.5f);   // tank strap / hose
+            c.Patch(Paint.Ellipse(66 + sx * 0.4f, 96 + bob * 0.5f, 16, 14), light);
+            c.Limb(Paint.Hex("5B6478"), 4.5f, 40, 77 + bob * 0.5f, 56, 87 + bob * 0.5f, 84, 91 + bob * 0.5f);   // hose
 
             // Head, tilted a little with the sway; red headband tied at the back (Chi Pheo style)
             var hx = 64 + sx;
@@ -2968,16 +1648,18 @@ static class ArtGen
             c.Add(Paint.Ellipse(hx + 24, hy - 18, 9, 9), fur);
             c.Add(Paint.Ellipse(hx, hy, 30, 26), fur);
             c.Flush();
-            c.Fill(Paint.Ellipse(hx - 24, hy - 18, 4.5f, 4.5f), light);
-            c.Fill(Paint.Ellipse(hx + 24, hy - 18, 4.5f, 4.5f), light);
+            c.Patch(Paint.Ellipse(hx - 24, hy - 18, 4.5f, 4.5f), light);
+            c.Patch(Paint.Ellipse(hx + 24, hy - 18, 4.5f, 4.5f), light);
             var band = Paint.Hex("C8282A");
-            c.Fill(Paint.RoundRect(hx - 30, hy - 14, 60, 8, 3), band);
-            c.Fill(Paint.Poly(hx - 28, hy - 12, hx - 42, hy - 20, hx - 40, hy - 8), band);   // knot tails
-            c.Fill(Paint.Poly(hx - 28, hy - 10, hx - 44, hy - 4, hx - 36, hy + 2), band);
+            c.Add(Paint.Smooth(hx - 31, hy - 12, hx, hy - 18, hx + 31, hy - 12, hx + 30, hy - 4, hx, hy - 9, hx - 30, hy - 4), band);
+            c.Flush();
+            c.Add(Paint.Poly(hx - 28, hy - 12, hx - 42, hy - 20, hx - 40, hy - 8), band);   // knot tails
+            c.Add(Paint.Poly(hx - 28, hy - 10, hx - 44, hy - 4, hx - 36, hy + 2), band);
+            c.Flush();
             // Muzzle, big red drunk nose, droopy eyes
-            c.Fill(Paint.Ellipse(hx + 6, hy + 10, 15, 11), light);
-            c.Fill(Paint.Ellipse(hx + 8, hy + 5, 6, 4.5f), Paint.Hex("E0443C"));
-            c.Fill(Paint.Ellipse(hx + 6, hy + 3.5f, 2, 1.5f), Color.FromArgb(200, 255, 255, 255));
+            c.Patch(Paint.Ellipse(hx + 6, hy + 10, 15, 11), light);
+            c.Add(Paint.Ellipse(hx + 8, hy + 5, 6, 4.5f), Paint.Hex("FF4238"), Matter.Shiny);
+            c.FlushThin(0.6f);
             if (blink)
             {
                 c.Smile(hx - 7, hy - 2, 11, 4);
@@ -2999,10 +1681,10 @@ static class ArtGen
                 c.Fill(Paint.Ellipse(hx + 8, hy + 16, 6, 5), Paint.Ink);   // shouting
                 c.Fill(Paint.Ellipse(hx + 8, hy + 18, 3.5f, 2.5f), Paint.Hex("E0605A"));
             }
-            else c.Smile(hx + 7, hy + 15, 10, 4);
+            else c.Laugh(hx + 7, hy + 12.5f, 11, 5);
             // Strong drunk blush
-            c.Fill(Paint.Ellipse(hx - 16, hy + 10, 7, 4.5f), Color.FromArgb(170, 240, 90, 90));
-            c.Fill(Paint.Ellipse(hx + 28, hy + 10, 7, 4.5f), Color.FromArgb(170, 240, 90, 90));
+            c.Blush(hx - 16, hy + 10);
+            c.Blush(hx + 24, hy + 9);
 
             // Paws in front, where the flamethrower is held
             c.Add(Paint.Ellipse(82, 88 + bob * 0.5f, 7, 7), fur);
@@ -3125,8 +1807,8 @@ static class ArtGen
         {
             var skin = Paint.Hex("E9B48A");
             var flush = Paint.Hex("E06A5A");
-            var shirt = Paint.Hex("8A5A34");
-            var pants = Paint.Hex("3A3A44");
+            var shirt = Paint.Hex("A8622C");
+            var pants = Paint.Hex("4A5684");
             var throwing = f == 4;
             var hic = f == 5;
             float[] leanX = { 0f, 3f, 1f, -3f };
@@ -3143,9 +1825,10 @@ static class ArtGen
             // Torso in an open brown peasant shirt
             c.Add(Paint.RoundRect(42 + lx * 0.5f, 68 + ly, 44, 32, 11), shirt);
             c.Flush();
-            c.Fill(Paint.Poly(58 + lx * 0.5f, 69 + ly, 70 + lx * 0.5f, 69 + ly, 64 + lx * 0.5f, 90 + ly), skin);   // open collar
-            c.Line(Paint.Darker(shirt, 0.3f), 2f, 64 + lx * 0.5f, 90 + ly, 64 + lx * 0.5f, 99);
-            c.Fill(Paint.Ellipse(52 + lx * 0.5f, 84 + ly, 4, 3), Paint.Darker(shirt, 0.2f));                     // patch
+            c.Patch(Paint.Smooth(56 + lx * 0.5f, 69 + ly, 73 + lx * 0.5f, 69 + ly, 69 + lx * 0.5f, 84 + ly, 65 + lx * 0.5f, 92 + ly, 60 + lx * 0.5f, 84 + ly), skin);   // open shirt
+            c.Add(Paint.RoundRect(41 + lx * 0.5f, 90 + ly * 0.6f, 46, 9, 4), Paint.Hex("E8352E"));   // red sash
+            c.Add(Paint.Spike(48 + lx * 0.5f, 94 + ly * 0.6f, 56 + lx * 0.5f, 96 + ly * 0.6f, 44 + lx, 112, 0.1f), Paint.Hex("E8352E"));
+            c.Flush();
 
             // Head: shaved, stubble, red nose and cheeks, scar, sleepy eyes, crooked grin
             var hx = 64 + lx;
@@ -3153,31 +1836,35 @@ static class ArtGen
             c.Add(Paint.Ellipse(hx, hy, 25, 24), skin);
             c.Add(Paint.Ellipse(hx - 24, hy + 2, 5, 7), skin);
             c.Flush();
-            using (var stubble = new SolidBrush(Color.FromArgb(70, 60, 50, 50)))
-            {
-                c.G.FillPie(stubble, hx - 25, hy - 25, 50, 34, 180, 180);                  // shaved head shadow
-                c.G.FillEllipse(stubble, hx - 6, hy + 8, 28, 16);                          // stubbly jaw
-            }
-            c.Fill(Paint.Ellipse(hx - 9, hy + 8, 7, 5), Color.FromArgb(170, flush.R, flush.G, flush.B));
-            c.Fill(Paint.Ellipse(hx + 15, hy + 8, 7, 5), Color.FromArgb(170, flush.R, flush.G, flush.B));
-            c.Fill(Paint.Ellipse(hx + 9, hy + 4, 5, 4.5f), flush);                         // red nose
-            c.Line(Paint.Hex("A0483C"), 2f, hx - 16, hy - 8, hx - 6, hy + 4);             // scar
-            c.Line(Paint.Hex("A0483C"), 1.5f, hx - 14, hy - 3, hx - 9, hy - 5);
+            // Messy black topknot tied with a red cord, sideburns
+            var hair = Paint.Hex("3B2A48");
+            c.Add(Paint.Spike(hx - 12, hy - 20, hx + 4, hy - 24, hx - 16, hy - 40, 0.2f), hair);
+            c.Add(Paint.Spike(hx - 8, hy - 21, hx + 8, hy - 22, hx + 6, hy - 42, -0.15f), hair);
+            c.Add(Paint.Smooth(hx - 26, hy + 2, hx - 25, hy - 14, hx - 8, hy - 26, hx + 12, hy - 25, hx + 25, hy - 10,
+                hx + 14, hy - 13, hx + 4, hy - 11, hx - 8, hy - 13, hx - 17, hy - 6, hx - 20, hy + 5), hair);
+            c.Flush();
+            c.Add(Paint.RoundRect(hx - 9, hy - 27, 16, 6, 3), Paint.Hex("FF3B34"));
+            c.Flush();
+            c.Blush(hx - 10, hy + 9);
+            c.Blush(hx + 18, hy + 9);
+            c.Line(Paint.Hex("C2503E"), 2f, hx - 19, hy + 2, hx - 11, hy + 11);             // scar
+            c.Line(Paint.Hex("C2503E"), 1.6f, hx - 18, hy + 8, hx - 13, hy + 5);
             // Half-closed drunk eyes (heavy lids)
-            foreach (var ex in new[] { hx - 2, hx + 16 })
+            foreach (var ex in new[] { hx - 3, hx + 15 })
             {
-                using (var white = new SolidBrush(Color.White)) c.G.FillEllipse(white, ex - 5, hy - 5, 10, 8);
-                using (var ink = new SolidBrush(Paint.Ink)) c.G.FillEllipse(ink, ex - 1, hy - 2, 5, 5);
-                using (var lid = new SolidBrush(skin)) c.G.FillRectangle(lid, ex - 6, hy - 7, 12, 5);
-                c.Line(Paint.Ink, 2.2f, ex - 6, hy - 2, ex + 6, hy - 2);
+                c.Eye(ex, hy, 5f, 5f, 0.4f, 0.5f);
+                c.Patch(Paint.Pie(ex, hy - 1, 7.6f, 180, 180), skin);
+                c.Line(Paint.Ink, 2.4f, ex - 7, hy - 1, ex + 7, hy - 1);
             }
+            c.Add(Paint.Ellipse(hx + 7, hy + 6.5f, 5.4f, 4.6f), Paint.Hex("FF5A48"), Matter.Shiny);   // red nose
+            c.FlushThin(0.5f);
             if (hic)
             {
                 c.Fill(Paint.Ellipse(hx + 8, hy + 16, 4, 4), Paint.Hex("7A2E26"));          // "hic!" mouth
                 using (var bubble = new SolidBrush(Color.FromArgb(200, 255, 255, 255))) c.G.FillEllipse(bubble, hx + 20, hy - 30, 14, 14);
                 using (var pen = new Pen(Paint.Ink, 1.5f)) c.G.DrawEllipse(pen, hx + 20, hy - 30, 14, 14);
             }
-            else c.Line(Paint.Ink, 2.5f, hx, hy + 15, hx + 8, hy + 17, hx + 16, hy + 13);  // crooked grin
+            else c.Laugh(hx + 7, hy + 13, 13, 5);
 
             // Arm and the bottle
             if (throwing)
@@ -3430,12 +2117,13 @@ static class ArtGen
             c.Line(white, 3f, hx - 2, hy - 22, hx + 2, hy - 1);
             c.Shine(hx - 9, hy - 14, 6, 2.5f, 120);
             // Goggles: strap + two big dark round lenses with gold rims
-            c.Line(dark, 4f, hx - 22, hy + 1, hx + 22, hy + 1);
+            c.Limb(Paint.Hex("6A4030"), 4f, hx - 23, hy + 1, hx + 22, hy + 1);
             foreach (var lx in new[] { hx + 3f, hx + 17f })
             {
-                using (var rim = new SolidBrush(Paint.Hex("E3B341"))) c.G.FillEllipse(rim, lx - 8, hy - 7, 16, 15);
-                using (var ink = new Pen(Paint.Ink, 2f)) c.G.DrawEllipse(ink, lx - 8, hy - 7, 16, 15);
-                using (var lens = new SolidBrush(Paint.Hex("26303E"))) c.G.FillEllipse(lens, lx - 5.5f, hy - 4.5f, 11, 10);
+                c.Add(Paint.Ellipse(lx, hy + 0.5f, 9f, 8.6f), Paint.Hex("FFC02E"), Matter.Shiny);
+                c.Flush();
+                c.FillFlat(Paint.Ellipse(lx, hy + 0.5f, 6.7f, 6.4f), Paint.Ink);
+                c.Gradient(Paint.Ellipse(lx, hy + 0.5f, 5.9f, 5.6f), Paint.Hex("0C4FB8"), Paint.Hex("5BE8FF"), 90f);
                 using (var glint = new SolidBrush(Color.FromArgb(blink ? 255 : 170, 255, 255, 255)))
                 {
                     c.G.FillEllipse(glint, lx - 3.5f, hy - 3f, blink ? 5f : 3.5f, blink ? 4f : 3f);
@@ -3443,7 +2131,7 @@ static class ArtGen
                 }
             }
             // Grin
-            c.Line(Paint.Ink, 2.2f, hx + 4, hy + 12, hx + 10, hy + 15, hx + 16, hy + 11);
+            c.Laugh(hx + 9, hy + 11, 11, 4.5f);
 
             // Bazooka on the shoulder: white tube with red bands, dark ends, rocket nose peeking out of the front
             var bx0 = 36f + kick;
@@ -3462,10 +2150,11 @@ static class ArtGen
                 var y = by0 + (by1 - by0) * t;
                 c.Line(suit, 6f, x - 1.6f, y - 8.6f, x + 1.6f, y + 8.6f);
             }
-            c.Fill(Paint.Ellipse(bx0, by0, 6f, 10f), dark);       // back end
-            c.Fill(Paint.Ellipse(bx1, by1, 5f, 9.5f), dark);      // muzzle
+            c.Add(Paint.Ellipse(bx0 - 6, by0, 5f, 10.5f), Paint.Hex("7C8798"), Matter.Shiny);       // back end
+            c.Flush();
+            c.FillFlat(Paint.Ellipse(bx0 - 6.5f, by0, 3f, 7.5f), Paint.Ink);
             // Sight + grip with the hand
-            c.Add(Paint.RoundRect(62 + kick, by0 - 20, 9, 6, 2), dark);
+            c.Add(Paint.RoundRect(87 + kick, by1 - 17, 10, 8, 2), Paint.Hex("7C8798"), Matter.Shiny);
             c.Add(Paint.RoundRect(70 + kick, by0 - 2, 6, 12, 2), dark);
             c.Flush();
             c.Limb(suit, 8f, 78, 76 + by, 74 + kick, by0 + 8);
@@ -3501,50 +2190,6 @@ static class ArtGen
     }
 
     // Fiery explosion (fills the image, base slightly below the middle): 0 flash, 1 fireball, 2 fire + smoke, 3 smoke.
-    static void Boom(int f)
-    {
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var g = c.G;
-            if (f == 0)
-            {
-                using (var b = new SolidBrush(Color.FromArgb(230, 255, 214, 90))) g.FillEllipse(b, 34, 34, 60, 60);
-                using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, 46, 46, 36, 36);
-            }
-            else if (f == 1)
-            {
-                using (var b = new SolidBrush(Color.FromArgb(240, 214, 52, 32))) g.FillPath(b, Paint.Star(64, 64, 62, 44, 12, 0f));
-                using (var b = new SolidBrush(Color.FromArgb(250, 255, 130, 30))) g.FillEllipse(b, 16, 16, 96, 96);
-                using (var b = new SolidBrush(Color.FromArgb(255, 255, 214, 80))) g.FillEllipse(b, 32, 32, 64, 64);
-                using (var b = new SolidBrush(Color.FromArgb(255, 255, 250, 220))) g.FillEllipse(b, 48, 48, 32, 32);
-            }
-            else if (f == 2)
-            {
-                using (var b = new SolidBrush(Color.FromArgb(210, 90, 80, 76)))
-                {
-                    g.FillEllipse(b, 18, 8, 44, 40);
-                    g.FillEllipse(b, 58, 4, 50, 44);
-                    g.FillEllipse(b, 38, 0, 40, 36);
-                }
-                using (var b = new SolidBrush(Color.FromArgb(235, 230, 70, 30))) g.FillEllipse(b, 14, 26, 100, 92);
-                using (var b = new SolidBrush(Color.FromArgb(240, 255, 150, 40))) g.FillEllipse(b, 30, 42, 68, 64);
-                using (var b = new SolidBrush(Color.FromArgb(240, 255, 220, 110))) g.FillEllipse(b, 46, 58, 36, 32);
-            }
-            else
-            {
-                using (var b = new SolidBrush(Color.FromArgb(170, 120, 112, 106)))
-                {
-                    g.FillEllipse(b, 10, 34, 50, 46);
-                    g.FillEllipse(b, 64, 30, 54, 50);
-                    g.FillEllipse(b, 36, 12, 56, 50);
-                    g.FillEllipse(b, 34, 58, 60, 50);
-                }
-                using (var b = new SolidBrush(Color.FromArgb(150, 255, 120, 40))) g.FillEllipse(b, 48, 60, 32, 26);
-            }
-            c.Save(P("fx_boom_" + f));
-        }
-    }
-
     // ---------- Companion (fusion pig + monk): Buddha seated on a lotus, ornate golden halo ----------
     // Black hair with a top knot, fair round face, red dot, bare chest with a gold necklace, a red scarf flowing to
     // both sides, teal trousers, crossed legs on a pink lotus with a golden base.
@@ -3647,37 +2292,6 @@ static class ArtGen
 
     // Giant golden palm of the ultimate: a glowing energy hand (fingers up, thumb out to the left), see-through
     // golden inside, a thick bright rim and a soft outer glow.
-    static void BuddhaPalm()
-    {
-        using (var c = new Canvas(170, 210, 0f))
-        {
-            var g = c.G;
-            var parts = PalmParts(0f);
-            var inner = PalmParts(5.5f);
-            // Outer glow: wide soft strokes around every part
-            foreach (var w in new[] { 26f, 16f })
-                using (var pen = new Pen(Color.FromArgb(w > 20f ? 50 : 90, 255, 210, 80), w) { LineJoin = LineJoin.Round })
-                    foreach (var p in parts) g.DrawPath(pen, p);
-            // Bright rim (the whole shape), then the see-through inside replaces it, leaving a thick rim
-            using (var rim = new SolidBrush(Paint.Hex("FFE06A")))
-                foreach (var p in parts) g.FillPath(rim, p);
-            g.CompositingMode = CompositingMode.SourceCopy;
-            using (var fill = new SolidBrush(Color.FromArgb(120, 255, 196, 60)))
-                foreach (var p in inner) g.FillPath(fill, p);
-            g.CompositingMode = CompositingMode.SourceOver;
-            // Light strokes down the fingers and a soft glow in the palm
-            using (var pen = new Pen(Color.FromArgb(110, 255, 250, 210), 2.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            {
-                g.DrawLine(pen, 49, 44, 49, 90);
-                g.DrawLine(pen, 78, 28, 78, 86);
-                g.DrawLine(pen, 107, 34, 107, 88);
-                g.DrawLine(pen, 134, 56, 134, 92);
-            }
-            using (var glow = new SolidBrush(Color.FromArgb(60, 255, 245, 200))) g.FillEllipse(glow, 62, 116, 60, 50);
-            c.Save(P("fx_buddha_palm"));
-        }
-    }
-
     // The palm's shapes (4 fingers, palm, thumb), shrunk by `inset` pixels for the see-through inside.
     static List<GraphicsPath> PalmParts(float inset)
     {
@@ -3722,714 +2336,27 @@ static class ArtGen
     }
 
     // Flame (64x96, base at the bottom), 4 frames that flicker when cycled.
-    static void Fire(int f)
-    {
-        using (var c = new Canvas(64, 96, 0f))
-        {
-            float[] sway = { 0f, 4f, -3f, 2f };
-            float[] tall = { 0f, -6f, 4f, -2f };
-            var s = sway[f];
-            var t = tall[f];
-            c.Fill(Paint.Smooth(32 + s * 1.4f, 6 + t, 54, 52, 50, 84, 32, 93, 14, 84, 10, 52), Color.FromArgb(235, 255, 110, 30));
-            c.Fill(Paint.Smooth(32 + s, 26 + t, 46, 58, 44, 84, 32, 90, 20, 84, 18, 58), Color.FromArgb(245, 255, 190, 50));
-            c.Fill(Paint.Smooth(32 + s * 0.6f, 48 + t * 0.5f, 40, 66, 39, 84, 32, 88, 25, 84, 24, 66), Color.FromArgb(255, 255, 250, 200));
-            c.Save(P("fx_fire_" + f));
-        }
-    }
-
     // White arrow pointing right with an ink outline (HUD warning arrow, tinted by the UI).
     // Home screen icons (white, tinted in the UI): ui_gear (settings), ui_energy (lightning bolt), ui_lock.
-    static void UiIcons()
-    {
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            using (var b = new SolidBrush(Color.White))
-            {
-                for (var i = 0; i < 8; i++)
-                {
-                    var a = i * Math.PI / 4;
-                    var p = new GraphicsPath();
-                    p.AddRectangle(new RectangleF(-11, -60, 22, 30));
-                    using (var m = new System.Drawing.Drawing2D.Matrix())
-                    {
-                        m.Translate(64, 64);
-                        m.Rotate((float)(a * 180 / Math.PI));
-                        p.Transform(m);
-                    }
-                    c.G.FillPath(b, p);
-                }
-                c.G.FillEllipse(b, 18, 18, 92, 92);
-            }
-            using (var hole = new SolidBrush(Color.Transparent))
-            {
-                c.G.CompositingMode = CompositingMode.SourceCopy;
-                c.G.FillEllipse(hole, 44, 44, 40, 40);
-                c.G.CompositingMode = CompositingMode.SourceOver;
-            }
-            c.Save(PU("ui_gear"));
-        }
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.Fill(Paint.Poly(76, 4, 22, 72, 58, 72, 46, 124, 106, 50, 68, 50, 84, 4), Color.White);
-            c.Save(PU("ui_energy"));
-        }
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            using (var pen = new Pen(Color.White, 14f))
-                c.G.DrawArc(pen, 34, 10, 60, 70, 180, 180);
-            c.G.FillRectangle(Brushes.White, 34, 44, 14, 14);
-            c.G.FillRectangle(Brushes.White, 80, 44, 14, 14);
-            c.Fill(Paint.RoundRect(18, 54, 92, 66, 12), Color.White);
-            c.G.CompositingMode = CompositingMode.SourceCopy;
-            using (var hole = new SolidBrush(Color.Transparent))
-            {
-                c.G.FillEllipse(hole, 56, 72, 16, 16);
-                c.G.FillRectangle(hole, 60, 84, 8, 20);
-            }
-            c.G.CompositingMode = CompositingMode.SourceOver;
-            c.Save(PU("ui_lock"));
-        }
-        // ui_gem: the gem currency, a cut diamond in its own colors (not tinted).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.Fill(Paint.Poly(8, 44, 36, 14, 92, 14, 120, 44, 64, 120), Paint.Hex("1E78C8"));
-            c.Fill(Paint.Poly(14, 44, 38, 18, 90, 18, 114, 44, 64, 112), Paint.Hex("3FC4FF"));
-            c.Fill(Paint.Poly(14, 44, 38, 18, 50, 44), Paint.Hex("9BE8FF"));
-            c.Fill(Paint.Poly(50, 44, 64, 18, 78, 44), Paint.Hex("CFF6FF"));
-            c.Fill(Paint.Poly(78, 44, 90, 18, 114, 44), Paint.Hex("7AD8FF"));
-            c.Fill(Paint.Poly(14, 44, 50, 44, 64, 112), Paint.Hex("2FA6EA"));
-            c.Fill(Paint.Poly(78, 44, 114, 44, 64, 112), Paint.Hex("1F8AD6"));
-            c.Fill(Paint.Poly(30, 30, 38, 22, 44, 26, 36, 36), Color.FromArgb(220, 255, 255, 255));
-            c.Save(PU("ui_gem"));
-        }
-        // ui_chest: the chapter rewards button, a wooden chest with gold bands (own colors, not tinted).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("3A2416");
-            var gold = Paint.Hex("F6C445");
-            c.Fill(Paint.RoundRect(10, 50, 108, 68, 10), ink);
-            c.Fill(Paint.RoundRect(14, 54, 100, 60, 7), Paint.Hex("A8642E"));
-            c.Fill(Paint.RoundRect(14, 54, 100, 10, 4), Paint.Hex("C47B3C"));
-            c.Fill(Paint.RoundRect(12, 16, 104, 44, 18), ink);
-            c.Fill(Paint.RoundRect(16, 20, 96, 36, 14), Paint.Hex("8C4F22"));
-            c.Fill(Paint.RoundRect(20, 22, 88, 10, 5), Paint.Hex("B06A32"));
-            c.G.FillRectangle(new SolidBrush(ink), 10, 52, 108, 8);
-            c.G.FillRectangle(new SolidBrush(gold), 10, 53, 108, 6);
-            c.G.FillRectangle(new SolidBrush(gold), 26, 18, 10, 98);
-            c.G.FillRectangle(new SolidBrush(gold), 92, 18, 10, 98);
-            c.Fill(Paint.RoundRect(52, 46, 24, 30, 6), ink);
-            c.Fill(Paint.RoundRect(55, 49, 18, 24, 4), gold);
-            c.G.FillEllipse(new SolidBrush(ink), 60, 55, 8, 8);
-            c.G.FillRectangle(new SolidBrush(ink), 62, 60, 4, 8);
-            c.Save(PU("ui_chest"));
-        }
-        // ui_gold: the gold currency, a coin with a star (own colors, not tinted).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 8, 8, 112, 112);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), 13, 13, 102, 102);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 22, 22, 84, 84);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("F2B830")), 30, 30, 68, 68);
-            var star = new float[20];
-            for (var i = 0; i < 10; i++)
-            {
-                var a = -Math.PI / 2 + i * Math.PI / 5;
-                var r = i % 2 == 0 ? 26f : 11f;
-                star[i * 2] = 64f + (float)Math.Cos(a) * r;
-                star[i * 2 + 1] = 66f + (float)Math.Sin(a) * r;
-            }
-            c.Fill(Paint.Poly(star), Paint.Hex("FFF1A8"));
-            c.G.FillEllipse(new SolidBrush(Color.FromArgb(170, 255, 255, 255)), 30, 24, 20, 12);
-            c.Save(PU("ui_gold"));
-        }
-        // ui_patrol: the patrol income (AFK) button, an hourglass with a gold coin in front (own colors, not tinted).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("3A2416");
-            var sand = Paint.Hex("F6C445");
-            // Glass: two bulbs meeting at the neck.
-            c.Fill(Paint.Poly(28, 20, 96, 20, 96, 30, 68, 62, 96, 96, 96, 108, 28, 108, 28, 96, 56, 62, 28, 30), ink);
-            c.Fill(Paint.Poly(33, 24, 91, 24, 91, 29, 64, 60, 91, 99, 91, 104, 33, 104, 33, 99, 60, 60, 33, 29),
-                Paint.Hex("BFEAFF"));
-            // Sand: a little left on top, a pile below and the falling stream.
-            c.Fill(Paint.Poly(46, 42, 78, 42, 64, 56), sand);
-            c.Fill(Paint.Poly(36, 102, 88, 102, 76, 84, 64, 80, 52, 84), sand);
-            c.G.FillRectangle(new SolidBrush(sand), 62, 58, 4, 26);
-            c.G.FillEllipse(new SolidBrush(Color.FromArgb(200, 255, 255, 255)), 38, 30, 8, 16);
-            // Wooden caps.
-            c.Fill(Paint.RoundRect(18, 8, 88, 16, 6), ink);
-            c.Fill(Paint.RoundRect(21, 11, 82, 10, 4), Paint.Hex("A8642E"));
-            c.Fill(Paint.RoundRect(18, 104, 88, 16, 6), ink);
-            c.Fill(Paint.RoundRect(21, 107, 82, 10, 4), Paint.Hex("A8642E"));
-            // Coin, bottom right.
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 74, 74, 50, 50);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), 77, 77, 44, 44);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 83, 83, 32, 32);
-            c.G.FillRectangle(new SolidBrush(Paint.Hex("E9A520")), 96, 88, 6, 22);
-            c.Save(PU("ui_patrol"));
-        }
-        // ui_exp: account EXP (player level), a green star in a dark ring (own colors, not tinted).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("1B3A2A")), 6, 6, 116, 116);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("2F8F5B")), 12, 12, 104, 104);
-            var star = new float[20];
-            for (var i = 0; i < 10; i++)
-            {
-                var a = -Math.PI / 2 + i * Math.PI / 5;
-                var r = i % 2 == 0 ? 46f : 20f;
-                star[i * 2] = 64f + (float)Math.Cos(a) * r;
-                star[i * 2 + 1] = 68f + (float)Math.Sin(a) * r;
-            }
-            c.Fill(Paint.Poly(star), Paint.Hex("B8FF7A"));
-            c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 255, 255)), 30, 22, 22, 12);
-            c.Save(PU("ui_exp"));
-        }
-        // ui_edit: rename, a pencil (white, tinted in the UI).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.Fill(Paint.Poly(86, 12, 116, 42, 46, 112, 16, 82), Color.White);
-            c.Fill(Paint.Poly(16, 82, 46, 112, 10, 118), Color.White);
-            c.G.CompositingMode = CompositingMode.SourceCopy;
-            using (var cut = new Pen(Color.Transparent, 6f))
-                c.G.DrawLine(cut, 72, 26, 102, 56);
-            c.G.CompositingMode = CompositingMode.SourceOver;
-            c.Save(PU("ui_edit"));
-        }
-        // Home bottom tabs (own colors, not tinted): ui_tab_shop (market stall), ui_tab_gear (sword over a shield),
-        // ui_tab_chapter (flag on a green hill).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("3A2416");
-            c.Fill(Paint.RoundRect(16, 52, 96, 66, 8), ink);
-            c.Fill(Paint.RoundRect(20, 56, 88, 58, 6), Paint.Hex("C47B3C"));
-            c.Fill(Paint.RoundRect(28, 70, 40, 44, 4), Paint.Hex("6FD3FF"));
-            c.Fill(Paint.RoundRect(74, 70, 26, 44, 4), Paint.Hex("8C4F22"));
-            // Striped awning with a scalloped edge.
-            c.Fill(Paint.Poly(14, 22, 114, 22, 122, 56, 6, 56), ink);
-            for (var i = 0; i < 6; i++)
-            {
-                var x0 = 10f + i * 18f;
-                c.Fill(Paint.Poly(x0 + 6, 25, x0 + 24, 25, x0 + 24, 52, x0, 52),
-                    i % 2 == 0 ? Paint.Hex("E8453C") : Paint.Hex("FFF4E0"));
-                c.G.FillEllipse(new SolidBrush(i % 2 == 0 ? Paint.Hex("E8453C") : Paint.Hex("FFF4E0")), x0, 44, 18, 16);
-            }
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 84, 84, 30, 30);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 88, 88, 22, 22);
-            c.Save(PU("ui_tab_shop"));
-        }
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("1C2433");
-            c.Fill(Paint.Poly(24, 22, 104, 22, 104, 64, 64, 120, 24, 64), ink);
-            c.Fill(Paint.Poly(30, 28, 98, 28, 98, 62, 64, 112, 30, 62), Paint.Hex("F6C445"));
-            c.Fill(Paint.Poly(38, 36, 90, 36, 90, 60, 64, 100, 38, 60), Paint.Hex("3F7FD6"));
-            c.Fill(Paint.Poly(64, 36, 90, 36, 90, 60, 64, 100), Paint.Hex("2F64B0"));
-            // Sword, blade from top right to bottom left.
-            c.Fill(Paint.Poly(108, 4, 122, 6, 120, 20, 46, 94, 34, 82), ink);
-            c.Fill(Paint.Poly(110, 8, 118, 10, 116, 18, 46, 88, 40, 82), Paint.Hex("E6EEF5"));
-            c.Fill(Paint.Poly(26, 76, 52, 102, 46, 108, 20, 82), ink);
-            c.Fill(Paint.Poly(28, 80, 48, 100, 46, 102, 26, 82), Paint.Hex("F6C445"));
-            c.Fill(Paint.Poly(36, 96, 24, 116, 14, 116, 14, 106, 32, 92), Paint.Hex("8C4F22"));
-            c.Save(PU("ui_tab_gear"));
-        }
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("1B3A2A");
-            c.G.FillEllipse(new SolidBrush(ink), 4, 70, 120, 64);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("5BBF4F")), 9, 75, 110, 56);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("7FD866")), 24, 80, 50, 16);
-            c.G.FillRectangle(new SolidBrush(ink), 56, 10, 10, 76);
-            c.G.FillRectangle(new SolidBrush(Paint.Hex("E6EEF5")), 59, 12, 4, 72);
-            c.Fill(Paint.Poly(64, 12, 114, 26, 64, 46), ink);
-            c.Fill(Paint.Poly(66, 16, 106, 27, 66, 41), Paint.Hex("E8453C"));
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 54, 4, 14, 14);
-            c.Save(PU("ui_tab_chapter"));
-        }
-    }
-
     // ---------- Gear (Home > Trang bị): one picture per slot, own colors ----------
     // ui_equip_weapon (cutlass), _helmet (bandana), _armor (sailor vest), _gloves, _boots, _necklace (shell pendant).
 
-    // Only the tutorial pictures (quick regeneration without touching the other files).
-    public static void RunTutorial(string outputDir)
-    {
-        dir = outputDir;
-        UiTutorial();
-    }
-
     // ui_tutorial_hand: white cartoon glove pointing up, fingertip at (70, 16) = (0.27, 0.94) of the picture.
     // ui_tutorial_panel: white rounded box for the tutorial text (tinted in Unity, 9-sliced with a 40 px border).
-    static void UiTutorial()
-    {
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            var glove = Paint.Hex("FFFFFF");
-            Inked(c, Paint.RoundRect(116, 96, 34, 70, 17), glove);   // folded fingers, back to front
-            Inked(c, Paint.RoundRect(146, 104, 34, 66, 17), glove);
-            Inked(c, Paint.RoundRect(174, 116, 32, 58, 16), glove);
-            Inked(c, Paint.RoundRect(50, 14, 40, 150, 20), glove);   // pointing finger
-            Inked(c, Paint.Smooth(28, 150, 52, 130, 84, 150, 82, 196, 52, 200), glove); // thumb
-            Inked(c, Paint.RoundRect(52, 128, 156, 92, 36), glove);   // palm
-            c.Fill(Paint.RoundRect(60, 22, 12, 56, 6), Paint.Hex("E4EAF2")); // finger shine
-            Inked(c, Paint.RoundRect(64, 206, 136, 36, 12), Paint.Hex("3F8CE8")); // cuff
-            c.Fill(Paint.RoundRect(72, 214, 120, 8, 4), Paint.Hex("8FC2FF"));
-            c.Save(PU("ui_tutorial_hand"));
-        }
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.Fill(Paint.RoundRect(2, 2, 124, 124, 34), Color.White);
-            c.Save(PU("ui_tutorial_panel"));
-        }
-    }
-
-    // Only the gear icons (quick regeneration without touching the other files).
-    public static void RunEquip(string outputDir)
-    {
-        dir = outputDir;
-        UiEquipIcons();
-    }
-
     // Filled shape with a thick ink border.
-    static void Inked(Canvas c, GraphicsPath p, Color color)
-    {
-        using (var pen = new Pen(Paint.Ink, 12f) { LineJoin = LineJoin.Round }) c.G.DrawPath(pen, p);
-        c.Fill(p, color);
-    }
-
-    static void UiEquipIcons()
-    {
-        // Cutlass: curved steel blade up to the right, gold guard, brown grip.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            var blade = Paint.Smooth(70, 176, 120, 120, 172, 62, 222, 26, 196, 82, 146, 142, 90, 190);
-            Inked(c, blade, Paint.Hex("DDE6EE"));
-            c.Fill(Paint.Smooth(84, 178, 132, 126, 186, 62, 212, 40, 184, 84, 138, 140), Paint.Hex("F7FBFF"));
-            Inked(c, Paint.Smooth(44, 162, 70, 150, 104, 190, 92, 214, 64, 200), Paint.Hex("F2B632"));
-            using (var m = new Matrix())
-            {
-                var grip = Paint.RoundRect(-14, 0, 28, 64, 10);
-                m.Translate(70, 186);
-                m.Rotate(40);
-                grip.Transform(m);
-                Inked(c, grip, Paint.Hex("8C4F22"));
-            }
-            Inked(c, Paint.Ellipse(36, 236, 16, 16), Paint.Hex("F2B632"));
-            c.Save(PU("ui_equip_weapon"));
-        }
-        // Bandana: red cloth cap with white dots and two knot tails on the right.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            Inked(c, Paint.Smooth(190, 150, 238, 186, 222, 214, 196, 176), Paint.Hex("C8302C"));
-            Inked(c, Paint.Smooth(184, 160, 214, 222, 186, 236, 176, 186), Paint.Hex("C8302C"));
-            Inked(c, Paint.Smooth(34, 168, 56, 86, 128, 46, 200, 86, 222, 168, 128, 186), Paint.Hex("E5413B"));
-            Inked(c, Paint.RoundRect(26, 154, 204, 36, 16), Paint.Hex("B02824"));
-            var dot = new SolidBrush(Color.FromArgb(235, 255, 255, 255));
-            c.G.FillEllipse(dot, 74, 96, 22, 22);
-            c.G.FillEllipse(dot, 120, 70, 22, 22);
-            c.G.FillEllipse(dot, 166, 100, 22, 22);
-            c.G.FillEllipse(dot, 104, 122, 16, 16);
-            c.G.FillEllipse(dot, 146, 128, 16, 16);
-            c.Save(PU("ui_equip_helmet"));
-        }
-        // Sailor vest: striped shirt body with short sleeves and a blue collar.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            var body = Paint.Poly(84, 40, 172, 40, 236, 86, 210, 132, 184, 116, 184, 226, 72, 226, 72, 116, 46, 132, 20, 86);
-            Inked(c, body, Paint.Hex("F4F4F0"));
-            using (var clip = new Region(body))
-            {
-                c.G.Clip = clip;
-                var stripe = new SolidBrush(Paint.Hex("2F6FD0"));
-                for (var y = 70; y < 230; y += 34) c.G.FillRectangle(stripe, 0, y, 256, 14);
-                c.G.ResetClip();
-            }
-            Inked(c, Paint.Poly(84, 40, 172, 40, 150, 92, 128, 108, 106, 92), Paint.Hex("1E4E9C"));
-            Inked(c, Paint.Poly(112, 92, 144, 92, 128, 128), Paint.Hex("E5413B"));
-            c.Save(PU("ui_equip_armor"));
-        }
-        // Leather glove: palm, four fingers, thumb, a gold cuff band.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            var leather = Paint.Hex("B9733A");
-            for (var i = 0; i < 4; i++) Inked(c, Paint.RoundRect(72 + i * 30, 30 + (i == 0 || i == 3 ? 22 : 0), 30, 92, 15), leather);
-            Inked(c, Paint.Smooth(36, 132, 58, 110, 86, 132, 76, 168), leather);
-            Inked(c, Paint.RoundRect(66, 98, 130, 102, 34), leather);
-            Inked(c, Paint.RoundRect(62, 186, 138, 48, 14), Paint.Hex("F2B632"));
-            c.Fill(Paint.RoundRect(70, 196, 122, 12, 6), Paint.Hex("FFE08A"));
-            c.Save(PU("ui_equip_gloves"));
-        }
-        // Tall boot: shaft, foot pointing right, folded top, sole.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            var brown = Paint.Hex("7A4422");
-            Inked(c, Paint.Poly(74, 40, 160, 40, 160, 160, 226, 176, 232, 214, 74, 214), brown);
-            Inked(c, Paint.RoundRect(64, 26, 108, 44, 14), Paint.Hex("A0602F"));
-            Inked(c, Paint.RoundRect(66, 208, 172, 24, 10), Paint.Hex("3A2416"));
-            c.Fill(Paint.RoundRect(92, 84, 16, 90, 8), Paint.Hex("9A5A2E"));
-            Inked(c, Paint.RoundRect(70, 120, 94, 20, 6), Paint.Hex("F2B632"));
-            c.Save(PU("ui_equip_boots"));
-        }
-        // Shell necklace: a cord hanging in a V with a pink scallop shell and two beads.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            c.Line(Paint.Ink, 14f, 40, 30, 80, 120, 128, 150, 176, 120, 216, 30);
-            c.Line(Paint.Hex("C98A4B"), 7f, 40, 30, 80, 120, 128, 150, 176, 120, 216, 30);
-            Inked(c, Paint.Ellipse(80, 116, 14, 14), Paint.Hex("4FC1E9"));
-            Inked(c, Paint.Ellipse(176, 116, 14, 14), Paint.Hex("4FC1E9"));
-            var shell = new GraphicsPath();
-            shell.AddPie(68, 140, 120, 120, 200, 140);
-            Inked(c, shell, Paint.Hex("F7A6B8"));
-            for (var i = 0; i < 5; i++)
-            {
-                var deg = 215 + i * 27.5f;
-                var rad = deg * (float)Math.PI / 180f;
-                c.Line(Paint.Hex("D9748C"), 5f, 128, 200, 128 + (float)Math.Cos(rad) * 56, 200 + (float)Math.Sin(rad) * 56);
-            }
-            Inked(c, Paint.RoundRect(110, 192, 36, 22, 8), Paint.Hex("F7A6B8"));
-            c.Save(PU("ui_equip_necklace"));
-        }
-    }
-
     // ---------- Shop (Home > Cửa hàng): own colors, not tinted ----------
     // ui_shop_gems_1..6: gem packs, from a few gems to a chest full. ui_shop_gold_1..3: patrol gold offers.
 
-    // Only the shop icons (quick regeneration without touching the other files).
-    public static void RunShop(string outputDir)
-    {
-        dir = outputDir;
-        UiShopIcons();
-    }
-
-    static void UiShopIcons()
-    {
-        var ink = Paint.Hex("3A2416");
-        // 1-3: piles that grow.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            GemPile(c, 128, 210, 2, 74);
-            c.Save(PU("ui_shop_gems_1"));
-        }
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            GemPile(c, 128, 220, 3, 64);
-            c.Save(PU("ui_shop_gems_2"));
-        }
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            GemPile(c, 128, 230, 4, 54);
-            ShopGem(c, 34, 222, 40);
-            ShopGem(c, 222, 224, 40);
-            c.Save(PU("ui_shop_gems_3"));
-        }
-        // 4: a cloth sack, open, gems on top and spilled in front.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            Sack(c, 128, 232, 150, 150, Paint.Hex("C99A5B"));
-            GemPile(c, 128, 112, 2, 44);
-            ShopGem(c, 46, 226, 46);
-            ShopGem(c, 208, 228, 46);
-            ShopGem(c, 178, 236, 36);
-            c.Save(PU("ui_shop_gems_4"));
-        }
-        // 5: a wooden bucket heaped with gems.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            c.G.FillEllipse(new SolidBrush(ink), 36, 96, 184, 44);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("5A3418")), 44, 102, 168, 32);
-            GemPile(c, 128, 124, 3, 46);
-            c.Fill(Paint.Poly(32, 116, 224, 116, 200, 236, 56, 236), ink);
-            c.Fill(Paint.Poly(40, 122, 216, 122, 194, 228, 62, 228), Paint.Hex("B9733A"));
-            for (var i = 1; i < 5; i++)
-            {
-                var x = 40f + i * 35f;
-                c.Line(Paint.Hex("8C5226"), 3f, x, 124, 62f + i * 26.4f, 226);
-            }
-            c.G.FillRectangle(new SolidBrush(ink), 38, 140, 180, 14);
-            c.G.FillRectangle(new SolidBrush(Paint.Hex("9AA4B0")), 40, 143, 176, 8);
-            c.G.FillRectangle(new SolidBrush(ink), 50, 200, 156, 14);
-            c.G.FillRectangle(new SolidBrush(Paint.Hex("9AA4B0")), 52, 203, 152, 8);
-            ShopGem(c, 30, 230, 40);
-            ShopGem(c, 228, 232, 38);
-            c.Save(PU("ui_shop_gems_5"));
-        }
-        // 6: an open chest overflowing with gems.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            ChestBack(c);
-            GemPile(c, 128, 140, 4, 44);
-            ChestFront(c);
-            ShopGem(c, 24, 232, 40);
-            ShopGem(c, 232, 230, 42);
-            ShopGem(c, 200, 244, 30);
-            c.Save(PU("ui_shop_gems_6"));
-        }
-
-        // Gold 1: three short coin stacks and a coin standing in front.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            CoinStack(c, 72, 200, 5, 74);
-            CoinStack(c, 184, 204, 4, 74);
-            CoinStack(c, 128, 216, 7, 74);
-            ShopCoin(c, 70, 206, 70);
-            ShopCoin(c, 188, 212, 62);
-            c.Save(PU("ui_shop_gold_1"));
-        }
-        // Gold 2: a fat coin sack, coins spilling around it.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            CoinPile(c, 128, 236, 3, 66);
-            Sack(c, 128, 214, 150, 160, Paint.Hex("A8743E"));
-            CoinPile(c, 128, 92, 2, 50);
-            ShopCoin(c, 40, 212, 64);
-            ShopCoin(c, 214, 216, 60);
-            c.Save(PU("ui_shop_gold_2"));
-        }
-        // Gold 3: an open chest heaped with coins, stacks beside it.
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            ChestBack(c);
-            CoinPile(c, 128, 140, 4, 52);
-            ChestFront(c);
-            CoinStack(c, 26, 236, 6, 50);
-            CoinStack(c, 232, 236, 8, 50);
-            ShopCoin(c, 196, 230, 54);
-            c.Save(PU("ui_shop_gold_3"));
-        }
-    }
-
     // The ui_gem diamond, centred on (cx, cy), `size` wide.
-    static void ShopGem(Canvas c, float cx, float cy, float size)
-    {
-        var s = size / 120f;
-        c.G.TranslateTransform(cx - 64f * s, cy - 66f * s);
-        c.G.ScaleTransform(s, s);
-        c.Fill(Paint.Poly(2, 44, 34, 8, 94, 8, 126, 44, 64, 128), Paint.Hex("123A66"));
-        c.Fill(Paint.Poly(8, 44, 36, 14, 92, 14, 120, 44, 64, 120), Paint.Hex("1E78C8"));
-        c.Fill(Paint.Poly(14, 44, 38, 18, 90, 18, 114, 44, 64, 112), Paint.Hex("3FC4FF"));
-        c.Fill(Paint.Poly(14, 44, 38, 18, 50, 44), Paint.Hex("9BE8FF"));
-        c.Fill(Paint.Poly(50, 44, 64, 18, 78, 44), Paint.Hex("CFF6FF"));
-        c.Fill(Paint.Poly(78, 44, 90, 18, 114, 44), Paint.Hex("7AD8FF"));
-        c.Fill(Paint.Poly(14, 44, 50, 44, 64, 112), Paint.Hex("2FA6EA"));
-        c.Fill(Paint.Poly(78, 44, 114, 44, 64, 112), Paint.Hex("1F8AD6"));
-        c.Fill(Paint.Poly(30, 30, 38, 22, 44, 26, 36, 36), Color.FromArgb(220, 255, 255, 255));
-        c.G.ResetTransform();
-    }
-
     // A heap of gems: `rows` rows, the bottom one widest; bottom edge at baseY. Back rows are drawn first.
-    static void GemPile(Canvas c, float cx, float baseY, int rows, float size)
-    {
-        for (var r = rows - 1; r >= 0; r--)
-        {
-            var count = rows - r + 1;
-            var y = baseY - size * 0.5f - r * size * 0.42f;
-            for (var i = 0; i < count; i++)
-            {
-                var x = cx + (i - (count - 1) * 0.5f) * size * 0.66f;
-                var jitter = (i * 37 + r * 11) % 7 - 3;
-                ShopGem(c, x, y + jitter, size * (0.92f + ((i + r) % 3) * 0.06f));
-            }
-        }
-    }
-
     // A gold coin seen from the front (like ui_gold), centred, `d` across.
-    static void ShopCoin(Canvas c, float cx, float cy, float d)
-    {
-        var s = d / 112f;
-        c.G.TranslateTransform(cx - 64f * s, cy - 64f * s);
-        c.G.ScaleTransform(s, s);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("5A3A08")), 4, 4, 120, 120);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("8A5A10")), 8, 8, 112, 112);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), 13, 13, 102, 102);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), 22, 22, 84, 84);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("F2B830")), 30, 30, 68, 68);
-        c.Fill(Paint.Star(64, 66, 26, 11, 5, -90), Paint.Hex("FFF1A8"));
-        c.G.FillEllipse(new SolidBrush(Color.FromArgb(170, 255, 255, 255)), 30, 24, 20, 12);
-        c.G.ResetTransform();
-    }
-
     // A coin lying flat (an ellipse with its edge), centred on (cx, cy), `w` across.
-    static void FlatCoin(Canvas c, float cx, float cy, float w)
-    {
-        var h = w * 0.42f;
-        var t = w * 0.11f;
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("5A3A08")), cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + t + 4);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("B57A12")), cx - w / 2, cy - h / 2 + t, w, h);
-        c.G.FillRectangle(new SolidBrush(Paint.Hex("B57A12")), cx - w / 2, cy, w, t);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("E9A520")), cx - w / 2, cy - h / 2, w, h);
-        c.G.FillEllipse(new SolidBrush(Paint.Hex("FFD54A")), cx - w * 0.36f, cy - h * 0.36f, w * 0.72f, h * 0.72f);
-        c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 255, 255)), cx - w * 0.28f, cy - h * 0.3f, w * 0.2f, h * 0.22f);
-    }
-
     // A stack of `count` flat coins, bottom coin centred at (cx, bottomY).
-    static void CoinStack(Canvas c, float cx, float bottomY, int count, float w)
-    {
-        for (var i = 0; i < count; i++) FlatCoin(c, cx + ((i * 5) % 3 - 1) * 2f, bottomY - i * w * 0.13f, w);
-    }
-
     // A heap of flat coins (rows, bottom widest), bottom edge at baseY.
-    static void CoinPile(Canvas c, float cx, float baseY, int rows, float w)
-    {
-        for (var r = rows - 1; r >= 0; r--)
-        {
-            var count = rows - r + 1;
-            var y = baseY - w * 0.3f - r * w * 0.24f;
-            for (var i = 0; i < count; i++)
-                FlatCoin(c, cx + (i - (count - 1) * 0.5f) * w * 0.72f, y + ((i * 13 + r * 7) % 5 - 2), w);
-        }
-        ShopCoin(c, cx + w * 0.2f, baseY - w * 0.5f - rows * w * 0.24f, w * 0.8f);
-    }
-
     // A cloth sack (open top, rope at the neck); bottom at `bottom`.
-    static void Sack(Canvas c, float cx, float bottom, float w, float h, Color cloth)
-    {
-        var ink = Paint.Hex("3A2416");
-        var top = bottom - h;
-        c.G.FillEllipse(new SolidBrush(ink), cx - w / 2 - 5, top + h * 0.22f - 5, w + 10, h * 0.78f + 10);
-        c.G.FillEllipse(new SolidBrush(cloth), cx - w / 2, top + h * 0.22f, w, h * 0.78f);
-        c.G.FillEllipse(new SolidBrush(Paint.Darker(cloth, 0.2f)), cx - w * 0.3f, top + h * 0.55f, w * 0.75f, h * 0.42f);
-        c.G.FillEllipse(new SolidBrush(Paint.Lighter(cloth, 0.25f)), cx - w * 0.36f, top + h * 0.34f, w * 0.22f, h * 0.2f);
-        // Neck + rope.
-        c.Fill(Paint.Poly(cx - w * 0.26f, top + h * 0.3f, cx + w * 0.26f, top + h * 0.3f, cx + w * 0.36f, top + h * 0.06f,
-            cx - w * 0.36f, top + h * 0.06f), ink);
-        c.Fill(Paint.Poly(cx - w * 0.22f, top + h * 0.3f, cx + w * 0.22f, top + h * 0.3f, cx + w * 0.32f, top + h * 0.08f,
-            cx - w * 0.32f, top + h * 0.08f), cloth);
-        c.G.FillRectangle(new SolidBrush(ink), cx - w * 0.3f, top + h * 0.24f, w * 0.6f, 12);
-        c.G.FillRectangle(new SolidBrush(Paint.Hex("E8453C")), cx - w * 0.29f, top + h * 0.24f + 3, w * 0.58f, 6);
-        // Open mouth.
-        c.G.FillEllipse(new SolidBrush(ink), cx - w * 0.4f, top, w * 0.8f, h * 0.16f);
-        c.G.FillEllipse(new SolidBrush(Paint.Darker(cloth, 0.45f)), cx - w * 0.36f, top + 4, w * 0.72f, h * 0.16f - 8);
-    }
-
     // Open chest: lid (tilted back) and the inside, drawn before what is in it.
-    static void ChestBack(Canvas c)
-    {
-        var ink = Paint.Hex("3A2416");
-        c.Fill(Paint.Poly(34, 132, 222, 132, 236, 62, 20, 62), ink);
-        c.Fill(Paint.Poly(42, 128, 214, 128, 226, 68, 30, 68), Paint.Hex("8C4F22"));
-        c.G.FillRectangle(new SolidBrush(Paint.Hex("F6C445")), 66, 68, 14, 60);
-        c.G.FillRectangle(new SolidBrush(Paint.Hex("F6C445")), 176, 68, 14, 60);
-        c.G.FillRectangle(new SolidBrush(Paint.Hex("3A2010")), 30, 124, 196, 20);
-    }
-
     // Chest box in front of what is in it.
-    static void ChestFront(Canvas c)
-    {
-        var ink = Paint.Hex("3A2416");
-        var gold = Paint.Hex("F6C445");
-        c.Fill(Paint.RoundRect(22, 134, 212, 106, 12), ink);
-        c.Fill(Paint.RoundRect(28, 140, 200, 94, 8), Paint.Hex("A8642E"));
-        c.G.FillRectangle(new SolidBrush(Paint.Hex("C47B3C")), 28, 140, 200, 14);
-        c.G.FillRectangle(new SolidBrush(ink), 22, 134, 212, 12);
-        c.G.FillRectangle(new SolidBrush(gold), 22, 136, 212, 8);
-        c.G.FillRectangle(new SolidBrush(gold), 62, 136, 16, 100);
-        c.G.FillRectangle(new SolidBrush(gold), 178, 136, 16, 100);
-        c.Fill(Paint.RoundRect(110, 150, 36, 44, 8), ink);
-        c.Fill(Paint.RoundRect(114, 154, 28, 36, 6), gold);
-        c.G.FillEllipse(new SolidBrush(ink), 122, 162, 12, 12);
-        c.G.FillRectangle(new SolidBrush(ink), 125, 170, 6, 12);
-    }
-
     // Enhance tab + talent icons (Home > Cường hóa): own colors, not tinted.
-    static void UiTalentIcons()
-    {
-        // ui_tab_enhance: green potion bottle with a gold up arrow.
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("1B3A2A");
-            c.Fill(Paint.RoundRect(44, 6, 40, 20, 6), ink);
-            c.Fill(Paint.RoundRect(48, 9, 32, 14, 4), Paint.Hex("A8642E"));
-            c.Fill(Paint.Poly(46, 24, 82, 24, 82, 44, 112, 74, 112, 104, 96, 122, 32, 122, 16, 104, 16, 74, 46, 44), ink);
-            c.Fill(Paint.Poly(52, 28, 76, 28, 76, 46, 106, 76, 106, 102, 93, 116, 35, 116, 22, 102, 22, 76, 52, 46), Paint.Hex("CFF6FF"));
-            c.Fill(Paint.Poly(22, 84, 106, 84, 106, 102, 93, 116, 35, 116, 22, 102), Paint.Hex("4FCB5A"));
-            c.Fill(Paint.Poly(64, 50, 92, 80, 76, 80, 76, 108, 52, 108, 52, 80, 36, 80), ink);
-            c.Fill(Paint.Poly(64, 56, 85, 77, 72, 77, 72, 104, 56, 104, 56, 77, 43, 77), Paint.Hex("F6C445"));
-            c.G.FillEllipse(new SolidBrush(Color.FromArgb(170, 255, 255, 255)), 28, 60, 12, 20);
-            c.Save(PU("ui_tab_enhance"));
-        }
-        // ui_talent_atk: a raised sword.
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("1C2433");
-            c.Fill(Paint.Poly(64, 4, 80, 22, 80, 84, 48, 84, 48, 22), ink);
-            c.Fill(Paint.Poly(64, 10, 74, 24, 74, 80, 54, 80, 54, 24), Paint.Hex("E6EEF5"));
-            c.Fill(Paint.Poly(64, 10, 74, 24, 74, 80, 64, 80), Paint.Hex("B9C6D2"));
-            c.Fill(Paint.RoundRect(26, 80, 76, 16, 6), ink);
-            c.Fill(Paint.RoundRect(30, 83, 68, 10, 4), Paint.Hex("F6C445"));
-            c.Fill(Paint.RoundRect(54, 94, 20, 22, 4), ink);
-            c.Fill(Paint.RoundRect(57, 96, 14, 18, 3), Paint.Hex("8C4F22"));
-            c.G.FillEllipse(new SolidBrush(ink), 52, 110, 24, 16);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("F6C445")), 55, 112, 18, 11);
-            c.Save(PU("ui_talent_atk"));
-        }
-        // ui_talent_hp: a red heart with a white plus.
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("5A1010");
-            c.G.FillEllipse(new SolidBrush(ink), 8, 14, 62, 62);
-            c.G.FillEllipse(new SolidBrush(ink), 58, 14, 62, 62);
-            c.Fill(Paint.Poly(12, 58, 116, 58, 64, 122), ink);
-            var red = Paint.Hex("E8453C");
-            c.G.FillEllipse(new SolidBrush(red), 14, 20, 52, 52);
-            c.G.FillEllipse(new SolidBrush(red), 62, 20, 52, 52);
-            c.Fill(Paint.Poly(18, 58, 110, 58, 64, 114), red);
-            c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 255, 255)), 26, 30, 18, 12);
-            c.G.FillRectangle(new SolidBrush(Paint.Hex("FFF4E0")), 56, 38, 16, 50);
-            c.G.FillRectangle(new SolidBrush(Paint.Hex("FFF4E0")), 39, 55, 50, 16);
-            c.Save(PU("ui_talent_hp"));
-        }
-        // ui_talent_def: a blue shield with a gold rim.
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("1C2433");
-            c.Fill(Paint.Poly(64, 4, 116, 22, 112, 70, 64, 124, 16, 70, 12, 22), ink);
-            c.Fill(Paint.Poly(64, 10, 110, 26, 106, 68, 64, 116, 22, 68, 18, 26), Paint.Hex("F6C445"));
-            c.Fill(Paint.Poly(64, 20, 100, 32, 97, 66, 64, 104, 31, 66, 28, 32), Paint.Hex("3F7FD6"));
-            c.Fill(Paint.Poly(64, 20, 100, 32, 97, 66, 64, 104), Paint.Hex("2F64B0"));
-            c.Fill(Paint.Star(64, 60, 20, 9, 5, -90), Paint.Hex("FFF1A8"));
-            c.Save(PU("ui_talent_def"));
-        }
-        // ui_talent_regen: a roasted drumstick (healing food).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            var ink = Paint.Hex("3A2416");
-            c.G.FillEllipse(new SolidBrush(ink), 10, 8, 80, 80);
-            c.Fill(Paint.Poly(58, 70, 70, 58, 104, 92, 92, 104), ink);
-            c.G.FillEllipse(new SolidBrush(ink), 92, 82, 30, 30);
-            c.G.FillEllipse(new SolidBrush(ink), 82, 92, 30, 30);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("B5652A")), 15, 13, 70, 70);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("D9873E")), 22, 18, 52, 46);
-            c.G.FillEllipse(new SolidBrush(Color.FromArgb(150, 255, 230, 190)), 30, 24, 20, 12);
-            c.Fill(Paint.Poly(62, 70, 70, 62, 100, 92, 92, 100), Paint.Hex("FFF4E0"));
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFF4E0")), 96, 86, 22, 22);
-            c.G.FillEllipse(new SolidBrush(Paint.Hex("FFF4E0")), 86, 96, 22, 22);
-            c.Save(PU("ui_talent_regen"));
-        }
-        // ui_talent_crit: a yellow spiky burst with a white spark (crit rate).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.Fill(Paint.Star(64, 64, 62, 34, 10, -90), Paint.Hex("5A3A08"));
-            c.Fill(Paint.Star(64, 64, 54, 30, 10, -90), Paint.Hex("F6C445"));
-            c.Fill(Paint.Star(64, 64, 36, 20, 10, -90), Paint.Hex("FFE58A"));
-            c.Fill(Paint.Star(64, 64, 22, 7, 4, -90), Color.White);
-            c.Save(PU("ui_talent_crit"));
-        }
-        // ui_talent_critdmg: a red burst with a sword across it (crit damage).
-        using (var c = new Canvas(128, 128, 0f))
-        {
-            c.Fill(Paint.Star(64, 64, 62, 36, 9, -90), Paint.Hex("5A1010"));
-            c.Fill(Paint.Star(64, 64, 54, 31, 9, -90), Paint.Hex("E8453C"));
-            c.Fill(Paint.Star(64, 64, 34, 20, 9, -90), Paint.Hex("FF8A5C"));
-            var ink = Paint.Hex("1C2433");
-            c.Fill(Paint.Poly(100, 16, 112, 28, 50, 90, 38, 78), ink);
-            c.Fill(Paint.Poly(102, 21, 107, 26, 50, 84, 44, 78), Paint.Hex("E6EEF5"));
-            c.Fill(Paint.Poly(28, 74, 54, 100, 48, 106, 22, 80), ink);
-            c.Fill(Paint.Poly(30, 78, 50, 98, 48, 100, 28, 80), Paint.Hex("F6C445"));
-            c.Fill(Paint.Poly(36, 94, 24, 114, 14, 114, 14, 104, 32, 90), Paint.Hex("8C4F22"));
-            c.Save(PU("ui_talent_critdmg"));
-        }
-    }
-
     static void UiArrow()
     {
         using (var c = new Canvas(96, 96, 4f))
@@ -4480,35 +2407,6 @@ static class ArtGen
     // Long red staff with gold bands at both ends, lying horizontally (spun by the game).
     // Boss (king crab) big claw for the claw-swipe skill: arm from the left, pincer pointing right (+x).
     // f 0 = open, 1 = snapped shut.
-    static void BossClaw(int f)
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var shell = Paint.Hex("E8333A");
-            var dark = Paint.Darker(shell, 0.2f);
-            // Arm: two segments with a joint
-            c.Limb(dark, 16, 2, 70, 30, 62, 52, 64);
-            c.Add(Paint.Ellipse(32, 63, 11, 11), shell);
-            c.Flush();
-            // Pincer: a circle with a wedge cut out facing right (GDI angles: 0 = right)
-            var open = f == 0 ? 62f : 10f;
-            c.Add(Paint.Pie(80, 64, 34, open / 2f, 360f - open), shell);
-            c.Flush();
-            // Teeth on both jaws
-            for (var i = 0; i < 3; i++)
-            {
-                var x = 88 + i * 9;
-                var gap = f == 0 ? 14f + i * 7f : 4f;
-                c.Fill(Paint.Poly(x, 64 - gap, x + 5, 64 - gap + 6, x + 9, 64 - gap), Paint.Hex("FFF2D8"));
-                c.Fill(Paint.Poly(x, 64 + gap, x + 5, 64 + gap - 6, x + 9, 64 + gap), Paint.Hex("FFF2D8"));
-            }
-            c.Shine(70, 46, 14, 6, 90);
-            c.Fill(Paint.Ellipse(66, 80, 4, 4), Paint.Lighter(shell, 0.4f));
-            c.Fill(Paint.Ellipse(56, 70, 3, 3), Paint.Lighter(shell, 0.4f));
-            c.Save(P("fx_bossclaw_" + f));
-        }
-    }
-
     static void Staff()
     {
         using (var c = new Canvas(256, 40, 3f))
@@ -4527,17 +2425,6 @@ static class ArtGen
     }
 
     // White five-point star with an ink outline (tinted gold / gray by the UI).
-    static void StarIcon()
-    {
-        using (var c = new Canvas(64, 64, 3f))
-        {
-            c.AddFlat(Paint.Star(32, 34, 28, 12.5f, 5, -90f), Color.White);
-            c.Flush();
-            c.Save(PU("ui_star"));
-            c.Save(P("ui_star")); // also in the game atlas, for SpriteCatalog (drawn in the world / from code)
-        }
-    }
-
     // Four-point golden sparkle centered at (x, y) with arm length r.
     static void Sparkle(Canvas c, float x, float y, float r)
     {
@@ -4746,57 +2633,6 @@ static class ArtGen
     // (thickest at the blade, thin at its tail) leaves a soft trail over the fan it has swept, brightest just behind
     // the blade and toward the rim. No hard lines on the fan's sides.
     // 0-3 = the sweep, 4-5 = the trail fading after the cut.
-    const int SlashFrames = 6;
-    static void Slash(int f)
-    {
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            const float cx = 128, cy = 128, outer = 120;
-            const float a0 = -60f;
-            var heads = new[] { -20f, 20f, 50f, 60f, 60f, 60f };   // blade angle per frame
-            var tails = new[] { -60f, -60f, -55f, -40f, -5f, 30f }; // where the rim crescent starts
-            var trails = new[] { 1f, 1f, 1f, 0.9f, 0.55f, 0.25f };  // trail strength
-            var thicks = new[] { 0.75f, 1f, 1f, 0.85f, 0.55f, 0.35f };
-            var head = heads[f];
-
-            // Trail over the swept fan, per pixel: brightest just behind the blade and toward the rim, every edge soft.
-            var trail = trails[f];
-            for (var py = 0; py < 256; py++)
-                for (var px = 0; px < 256; px++)
-                {
-                    float dx = px + 0.5f - cx, dy = cy - (py + 0.5f);
-                    var d = (float)Math.Sqrt(dx * dx + dy * dy);
-                    if (d < 4f || d > outer + 1f) continue;
-                    var ang = (float)(Math.Atan2(dy, dx) * 180.0 / Math.PI);
-                    if (ang < a0 || ang > head) continue;
-                    var u = (ang - a0) / (head - a0);                  // 0 at the start of the swing, 1 at the blade
-                    var along = (float)Math.Pow(u, 1.4) * Smooth01((head - ang) / 7f) * Smooth01((ang - a0) / 10f);
-                    var rr = d / outer;
-                    var across = (float)Math.Pow(Smooth01((rr - 0.08f) / 0.92f), 1.3) * Math.Min(1f, (outer + 1f - d) / 2f);
-                    var al = (int)(175 * trail * along * across);
-                    if (al > 0) c.Bitmap.SetPixel(px, py, Color.FromArgb(al, 225, 240, 255));
-                }
-
-            // Blade crescent at the rim.
-            var tail = tails[f];
-            var th = thicks[f];
-            var alpha = f < 4 ? 245 : f == 4 ? 190 : 120;
-            c.Fill(BladeArc(cx, cy, outer + 5, tail, head, 44 * th), Color.FromArgb(alpha / 4, 255, 255, 255)); // glow
-            c.Fill(BladeArc(cx, cy, outer, tail, head, 30 * th), Color.FromArgb(alpha, 225, 242, 255));
-            c.Fill(BladeArc(cx, cy, outer - 3, tail, head, 11 * th), Color.FromArgb(Math.Min(255, alpha + 10), 255, 255, 255));
-
-            // Glint at the blade tip while it sweeps.
-            if (f < 3)
-            {
-                var r = head * Math.PI / 180.0;
-                float hx = cx + (float)Math.Cos(r) * (outer - 12), hy = cy - (float)Math.Sin(r) * (outer - 12);
-                c.Shine(hx, hy, 13, 13, 70);
-                c.Shine(hx, hy, 6, 6, 200);
-            }
-            c.Save(P("fx_slash_" + f));
-        }
-    }
-
     static float Smooth01(float t)
     {
         t = Math.Max(0f, Math.Min(1f, t));
@@ -4804,28 +2640,6 @@ static class ArtGen
     }
 
     // Rim band from angle a0 (tail) to a1 (blade): thin at the tail, thickest near the blade, sharp at the blade.
-    static GraphicsPath BladeArc(float cx, float cy, float outer, float a0, float a1, float maxWidth)
-    {
-        const int steps = 40;
-        var pts = new List<PointF>();
-        var inner = new List<PointF>();
-        for (var i = 0; i <= steps; i++)
-        {
-            var u = i / (float)steps;
-            var deg = a0 + (a1 - a0) * u;
-            var width = maxWidth * (float)(Math.Pow(u, 1.3) * Math.Sqrt(Math.Max(0.0, 1 - Math.Pow(u, 10)))) + 0.5f;
-            var r = deg * Math.PI / 180.0;
-            float cos = (float)Math.Cos(r), sin = (float)Math.Sin(r);
-            pts.Add(new PointF(cx + cos * outer, cy - sin * outer));
-            inner.Add(new PointF(cx + cos * (outer - width), cy - sin * (outer - width)));
-        }
-        inner.Reverse();
-        pts.AddRange(inner);
-        var path = new GraphicsPath();
-        path.AddPolygon(pts.ToArray());
-        return path;
-    }
-
     // ---------- Companion: turtle mage (faces right) ----------
     // 0-3 = idle loop (breathing, gem glow pulsing), 4 = cast (staff thrust forward, gem flaring), 5 = blink.
     static void Turtle(int f)
@@ -4854,10 +2668,10 @@ static class ArtGen
             c.Add(Paint.Ellipse(26, 96 + bob * 0.5f, 7, 5), skin);  // little tail
             c.Add(Paint.Ellipse(56, 90 + bob * 0.5f, 32, 24 - bob * 0.3f), shell);
             c.Flush();
-            c.Fill(Paint.Ellipse(56, 82 + bob * 0.5f, 10, 8), plate);
-            c.Fill(Paint.Ellipse(40, 90 + bob * 0.5f, 8, 7), plate);
-            c.Fill(Paint.Ellipse(72, 90 + bob * 0.5f, 8, 7), plate);
-            c.Fill(Paint.Ellipse(56, 99 + bob * 0.5f, 9, 5), plate);
+            c.Patch(Paint.Ellipse(56, 82 + bob * 0.5f, 10, 8), plate);
+            c.Patch(Paint.Ellipse(40, 90 + bob * 0.5f, 8, 7), plate);
+            c.Patch(Paint.Ellipse(72, 90 + bob * 0.5f, 8, 7), plate);
+            c.Patch(Paint.Ellipse(56, 99 + bob * 0.5f, 9, 5), plate);
             c.Fill(Paint.RoundRect(26, 104 + bob * 0.5f, 62, 6, 3), Paint.Hex("F2E2A6"));
 
             // Head
@@ -4905,68 +2719,8 @@ static class ArtGen
     }
 
     // Magic orb: glowing pink-violet ball with a white core. Two frames shimmer.
-    static void MagicOrb(int f)
-    {
-        using (var c = new Canvas(64, 64, 0f))
-        {
-            var g = f == 0 ? 0f : 3f;
-            c.Fill(Paint.Ellipse(32, 32, 28 + g * 0.5f, 28 + g * 0.5f), Color.FromArgb(70, 210, 120, 255));
-            c.Fill(Paint.Ellipse(32, 32, 20, 20), Color.FromArgb(220, 200, 100, 255));
-            c.Fill(Paint.Ellipse(32, 32, 13, 13), Color.FromArgb(255, 245, 180, 255));
-            c.Fill(Paint.Ellipse(32, 32, 7, 7), Color.White);
-            c.Fill(Paint.Star(f == 0 ? 18 : 46, f == 0 ? 18 : 20, 6, 1.6f, 4, 0), Color.White);
-            c.Fill(Paint.Star(f == 0 ? 46 : 20, f == 0 ? 44 : 46, 4, 1.2f, 4, 0), Color.FromArgb(220, 255, 255, 255));
-            c.Save(P("projectile_orb_" + f));
-        }
-    }
-
     // Magic explosion, centered, filling the image at its largest:
     // 0 = bright flash, 1 = big starry burst, 2 = ring of puffs, 3 = thin fading ring with sparkles.
-    static void Blast(int f)
-    {
-        using (var c = new Canvas(256, 256, 0f))
-        {
-            const float cx = 128, cy = 128;
-            var violet = Color.FromArgb(200, 190, 90, 255);
-            var pink = Color.FromArgb(230, 255, 140, 230);
-            switch (f)
-            {
-                case 0:
-                    c.Fill(Paint.Ellipse(cx, cy, 70, 70), Color.FromArgb(120, 210, 130, 255));
-                    c.Fill(Paint.Star(cx, cy, 64, 26, 8, -90), pink);
-                    c.Fill(Paint.Ellipse(cx, cy, 30, 30), Color.White);
-                    break;
-                case 1:
-                    c.Fill(Paint.Ellipse(cx, cy, 118, 118), Color.FromArgb(90, 190, 90, 255));
-                    c.Fill(Paint.Star(cx, cy, 116, 62, 12, -90), violet);
-                    c.Fill(Paint.Ellipse(cx, cy, 64, 64), pink);
-                    c.Fill(Paint.Ellipse(cx, cy, 34, 34), Color.FromArgb(240, 255, 255, 255));
-                    break;
-                case 2:
-                    for (var i = 0; i < 10; i++)
-                    {
-                        var a = i * Math.PI * 2 / 10;
-                        float px = cx + (float)Math.Cos(a) * 92, py = cy + (float)Math.Sin(a) * 92;
-                        c.Fill(Paint.Ellipse(px, py, 22, 22), Color.FromArgb(150, 200, 110, 255));
-                        c.Fill(Paint.Ellipse(px, py, 11, 11), Color.FromArgb(170, 255, 190, 245));
-                    }
-                    c.Fill(Paint.Ellipse(cx, cy, 70, 70), Color.FromArgb(70, 230, 160, 255));
-                    break;
-                default:
-                    using (var pen = new Pen(Color.FromArgb(160, 230, 170, 255), 7f))
-                        c.G.DrawEllipse(pen, cx - 116, cy - 116, 232, 232);
-                    for (var i = 0; i < 8; i++)
-                    {
-                        var a = (i + 0.5) * Math.PI * 2 / 8;
-                        c.Fill(Paint.Star(cx + (float)Math.Cos(a) * 100, cy + (float)Math.Sin(a) * 100, 9, 3, 4, 0),
-                            Color.FromArgb(200, 255, 255, 255));
-                    }
-                    break;
-            }
-            c.Save(P("fx_blast_" + f));
-        }
-    }
-
     // ---------- Companion: little gunner (faces right; the gun is a separate sprite that aims) ----------
     // 0-3 = idle loop (breathing), 4 = blink.
     static void Gunner(int f)
@@ -5027,7 +2781,7 @@ static class ArtGen
             }
             c.Blush(52, hy + 15);
             c.Blush(86, hy + 15);
-            c.Smile(70, hy + 15, 10, 4);
+            c.Laugh(70, hy + 14, 12, 5.5f);
 
             // Hands in front, where the gun is held
             c.Add(Paint.Ellipse(80, 86 + bob, 6, 6), skin);
@@ -5108,10 +2862,11 @@ static class ArtGen
             // Round body
             c.Add(Paint.Ellipse(62, 92 + bob * 0.5f, 26, 22 - bob * 0.3f), skin);
             c.Flush();
-            c.Fill(Paint.Ellipse(66, 96 + bob * 0.5f, 16, 14), belly);
+            c.Patch(Paint.Ellipse(66, 96 + bob * 0.5f, 16, 14), belly);
             // Little red scarf
-            c.Fill(Paint.RoundRect(42, 70 + bob, 42, 7, 3), Paint.Hex("E8443A"));
-            c.Fill(Paint.Poly(46, 72 + bob, 34, 80 + bob, 40, 84 + bob), Paint.Hex("E8443A"));
+            c.Add(Paint.Spike(48, 74 + bob, 42, 78 + bob, 26, 90 + bob, 0.15f), Paint.Hex("E02F36"));
+            c.Add(Paint.RoundRect(39, 68 + bob, 48, 11, 5.5f), Paint.Hex("FF4038"));
+            c.Flush();
 
             // Head: wide with two eye bumps on top
             var hy = 54 + bob;
@@ -5119,8 +2874,7 @@ static class ArtGen
             c.Add(Paint.Ellipse(52, hy - 16, 11, 11), skin);
             c.Add(Paint.Ellipse(78, hy - 16, 11, 11), skin);
             c.Flush();
-            // Aviator goggles pushed up on the forehead strap
-            c.Fill(Paint.RoundRect(36, hy - 8, 56, 5, 2), Paint.Hex("5A3A22"));
+            c.Patch(Paint.Ellipse(66, hy + 9, 21, 9), belly);
             if (blink)
             {
                 c.Smile(52, hy - 17, 11, 4);
@@ -5131,7 +2885,7 @@ static class ArtGen
                 c.Eye(52, hy - 16, 6, 7, shot ? 0.9f : 0.5f, 0f);
                 c.Eye(78, hy - 16, 6, 7, shot ? 0.9f : 0.5f, 0f);
             }
-            c.Smile(68, hy + 6, 13, 5);   // small cheerful smile
+            c.Laugh(68, hy + 4, 20, 8);   // small cheerful smile
             c.Blush(44, hy + 4);
             c.Blush(88, hy + 4);
 
@@ -5144,12 +2898,15 @@ static class ArtGen
             c.Limb(wood, 4 * s * 0.9f, hx, hy2 + 4, hx, jy);
             c.Limb(wood, 3.2f * s * 0.9f, hx, jy, hx - half, ty);
             c.Limb(wood, 3.2f * s * 0.9f, hx, jy, hx + half, ty);
-            using (var band = new Pen(Paint.Hex("C8302A"), 2.2f * s) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            var band = Paint.Hex("FF4A3A");
+            if (shot) c.Limb(band, 3.6f, hx - half, ty, hx + half, ty);   // snapped straight after the shot
+            else
             {
-                if (shot) c.G.DrawLine(band, hx - half, ty, hx + half, ty);   // snapped straight after the shot
-                else c.G.DrawLines(band, new[] { new PointF(hx - half, ty), new PointF(hx - 15, jy + 6), new PointF(hx + half, ty) }); // pulled back to the chest
+                c.Limb(band, 3.6f, hx + half, ty, hx - 15, jy + 6);       // pulled back to the chest
+                c.Limb(band, 3.6f, hx - half, ty, hx - 15, jy + 6);
+                c.Add(Paint.Ellipse(hx - 15, jy + 6, 6, 6), Paint.Hex("FF8A1E"), Matter.Shiny); // pellet in the pouch
+                c.Flush();
             }
-            if (!shot) c.Fill(Paint.Ellipse(hx - 15, jy + 6, 5, 5), Paint.Hex("FF6A3A")); // pellet in the pouch
             // Hand holding the handle
             c.Add(Paint.Ellipse(hx, hy2, 8, 8), skin);
             c.Flush();
@@ -5170,22 +2927,6 @@ static class ArtGen
     }
 
     // Heal effect: a chunky green plus sign with a soft glow (the game tints and fades it).
-    static void HealPlus()
-    {
-        using (var c = new Canvas(64, 64, 3f))
-        {
-            c.Fill(Paint.Ellipse(32, 32, 28, 28), Color.FromArgb(60, 140, 255, 140));          // glow
-            var plus = new GraphicsPath();
-            plus.AddPath(Paint.RoundRect(24, 10, 16, 44, 5), false);
-            plus.AddPath(Paint.RoundRect(10, 24, 44, 16, 5), false);
-            plus.FillMode = FillMode.Winding;
-            c.Add(plus, Paint.Hex("4CD964"));
-            c.Flush();
-            c.Shine(28, 18, 4, 5, 170);
-            c.Save(P("fx_heal_plus"));
-        }
-    }
-
     // Barbed-wire fence segment for the boss arena wall: a wooden post on the left, two sagging wires with barbs.
     // Tiles left-to-right (the next segment's post closes the wires), drawn along each side of the arena.
     static void BarbedFence()
@@ -5224,33 +2965,6 @@ static class ArtGen
 
     // Damage number font: digits 0-9 side by side, chunky white with a dark outline (the game tints them).
     // Saved to Assets/Resources/DigitFont.png, loaded by DigitFont.cs.
-    static void DigitAtlas()
-    {
-        const int cellW = 48, cellH = 64;
-        using (var bmp = new Bitmap(cellW * 10, cellH, PixelFormat.Format32bppArgb))
-        using (var g = Graphics.FromImage(bmp))
-        using (var family = new FontFamily("Arial Black"))
-        using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-        using (var outline = new Pen(Paint.Ink, 9f) { LineJoin = LineJoin.Round })
-        using (var white = new SolidBrush(Color.White))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            for (var d = 0; d < 10; d++)
-            {
-                using (var path = new GraphicsPath())
-                {
-                    path.AddString(d.ToString(), family, (int)FontStyle.Regular, 50f,
-                        new RectangleF(d * cellW, 3, cellW, cellH), format);
-                    g.DrawPath(outline, path);
-                    g.FillPath(white, path);
-                }
-            }
-            var file = Path.Combine(dir, "..", "Resources", "DigitFont.png");
-            Directory.CreateDirectory(Path.GetDirectoryName(file));
-            bmp.Save(file, ImageFormat.Png);
-        }
-    }
-
     // White upside-down triangle shown over the hero's head: the game colors it (PlayerTuning > Marker Tint, blue by
     // default), so it can be any color.
     static void HeroMarker()
@@ -5290,22 +3004,6 @@ static class ArtGen
     }
 
     // ---------- Muzzle flash (cone pointing right, starts at the left edge) ----------
-    static void MuzzleFlash(int f)
-    {
-        using (var c = new Canvas(128, 64, 0f))
-        {
-            var len = f == 0 ? 118f : 92f;
-            var spread = f == 0 ? 26f : 18f;
-            c.Fill(Paint.Smooth(4, 32, len * 0.55f, 32 - spread, len, 32, len * 0.55f, 32 + spread), Color.FromArgb(230, 255, 140, 30));
-            c.Fill(Paint.Smooth(4, 32, len * 0.45f, 32 - spread * 0.55f, len * 0.8f, 32, len * 0.45f, 32 + spread * 0.55f), Color.FromArgb(255, 255, 220, 80));
-            c.Fill(Paint.Ellipse(14, 32, 12, 10), Color.FromArgb(255, 255, 255, 220));
-            // Side sparks
-            c.Fill(Paint.Poly(30, 32, 46, 8 + f * 6, 40, 30), Color.FromArgb(220, 255, 180, 60));
-            c.Fill(Paint.Poly(30, 32, 46, 56 - f * 6, 40, 34), Color.FromArgb(220, 255, 180, 60));
-            c.Save(P("fx_muzzle_" + f));
-        }
-    }
-
     static void Cannonball()
     {
         using (var c = new Canvas(64, 64, 2.5f))
@@ -5335,413 +3033,14 @@ static class ArtGen
     }
 
     // ---------- Beach decorations ----------
-    static void Palm()
-    {
-        using (var c = new Canvas(256, 256, 3.5f))
-        {
-            var trunk = Paint.Hex("B98552");
-            for (var i = 0; i < 9; i++)
-            {
-                var t = i / 8f;
-                var x = 128 + (float)Math.Sin(t * 1.6) * 30;
-                var y = 240 - t * 150;
-                c.Add(Paint.Ellipse(x, y, 13 - t * 3, 11), Paint.Lighter(trunk, i % 2 == 0 ? 0f : 0.12f));
-            }
-            c.Flush();
-            var topX = 128 + (float)Math.Sin(1.6) * 30;
-            const float topY = 90;
-            var leaf = Paint.Hex("3DBE5A");
-            float[][] leaves =
-            {
-                new[] { -95f, 20f }, new[] { -60f, -38f }, new[] { 5f, -55f }, new[] { 70f, -30f }, new[] { 100f, 25f }
-            };
-            foreach (var l in leaves)
-            {
-                var ex = topX + l[0];
-                var ey = topY + l[1];
-                var mx = (topX + ex) / 2;
-                var my = (topY + ey) / 2 - 18;
-                c.Add(Paint.Smooth(topX, topY, mx - 16, my - 18, ex, ey, mx + 12, my + 16), leaf);
-            }
-            c.Flush();
-            c.Add(Paint.Ellipse(topX - 10, topY + 10, 9, 9), Paint.Hex("7A4A2A"));
-            c.Add(Paint.Ellipse(topX + 8, topY + 12, 9, 9), Paint.Hex("7A4A2A"));
-            c.Flush();
-            c.Save(P("deco_palm"));
-        }
-    }
-
-    static void Rock()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            c.Add(Paint.Smooth(18, 96, 26, 58, 52, 38, 88, 42, 110, 70, 108, 100, 64, 108), Paint.Hex("9CA3B0"));
-            c.Flush();
-            c.Shine(52, 54, 18, 8, 80);
-            c.Save(P("deco_rock"));
-        }
-    }
-
     // ---------- Jungle (chapter 2 scenery): ground tile + props ----------
-    static void JungleArt()
-    {
-        JungleGround();
-        JungleTree();
-        JungleFern();
-        JungleMushrooms();
-        JungleStump();
-        JungleMossRock();
-        JungleFlytrap();
-        JungleWeb();
-        JungleLeaves();
-        JungleFlowers();
-    }
-
     // Seamless mossy forest floor: soft green blotches, mud patches, fallen leaves, grass blades.
-    static void JungleGround()
-    {
-        const int size = 256;
-        using (var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb))
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Paint.Hex("6E9442"));
-            var rnd = new Random(7);
-            for (var i = 0; i < 30; i++)
-            {
-                var x = (float)rnd.NextDouble() * size;
-                var y = (float)rnd.NextDouble() * size;
-                var r = 16 + (float)rnd.NextDouble() * 34;
-                Color col;
-                switch (rnd.Next(3))
-                {
-                    case 0: col = Color.FromArgb(24, 40, 80, 25); break;
-                    case 1: col = Color.FromArgb(16, 170, 210, 110); break;
-                    default: col = Color.FromArgb(20, 120, 85, 45); break;
-                }
-                Wrapped(g, col, x, y, r, r * 0.7f, size);
-            }
-            // Mud patches.
-            for (var i = 0; i < 5; i++)
-            {
-                var x = (float)rnd.NextDouble() * size;
-                var y = (float)rnd.NextDouble() * size;
-                var r = 10 + (float)rnd.NextDouble() * 14;
-                Wrapped(g, Color.FromArgb(45, 110, 78, 44), x, y, r, r * 0.6f, size);
-            }
-            // Fallen leaves: small rotated ellipses in greens, yellows and browns.
-            Color[] leafColors =
-            {
-                Color.FromArgb(150, 70, 120, 40), Color.FromArgb(140, 150, 170, 60), Color.FromArgb(130, 160, 120, 50),
-                Color.FromArgb(120, 120, 80, 40), Color.FromArgb(140, 95, 145, 55)
-            };
-            for (var i = 0; i < 90; i++)
-            {
-                var x = (float)rnd.NextDouble() * size;
-                var y = (float)rnd.NextDouble() * size;
-                var len = 3f + (float)rnd.NextDouble() * 4f;
-                var angle = (float)rnd.NextDouble() * 180f;
-                var col = leafColors[rnd.Next(leafColors.Length)];
-                for (var ox = -1; ox <= 1; ox++)
-                for (var oy = -1; oy <= 1; oy++)
-                {
-                    var st = g.Save();
-                    g.TranslateTransform(x + ox * size, y + oy * size);
-                    g.RotateTransform(angle);
-                    using (var b = new SolidBrush(col)) g.FillEllipse(b, -len, -len * 0.4f, len * 2, len * 0.8f);
-                    g.Restore(st);
-                }
-            }
-            // Grass blades.
-            for (var i = 0; i < 160; i++)
-            {
-                var x = (float)rnd.NextDouble() * size;
-                var y = (float)rnd.NextDouble() * size;
-                var h = 3f + (float)rnd.NextDouble() * 4f;
-                var lean = ((float)rnd.NextDouble() - 0.5f) * 3f;
-                var col = rnd.Next(2) == 0 ? Color.FromArgb(110, 150, 200, 90) : Color.FromArgb(100, 50, 85, 30);
-                using (var pen = new Pen(col, 1.3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    for (var ox = -1; ox <= 1; ox++)
-                    for (var oy = -1; oy <= 1; oy++)
-                        g.DrawLine(pen, x + ox * size, y + oy * size, x + lean + ox * size, y - h + oy * size);
-            }
-            // Speckles.
-            for (var i = 0; i < 300; i++)
-            {
-                var x = (float)rnd.NextDouble() * size;
-                var y = (float)rnd.NextDouble() * size;
-                var r = 0.7f + (float)rnd.NextDouble() * 1.3f;
-                var col = rnd.Next(3) == 0 ? Color.FromArgb(90, 200, 225, 140) : Color.FromArgb(80, 60, 80, 35);
-                Wrapped(g, col, x, y, r, r, size);
-            }
-            var path = Path.Combine(dir, "Ground", "ground_jungle.png");
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            bmp.Save(path, ImageFormat.Png);
-        }
-    }
-
     // Big tropical tree: twisted trunk with roots, layered round canopy, a hanging vine.
-    static void JungleTree()
-    {
-        using (var c = new Canvas(256, 256, 3.5f))
-        {
-            var bark = Paint.Hex("7B5634");
-            c.Add(Paint.Poly(104, 248, 86, 252, 108, 222, 112, 140, 144, 140, 148, 222, 170, 252, 152, 248, 128, 236), bark);
-            c.Add(Paint.Poly(108, 236, 72, 250, 104, 222), bark);
-            c.Add(Paint.Poly(148, 236, 186, 250, 152, 222), bark);
-            c.Flush();
-            c.Line(Paint.Darker(bark, 0.25f), 3f, 122, 230, 120, 190, 124, 150);
-            c.Line(Paint.Darker(bark, 0.25f), 3f, 136, 228, 138, 186, 134, 150);
-
-            var dark = Paint.Hex("2F7A35");
-            var mid = Paint.Hex("3E9A3F");
-            var light = Paint.Hex("5CBB4E");
-            c.Add(Paint.Ellipse(80, 112, 52, 44), dark);
-            c.Add(Paint.Ellipse(176, 112, 52, 44), dark);
-            c.Add(Paint.Ellipse(128, 128, 60, 40), dark);
-            c.Add(Paint.Ellipse(128, 72, 64, 52), mid);
-            c.Add(Paint.Ellipse(86, 86, 40, 34), mid);
-            c.Add(Paint.Ellipse(170, 86, 40, 34), mid);
-            c.Flush();
-            c.Fill(Paint.Ellipse(112, 52, 30, 20), light);
-            c.Fill(Paint.Ellipse(76, 78, 18, 12), light);
-            c.Fill(Paint.Ellipse(166, 74, 20, 13), light);
-            c.Shine(110, 44, 16, 7, 70);
-            // Hanging vine with leaves.
-            c.Line(Paint.Hex("2E6B2A"), 3f, 70, 128, 66, 160, 72, 190);
-            c.Fill(Paint.Ellipse(64, 158, 5, 3), light);
-            c.Fill(Paint.Ellipse(74, 178, 5, 3), light);
-            c.Save(P("deco_jungle_tree"));
-        }
-    }
-
-    static void JungleFern()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var leaf = Paint.Hex("4FAE45");
-            float[][] fronds =
-            {
-                new[] { 16f, 70f }, new[] { 30f, 34f }, new[] { 64f, 14f }, new[] { 98f, 34f }, new[] { 112f, 70f }
-            };
-            foreach (var f in fronds)
-            {
-                var mx = (64 + f[0]) / 2;
-                var my = (118 + f[1]) / 2;
-                c.Add(Paint.Smooth(64, 118, mx - 12, my - 6, f[0], f[1], mx + 12, my + 6), leaf);
-            }
-            c.Flush();
-            foreach (var f in fronds) c.Line(Paint.Hex("2F7A30"), 2f, 64, 116, f[0], f[1]);
-            c.Shine(60, 40, 8, 5, 70);
-            c.Save(P("deco_jungle_fern"));
-        }
-    }
-
-    static void JungleMushrooms()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var stem = Paint.Hex("F1E6CF");
-            c.Add(Paint.RoundRect(38, 70, 16, 44, 6), stem);
-            c.Add(Paint.RoundRect(74, 82, 13, 32, 5), stem);
-            c.Add(Paint.RoundRect(96, 98, 9, 18, 4), stem);
-            c.Flush();
-            c.Add(Paint.Pie(46, 74, 30, 180, 180), Paint.Hex("E5483B"));
-            c.Add(Paint.Pie(80, 86, 22, 180, 180), Paint.Hex("E5483B"));
-            c.Add(Paint.Pie(100, 100, 14, 180, 180), Paint.Hex("A86BEA"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(36, 60, 5, 4), Color.White);
-            c.Fill(Paint.Ellipse(54, 56, 4, 3), Color.White);
-            c.Fill(Paint.Ellipse(48, 68, 3, 3), Color.White);
-            c.Fill(Paint.Ellipse(76, 74, 4, 3), Color.White);
-            c.Fill(Paint.Ellipse(88, 78, 3, 2.5f), Color.White);
-            c.Fill(Paint.Ellipse(100, 94, 3, 2), Paint.Hex("E9D4FF"));
-            c.Shine(40, 56, 9, 4, 90);
-            c.Save(P("deco_jungle_mushrooms"));
-        }
-    }
-
-    static void JungleStump()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var bark = Paint.Hex("85603A");
-            c.Add(Paint.Poly(28, 112, 34, 52, 94, 52, 100, 112, 112, 118, 16, 118), bark);
-            c.Flush();
-            c.Add(Paint.Ellipse(64, 52, 30, 11), Paint.Hex("D9B27A"));
-            c.Flush();
-            c.Fill(Paint.Ellipse(64, 52, 20, 7), Paint.Hex("C49A62"));
-            c.Fill(Paint.Ellipse(64, 52, 9, 3), Paint.Hex("B08550"));
-            c.Line(Paint.Darker(bark, 0.25f), 2.5f, 46, 66, 44, 108);
-            c.Line(Paint.Darker(bark, 0.25f), 2.5f, 80, 64, 84, 108);
-            // Moss.
-            c.Fill(Paint.Smooth(30, 70, 40, 60, 54, 66, 48, 80, 34, 82), Paint.Hex("5DA845"));
-            c.Fill(Paint.Smooth(76, 92, 92, 86, 100, 100, 86, 106), Paint.Hex("5DA845"));
-            // Little sprout.
-            c.Line(Paint.Hex("3E8A35"), 2.5f, 84, 48, 86, 34);
-            c.Fill(Paint.Ellipse(80, 34, 6, 3.5f), Paint.Hex("6CC152"));
-            c.Fill(Paint.Ellipse(92, 32, 6, 3.5f), Paint.Hex("6CC152"));
-            c.Save(P("deco_jungle_stump"));
-        }
-    }
-
-    static void JungleMossRock()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            c.Add(Paint.Smooth(18, 100, 24, 62, 50, 40, 90, 44, 112, 72, 108, 102, 64, 110), Paint.Hex("8F969E"));
-            c.Flush();
-            c.Fill(Paint.Smooth(26, 66, 48, 44, 88, 46, 108, 70, 84, 66, 62, 72, 40, 70), Paint.Hex("5FAA45"));
-            c.Fill(Paint.Ellipse(70, 58, 10, 4), Paint.Hex("7EC75E"));
-            c.Shine(46, 80, 12, 6, 60);
-            c.Save(P("deco_jungle_mossrock"));
-        }
-    }
-
     // Carnivorous plant: open jaws with teeth on a stem.
-    static void JungleFlytrap()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var green = Paint.Hex("5DB548");
-            c.Add(Paint.Smooth(64, 118, 30, 104, 22, 92, 46, 100), green);
-            c.Add(Paint.Smooth(64, 118, 98, 104, 106, 92, 82, 100), green);
-            c.Flush();
-            c.Limb(Paint.Hex("3F8E36"), 6, 64, 116, 60, 90, 66, 66);
-            // Jaws.
-            c.Add(Paint.Pie(66, 60, 30, 190, 160), green);
-            c.Add(Paint.Pie(66, 54, 30, 10, 160), green);
-            c.Flush();
-            c.Fill(Paint.Pie(66, 60, 24, 192, 156), Paint.Hex("E0507A"));
-            c.Fill(Paint.Pie(66, 54, 24, 12, 156), Paint.Hex("E0507A"));
-            for (var i = 0; i < 5; i++)
-            {
-                var x = 46 + i * 10;
-                c.Fill(Paint.Poly(x, 46, x + 4, 46, x + 2, 52), Color.White);
-                c.Fill(Paint.Poly(x + 3, 68, x + 7, 68, x + 5, 62), Color.White);
-            }
-            c.Fill(Paint.Ellipse(58, 36, 3, 3), Paint.Hex("FFE15A"));
-            c.Fill(Paint.Ellipse(76, 34, 3, 3), Paint.Hex("FFE15A"));
-            c.Save(P("deco_jungle_flytrap"));
-        }
-    }
-
     // Spider web lying on the ground (flat prop).
-    static void JungleWeb()
-    {
-        using (var c = new Canvas(128, 128, 3f))
-        {
-            var thread = Color.FromArgb(200, 245, 245, 255);
-            const float cx = 64, cy = 64;
-            for (var k = 0; k < 8; k++)
-            {
-                var a = k * Math.PI / 4 + 0.2;
-                c.Line(thread, 1.6f, cx, cy, cx + (float)Math.Cos(a) * 58, cy + (float)Math.Sin(a) * 50);
-            }
-            for (var ring = 1; ring <= 4; ring++)
-            {
-                var r = ring * 13f;
-                var pts = new List<float>();
-                for (var k = 0; k <= 8; k++)
-                {
-                    var a = k * Math.PI / 4 + 0.2;
-                    pts.Add(cx + (float)Math.Cos(a) * r);
-                    pts.Add(cy + (float)Math.Sin(a) * r * 0.86f);
-                }
-                using (var pen = new Pen(thread, 1.3f))
-                    for (var k = 0; k < 8; k++)
-                        c.G.DrawBezier(pen, pts[k * 2], pts[k * 2 + 1],
-                            (pts[k * 2] + cx) / 2 * 0.15f + pts[k * 2] * 0.85f, (pts[k * 2 + 1] + cy) / 2 * 0.15f + pts[k * 2 + 1] * 0.85f,
-                            (pts[k * 2 + 2] + cx) / 2 * 0.15f + pts[k * 2 + 2] * 0.85f, (pts[k * 2 + 3] + cy) / 2 * 0.15f + pts[k * 2 + 3] * 0.85f,
-                            pts[k * 2 + 2], pts[k * 2 + 3]);
-            }
-            c.Fill(Paint.Ellipse(86, 48, 2.5f, 2.5f), Color.FromArgb(220, 200, 230, 255)); // dew drop
-            c.Save(P("deco_jungle_web"));
-        }
-    }
-
     // A small pile of fallen leaves (flat prop).
-    static void JungleLeaves()
-    {
-        using (var c = new Canvas(128, 128, 2.5f))
-        {
-            Color[] colors = { Paint.Hex("C9902E"), Paint.Hex("9EB443"), Paint.Hex("B5622E"), Paint.Hex("6FA83F"), Paint.Hex("D9B13C") };
-            var rnd = new Random(3);
-            for (var i = 0; i < 9; i++)
-            {
-                var x = 28 + (float)rnd.NextDouble() * 72;
-                var y = 44 + (float)rnd.NextDouble() * 44;
-                var a = (float)rnd.NextDouble() * 180f;
-                var st = c.G.Save();
-                c.G.TranslateTransform(x, y);
-                c.G.RotateTransform(a);
-                c.Add(Paint.Smooth(-16, 0, 0, -7, 16, 0, 0, 7), colors[i % colors.Length]);
-                c.Flush();
-                c.Line(Paint.Darker(colors[i % colors.Length], 0.3f), 1.5f, -14, 0, 14, 0);
-                c.G.Restore(st);
-            }
-            c.Save(P("deco_jungle_leaves"));
-        }
-    }
-
     // A patch of small tropical flowers (flat prop).
-    static void JungleFlowers()
-    {
-        using (var c = new Canvas(128, 128, 2.5f))
-        {
-            var rnd = new Random(11);
-            Color[] petals = { Paint.Hex("FF6FA8"), Paint.Hex("FFB23F"), Paint.Hex("B57BFF"), Paint.Hex("FF6FA8") };
-            for (var i = 0; i < 6; i++)
-            {
-                var x = 26 + (float)rnd.NextDouble() * 76;
-                var y = 40 + (float)rnd.NextDouble() * 50;
-                c.Add(Paint.Smooth(x - 10, y + 6, x, y + 2, x + 10, y + 6, x, y + 9), Paint.Hex("4FA445"));
-                c.Flush();
-                for (var k = 0; k < 5; k++)
-                {
-                    var a = k * Math.PI * 2 / 5;
-                    c.Add(Paint.Ellipse(x + (float)Math.Cos(a) * 5, y + (float)Math.Sin(a) * 4, 4.5f, 4f), petals[i % petals.Length]);
-                }
-                c.Flush();
-                c.Fill(Paint.Ellipse(x, y, 2.5f, 2.5f), Paint.Hex("FFE680"));
-            }
-            c.Save(P("deco_jungle_flowers"));
-        }
-    }
-
     // ---------- Seamless sand tile ----------
-    static void Sand()
-    {
-        const int size = 256;
-        using (var bmp = new Bitmap(size, size, PixelFormat.Format32bppArgb))
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(Paint.Hex("F6DDA4"));
-            var rnd = new Random(42);
-            // Soft blotches and speckles, drawn 3x3 times with wrap-around so the tile repeats seamlessly.
-            for (var i = 0; i < 26; i++)
-            {
-                var x = (float)rnd.NextDouble() * size;
-                var y = (float)rnd.NextDouble() * size;
-                var r = 18 + (float)rnd.NextDouble() * 30;
-                var col = rnd.Next(2) == 0 ? Color.FromArgb(28, 255, 255, 255) : Color.FromArgb(22, 190, 140, 70);
-                Wrapped(g, col, x, y, r, r * 0.7f, size);
-            }
-            for (var i = 0; i < 420; i++)
-            {
-                var x = (float)rnd.NextDouble() * size;
-                var y = (float)rnd.NextDouble() * size;
-                var r = 0.8f + (float)rnd.NextDouble() * 1.6f;
-                var col = rnd.Next(3) == 0 ? Color.FromArgb(120, 255, 250, 235) : Color.FromArgb(90, 196, 150, 90);
-                Wrapped(g, col, x, y, r, r, size);
-            }
-            var path = Path.Combine(dir, "Ground", "ground_sand.png");
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            bmp.Save(path, ImageFormat.Png);
-        }
-    }
-
     static void Wrapped(Graphics g, Color col, float x, float y, float rx, float ry, int size)
     {
         using (var b = new SolidBrush(col))
@@ -5754,12 +3053,6 @@ static class ArtGen
     // 1440x2560 (9:16), shown with "cover" scaling: a 9:20 phone sees the middle 1152 px of the width, a 3:4 iPad the
     // middle 1920 px of the height, so everything important sits in the safe centre 1152x1920 (x 144..1296,
     // y 320..2240). The edges only carry scenery that may be cut. The bottom is darker for the progress bar.
-    public static void RunLoading(string outputDir)
-    {
-        dir = outputDir;
-        LoadingBackground();
-    }
-
     const int LoadW = 1440, LoadH = 2560;
 
     // Runs a sprite drawing (which saves one or more canvases) at `scale` and returns its first picture.
@@ -5809,150 +3102,4 @@ static class ArtGen
         c.Shine(x - 20 * s, y - 40 * s, 40 * s, 16 * s, 120);
     }
 
-    static void LoadingBackground()
-    {
-        const float horizon = 1260f, shore = 1610f;
-        using (var c = new Canvas(LoadW, LoadH, 5f))
-        {
-            var g = c.G;
-            var rnd = new Random(7);
-
-            // Sky: deep blue at the top to a warm glow at the horizon.
-            using (var sky = new LinearGradientBrush(new RectangleF(0, -1, LoadW, horizon + 2), Color.Black, Color.Black, 90f))
-            {
-                var blend = new ColorBlend();
-                blend.Colors = new[] { Paint.Hex("2A5FC9"), Paint.Hex("4FA6EC"), Paint.Hex("9EDDF7"), Paint.Hex("FFE6B0") };
-                blend.Positions = new[] { 0f, 0.42f, 0.78f, 1f };
-                sky.InterpolationColors = blend;
-                g.FillRectangle(sky, 0, 0, LoadW, horizon + 1);
-            }
-
-            // Soft sun rays from behind the heroes.
-            const float rayX = LoadW / 2f, rayY = 1180f;
-            using (var ray = new SolidBrush(Color.FromArgb(26, 255, 255, 255)))
-                for (var i = 0; i < 18; i++)
-                {
-                    var a = i * 20f;
-                    using (var p = Paint.Pie(rayX, rayY, 2200, a, 9f)) g.FillPath(ray, p);
-                }
-
-            // Sun with a glow.
-            const float sunX = 1040f, sunY = 640f;
-            for (var i = 5; i >= 1; i--)
-                using (var b = new SolidBrush(Color.FromArgb(22, 255, 240, 180)))
-                    g.FillEllipse(b, sunX - 120 - i * 40, sunY - 120 - i * 40, 240 + i * 80, 240 + i * 80);
-            c.Add(Paint.Ellipse(sunX, sunY, 120, 120), Paint.Hex("FFE066"));
-            c.Flush();
-            c.Shine(sunX - 40, sunY - 45, 38, 22, 150);
-
-            // Clouds (some reach past the edges: fine to crop).
-            Cloud(c, 260, 420, 1.25f);
-            Cloud(c, 1240, 300, 0.95f);
-            Cloud(c, 620, 830, 0.7f);
-            Cloud(c, 1330, 980, 0.8f);
-            Cloud(c, 90, 1040, 0.75f);
-
-            // Distant islands on the horizon.
-            using (var far = new SolidBrush(Paint.Hex("6BBFA8")))
-            {
-                using (var p = Paint.Ellipse(250, horizon + 30, 330, 110)) g.FillPath(far, p);
-                using (var p = Paint.Ellipse(1220, horizon + 40, 300, 90)) g.FillPath(far, p);
-            }
-            using (var nearIsle = new SolidBrush(Paint.Hex("4FA88E")))
-                using (var p = Paint.Ellipse(1110, horizon + 40, 170, 70)) g.FillPath(nearIsle, p);
-
-            // Sea.
-            using (var sea = new LinearGradientBrush(new RectangleF(0, horizon - 1, LoadW, shore - horizon + 2),
-                Paint.Hex("3CC6E0"), Paint.Hex("1B8CC4"), 90f))
-                g.FillRectangle(sea, 0, horizon, LoadW, shore - horizon + 40);
-            using (var glare = new SolidBrush(Color.FromArgb(70, 255, 245, 200)))
-                for (var i = 0; i < 14; i++)
-                {
-                    var y = horizon + 18 + i * 22;
-                    var w = 260 - i * 12;
-                    g.FillEllipse(glare, sunX - w / 2f + (float)rnd.NextDouble() * 40 - 20, y, w, 7);
-                }
-            for (var i = 0; i < 26; i++)
-            {
-                var x = (float)rnd.NextDouble() * LoadW;
-                var y = horizon + 40 + (float)rnd.NextDouble() * (shore - horizon - 90);
-                var w = 40 + (float)rnd.NextDouble() * 60;
-                c.Line(Color.FromArgb(110, 255, 255, 255), 5f, x - w, y, x - w / 2, y - 8, x, y);
-            }
-
-            // Beach.
-            using (var sand = new LinearGradientBrush(new RectangleF(0, shore - 1, LoadW, LoadH - shore + 2),
-                Paint.Hex("F8E2AC"), Paint.Hex("E6BE78"), 90f))
-                g.FillRectangle(sand, 0, shore, LoadW, LoadH - shore);
-            for (var i = 0; i < 60; i++)
-            {
-                var x = (float)rnd.NextDouble() * LoadW;
-                var y = shore + 30 + (float)rnd.NextDouble() * (LoadH - shore);
-                var r = 30 + (float)rnd.NextDouble() * 70;
-                using (var b = new SolidBrush(rnd.Next(2) == 0 ? Color.FromArgb(30, 255, 255, 255) : Color.FromArgb(24, 190, 140, 70)))
-                    g.FillEllipse(b, x - r, y - r * 0.4f, r * 2, r * 0.8f);
-            }
-            for (var i = 0; i < 900; i++)
-            {
-                var x = (float)rnd.NextDouble() * LoadW;
-                var y = shore + (float)rnd.NextDouble() * (LoadH - shore);
-                var r = 1.5f + (float)rnd.NextDouble() * 3f;
-                using (var b = new SolidBrush(rnd.Next(3) == 0 ? Color.FromArgb(130, 255, 250, 235) : Color.FromArgb(90, 196, 150, 90)))
-                    g.FillEllipse(b, x - r, y - r, r * 2, r * 2);
-            }
-
-            // Foam where the waves meet the sand.
-            var foam = new List<float>();
-            for (var x = -40; x <= LoadW + 40; x += 80)
-            {
-                foam.Add(x);
-                foam.Add(shore + (x / 80 % 2 == 0 ? -10 : 12));
-            }
-            c.Line(Color.FromArgb(235, 255, 255, 255), 26f, foam.ToArray());
-            for (var i = 1; i < foam.Count; i += 2) foam[i] += 46;
-            c.Line(Color.FromArgb(90, 255, 255, 255), 12f, foam.ToArray());
-
-            // Palms at both edges (may be cropped on tall phones), rocks at their feet.
-            Place(g, Capture(4.2f, Palm), 160, 1800, 0.94f, true); // flipped: the leaf the sprite canvas cuts goes off-screen
-            Place(g, Capture(3.6f, Palm), 1290, 1740, 0.94f, false);
-            Place(g, Capture(3f, Rock), 250, 1820, 0.84f, false);
-            Place(g, Capture(2.2f, Rock), 1220, 1760, 0.84f, true);
-
-            // Crabs scuttling in from the sides.
-            GroundShadow(g, 190, 1995, 90, 22);
-            Place(g, Capture(1.8f, () => Crab("crab", 0, 128, Paint.Hex("FF6B4A"), false)), 190, 2000, 0.9f, false);
-            GroundShadow(g, 1260, 2025, 80, 20);
-            Place(g, Capture(1.6f, () => Crab("crab", 1, 128, Paint.Hex("FF6B4A"), false)), 1260, 2030, 0.9f, true);
-
-            // The hero with two pals: the middle of the picture, inside the safe area.
-            GroundShadow(g, 405, 1805, 140, 32);
-            Place(g, Capture(4.2f, () => Monkey(0)), 405, 1810, 0.92f, false);
-            GroundShadow(g, 1045, 1805, 140, 32);
-            Place(g, Capture(4.2f, () => Otter(0)), 1045, 1810, 0.92f, true);
-            GroundShadow(g, 720, 1875, 195, 40);
-            Place(g, Capture(5.8f, () => PlayerIdle(0)), 720, 1885, 0.9f, false);
-
-            // Sparkles in the sky.
-            for (var i = 0; i < 22; i++)
-            {
-                var x = (float)rnd.NextDouble() * LoadW;
-                var y = 80 + (float)rnd.NextDouble() * 1000;
-                var r = 6 + (float)rnd.NextDouble() * 10;
-                using (var p = Paint.Star(x, y, r, r * 0.35f, 4, -90))
-                    c.Fill(p, Color.FromArgb(170, 255, 255, 240));
-            }
-
-            // Darker bottom so the progress bar and tips read well.
-            using (var shade = new LinearGradientBrush(new RectangleF(0, 1900, LoadW, 340 + 1),
-                Color.FromArgb(0, 20, 30, 50), Color.FromArgb(150, 20, 30, 50), 90f))
-            {
-                g.FillRectangle(shade, 0, 1901, LoadW, 339);
-                using (var deep = new SolidBrush(Color.FromArgb(150, 20, 30, 50))) g.FillRectangle(deep, 0, 2240, LoadW, LoadH - 2240);
-            }
-
-            var path = Path.Combine(dir, "..", "Resources", "Loading", "loading_bg.png");
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            c.Bitmap.Save(path, ImageFormat.Png);
-        }
-    }
 }
