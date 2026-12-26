@@ -38,12 +38,12 @@ namespace Survivor
         [Tooltip("\"ATK/s 270 > 350\" line of companion cards. Made by \"Survivor/Apply Level-Up Card Layout\".")]
         [SerializeField] TextMeshProUGUI attack;
         [SerializeField] Color attackUp = new Color(0.45f, 1f, 0.5f);
-        [SerializeField] Color attackDown = new Color(0.8f, 0.41f, 0.37f);
+        [SerializeField] Color attackDown = new Color(0.84f, 0.44f, 0.4f);
 
         [Header("Sao cấp")]
         [SerializeField] Image[] stars = new Image[0];
         [SerializeField] Color starOn = new Color(1f, 0.82f, 0.2f);
-        [SerializeField] Color starOff = new Color(0.1f, 0.1f, 0.14f, 0.55f);
+        [SerializeField] Color starOff = new Color(0.11f, 0.11f, 0.15f, 0.55f);
         [Tooltip("The star this pick gives blinks between Star On and this color.")]
         [SerializeField] Color starNewBlink = Color.white;
         [SerializeField] float starBlinkSpeed = 6f;

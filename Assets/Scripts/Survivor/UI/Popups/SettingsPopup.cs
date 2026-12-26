@@ -19,7 +19,7 @@ namespace Survivor
         [SerializeField] TapButton fpsToggle;
         [SerializeField] Image fpsToggleBackground;
         [SerializeField] TextMeshProUGUI fpsToggleLabel;
-        [SerializeField] Color toggleOnColor = new Color(0.28f, 0.55f, 0.34f);
+        [SerializeField] Color toggleOnColor = new Color(0.33f, 0.63f, 0.4f);
         [SerializeField] Color toggleOffColor = new Color(0.4f, 0.4f, 0.45f);
         [Tooltip("Language row: tap = next language; the arrows step back / forward.")]
         [SerializeField] TapButton languageButton;

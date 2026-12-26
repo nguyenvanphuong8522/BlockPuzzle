@@ -102,7 +102,8 @@ var x = VContainer.IObjectResolverExtensions.Resolve<Survivor.EnemySystem>(c);
     `Canvas.OwnColors` = colors picked by hand, not graded), chiselled shapes (`Paint.Boxy`: big ellipses become facets, never
     rounded squares), small blank eyes for animals / two dark dots for people, no blush, no smile. `Paint.Round` = a true
     ellipse. UI, icons, items and pickups use `Paint.Cut` (`jobCut` in `ArtGen.AddJobs`): boxes get straight cut corners (`Paint.Chamfer`),
-    curves become facets, no shine spots or sparkles; coins, clocks and medals stay round. New UI pictures follow it. Companions get longer bodies and smaller heads with `Canvas.Body()` / `Head()` / `Whole()` (`Whole` = hands and
+    curves become facets, no shine spots or sparkles; coins, clocks and medals stay round. New UI pictures follow it. Every picture is brightened a little at the end (`ArtGen.Lift`, `Canvas.Lift`; effects half,
+    grounds a third): change that one number when the whole game looks too dark or too bright. Companions get longer bodies and smaller heads with `Canvas.Body()` / `Head()` / `Whole()` (`Whole` = hands and
     weapons). Tint colors in the UI prefabs and builders follow the same muted palette. Hero + big bosses `ArtHero.cs`, normal enemies `ArtMinions.cs` (simple on purpose: seen at 40-60 px, check changes at that size; only bosses get details), chapter 2 bosses and loading-screen enemies `ArtEnemies.cs`, effects `ArtFx.cs`, grounds and
     props `ArtWorld.cs`, UI `ArtUi.cs`, Home icons, panels and page backgrounds `ArtHome.cs` (`Assets/Art/UIBackground`), companions, weapons and items `ArtGen.cs`,
     looks of companion levels 2-5 (`T(l1..l5)` colors + gear hooks, files `level<n>_<name>_<frame>`) `ArtLevels.cs`, fusion gear and aura `ArtFusions.cs`.

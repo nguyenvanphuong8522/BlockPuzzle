@@ -665,6 +665,7 @@ static partial class ArtGen
             {
                 g.Flush(FlushIntention.Sync);
                 using (var o = Graphics.FromImage(rgb)) o.DrawImage(c.Bitmap, new Rectangle(0, 0, size, size));
+                Canvas.Lift(rgb, Lift);
                 rgb.Save(Path.Combine(dir, "youtube_avatar.png"), ImageFormat.Png);
             }
         }
@@ -776,6 +777,7 @@ static partial class ArtGen
             {
                 g.Flush(FlushIntention.Sync);
                 using (var o = Graphics.FromImage(rgb)) o.DrawImageUnscaled(c.Bitmap, 0, 0);
+                Canvas.Lift(rgb, Lift);
                 rgb.Save(path, ImageFormat.Png);
             }
         }

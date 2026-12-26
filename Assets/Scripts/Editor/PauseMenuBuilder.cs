@@ -12,9 +12,9 @@ using UnityEngine.UI;
 public static class PauseMenuBuilder
 {
     const string Path = "Assets/Prefabs/UI/PausePopup.prefab";
-    static readonly Color CompanionColor = new Color(0.16f, 0.32f, 0.54f); // same as the level-up trays
-    static readonly Color ItemColor = new Color(0.61f, 0.37f, 0.11f);
-    static readonly Color SideColor = new Color(0.4f, 0.42f, 0.53f);
+    static readonly Color CompanionColor = new Color(0.19f, 0.37f, 0.61f); // same as the level-up trays
+    static readonly Color ItemColor = new Color(0.68f, 0.42f, 0.14f);
+    static readonly Color SideColor = new Color(0.47f, 0.49f, 0.61f);
     static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
 
     static Sprite card, round, star;
@@ -46,7 +46,7 @@ public static class PauseMenuBuilder
             UiPrefabBuilder.Wire(popup, "itemBoard", Board(menu, "ItemBoard", "pause.items", "Đồ", 262f, ItemColor, 6));
 
             // Buttons at the bottom of the screen, where the thumb is.
-            var go = UiPrefabBuilder.Img(menu, "ContinueButton", card, new Color(0.87f, 0.61f, 0.16f));
+            var go = UiPrefabBuilder.Img(menu, "ContinueButton", card, new Color(0.9f, 0.64f, 0.19f));
             Slice(go, 34f);
             go.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0f, 330f), new Vector2(430f, 140f));
             HomeUiBuilder.Label(go.transform, "Label", "pause.resume", "Tiếp tục", 58f).rectTransform.Stretch();
@@ -85,7 +85,7 @@ public static class PauseMenuBuilder
         const float width = 484f, header = 84f, cellWidth = 222f, cellHeight = 232f, gap = 12f;
         var lines = (count + 1) / 2;
         var height = header + lines * (cellHeight + gap) + gap;
-        var board = UiPrefabBuilder.Img(parent, name, round, new Color(0.15f, 0.17f, 0.28f, 0.97f));
+        var board = UiPrefabBuilder.Img(parent, name, round, new Color(0.19f, 0.21f, 0.34f, 0.97f));
         Slice(board, 30f);
         board.raycastTarget = false;
         board.rectTransform.Place(Middle, new Vector2(x, 500f - height * 0.5f), new Vector2(width, height));
@@ -163,7 +163,7 @@ public static class PauseMenuBuilder
         }
 
         // Round back arrow in the bottom left corner.
-        var back = UiPrefabBuilder.Img(panel, "BackButton", UiPrefabBuilder.circle, new Color(0.23f, 0.43f, 0.68f));
+        var back = UiPrefabBuilder.Img(panel, "BackButton", UiPrefabBuilder.circle, new Color(0.26f, 0.48f, 0.74f));
         back.rectTransform.Place(Vector2.zero, new Vector2(100f, 105f), new Vector2(116f, 116f));
         var arrow = Picture(back.transform, "Icon", HomeUiBuilder.Icon("ui_arrow"), Vector2.zero, 70f);
         arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 180f); // the picture points right

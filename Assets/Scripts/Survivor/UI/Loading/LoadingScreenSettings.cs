@@ -23,12 +23,12 @@ namespace Survivor
         public Vector2 BarSize = new Vector2(780f, 46f);
         [Tooltip("Distance of the bar's centre from the bottom of the screen.")]
         public float BarBottom = 230f;
-        public Color BarFrame = new Color(0.18f, 0.12f, 0.16f, 1f);
-        public Color BarTrack = new Color(0.1f, 0.12f, 0.17f, 0.85f);
+        public Color BarFrame = new Color(0.21f, 0.14f, 0.19f, 1f);
+        public Color BarTrack = new Color(0.12f, 0.14f, 0.2f, 0.85f);
         public Color BarFillTop = new Color(1f, 0.88f, 0.36f, 1f);
         public Color BarFillBottom = new Color(1f, 0.58f, 0.18f, 1f);
         [Tooltip("Rounded panel behind the title, bar and tip (alpha 0 = none).")]
-        public Color PanelColor = new Color(0.06f, 0.08f, 0.16f, 0.55f);
+        public Color PanelColor = new Color(0.07f, 0.09f, 0.18f, 0.55f);
 
         [Header("Chữ")]
         [Tooltip("Localization keys of the tips, shown in turn under the bar.")]

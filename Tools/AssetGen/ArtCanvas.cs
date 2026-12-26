@@ -1020,6 +1020,7 @@ sealed class Canvas : IDisposable
         using (var small = Downsample(Bitmap, (int)Math.Round(logicalW * s), (int)Math.Round(logicalH * s)))
         {
             if (Vibrance > 0f && !OwnColors) Saturate(small, Vibrance);
+            Lift(small, Vibrance > 0.9f ? ArtGen.Lift * 0.5f : ArtGen.Lift);   // effects are bright already
             small.Save(path, ImageFormat.Png);
         }
     }
@@ -1056,6 +1057,26 @@ sealed class Canvas : IDisposable
                 var tint = amount >= 1f ? 1f : j == 0 ? 1f - 0.06f * strength * Math.Min(1f, (top - low) / 40f) : j == 1 ? 1f - 0.05f * strength * warm : 1f;   // a little earthy
                 px[i + j] = Clamp((lum + (px[i + j] - lum) * k) * dim * tint);
             }
+        }
+        Marshal.Copy(px, 0, d.Scan0, px.Length);
+        bmp.UnlockBits(d);
+    }
+
+    // Last step of every picture: brightens the middle tones by up to `amount` and keeps the ink outline and the whites, so
+    // the muted colors do not look dull on a phone.
+    public static void Lift(Bitmap bmp, float amount)
+    {
+        var d = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+        var px = new byte[d.Stride * bmp.Height];
+        Marshal.Copy(d.Scan0, px, 0, px.Length);
+        for (var i = 0; i < px.Length; i += 4)
+        {
+            var v = Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])) / 255f;
+            if (v <= 0.14f) continue;
+            var t = Math.Min(1f, (v - 0.14f) / 0.2f);
+            t = t * t * (3 - 2 * t);
+            float k = 1f + amount * 4f * (1f - v) * t, lum = px[i] * 0.11f + px[i + 1] * 0.59f + px[i + 2] * 0.30f, s = 1f - amount * 0.5f * t;   // lighter, not louder
+            for (var j = 0; j < 3; j++) px[i + j] = Clamp((lum + (px[i + j] - lum) * s) * k);
         }
         Marshal.Copy(px, 0, d.Scan0, px.Length);
         bmp.UnlockBits(d);

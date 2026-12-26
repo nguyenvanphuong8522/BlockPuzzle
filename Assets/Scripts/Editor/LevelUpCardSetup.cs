@@ -211,9 +211,9 @@ public static class LevelUpCardSetup
         var star = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/ui_star.png");
         if (star == null) star = sprites.Star;
         so.FindProperty("companionTray").objectReferenceValue =
-            Tray("CompanionTray", hint, round, star, -264f, CompanionSystem.MaxSlots, new Color(0.16f, 0.32f, 0.54f));
+            Tray("CompanionTray", hint, round, star, -264f, CompanionSystem.MaxSlots, new Color(0.19f, 0.37f, 0.61f));
         so.FindProperty("itemTray").objectReferenceValue =
-            Tray("ItemTray", hint, round, star, 264f, 6, new Color(0.61f, 0.37f, 0.11f));
+            Tray("ItemTray", hint, round, star, 264f, 6, new Color(0.68f, 0.42f, 0.14f));
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

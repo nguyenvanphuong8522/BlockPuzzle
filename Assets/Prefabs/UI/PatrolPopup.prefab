@@ -172,7 +172,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.46, g: 0.28, b: 0.13, a: 1}
+  m_fontColor: {r: 0.54, g: 0.33, b: 0.16, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -306,7 +306,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.78, g: 0.61, b: 0.42, a: 1}
+  m_Color: {r: 0.83, g: 0.66, b: 0.46, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -772,8 +772,8 @@ MonoBehaviour:
   gemTint: {r: 0.55, g: 0.78, b: 1, a: 1}
   energyTint: {r: 0.8, g: 0.62, b: 1, a: 1}
   goldTint: {r: 1, g: 0.82, b: 0.45, a: 1}
-  expTint: {r: 0.55, g: 0.95, b: 0.85, a: 1}
-  equipmentTint: {r: 0.62, g: 0.95, b: 0.5, a: 1}
+  expTint: {r: 0.57, g: 0.96, b: 0.86, a: 1}
+  equipmentTint: {r: 0.64, g: 0.96, b: 0.52, a: 1}
 --- !u!1 &2062576653100069914
 GameObject:
   m_ObjectHideFlags: 0
@@ -850,7 +850,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.43, g: 0.17, b: 0.09, a: 1}
+  m_fontColor: {r: 0.5, g: 0.21, b: 0.12, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -983,7 +983,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.55, g: 0.39, b: 0.25, a: 1}
+  m_Color: {r: 0.63, g: 0.45, b: 0.3, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1227,7 +1227,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.14, g: 0.3, b: 0.11, a: 1}
+  m_fontColor: {r: 0.18, g: 0.37, b: 0.14, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1396,7 +1396,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.55, g: 0.39, b: 0.25, a: 1}
+  m_Color: {r: 0.63, g: 0.45, b: 0.3, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1922,7 +1922,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.94, g: 0.82, b: 0.64, a: 1}
+  m_Color: {r: 0.95, g: 0.84, b: 0.66, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2101,8 +2101,8 @@ MonoBehaviour:
   gemTint: {r: 0.55, g: 0.78, b: 1, a: 1}
   energyTint: {r: 0.8, g: 0.62, b: 1, a: 1}
   goldTint: {r: 1, g: 0.82, b: 0.45, a: 1}
-  expTint: {r: 0.55, g: 0.95, b: 0.85, a: 1}
-  equipmentTint: {r: 0.62, g: 0.95, b: 0.5, a: 1}
+  expTint: {r: 0.57, g: 0.96, b: 0.86, a: 1}
+  equipmentTint: {r: 0.64, g: 0.96, b: 0.52, a: 1}
 --- !u!1 &4760750969342879288
 GameObject:
   m_ObjectHideFlags: 0
@@ -2227,7 +2227,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.46, g: 0.28, b: 0.13, a: 1}
+  m_fontColor: {r: 0.54, g: 0.33, b: 0.16, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2362,7 +2362,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.78, g: 0.61, b: 0.42, a: 1}
+  m_Color: {r: 0.83, g: 0.66, b: 0.46, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2912,7 +2912,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.55, g: 0.39, b: 0.25, a: 1}
+  m_Color: {r: 0.63, g: 0.45, b: 0.3, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3334,7 +3334,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.55, g: 0.39, b: 0.25, a: 1}
+  m_Color: {r: 0.63, g: 0.45, b: 0.3, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3412,7 +3412,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.78, g: 0.61, b: 0.42, a: 1}
+  m_Color: {r: 0.83, g: 0.66, b: 0.46, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3604,7 +3604,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.14, g: 0.3, b: 0.11, a: 1}
+  m_fontColor: {r: 0.18, g: 0.37, b: 0.14, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

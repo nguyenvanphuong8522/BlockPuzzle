@@ -251,7 +251,7 @@ public static class UiPrefabBuilder
 
         var bossBack = Img(rt, "BossBar", square, new Color(0f, 0f, 0f, 0.7f));
         bossBack.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -230), new Vector2(900, 34));
-        var bossFill = Img(bossBack.transform, "Fill", square, new Color(0.56f, 0.11f, 0.17f));
+        var bossFill = Img(bossBack.transform, "Fill", square, new Color(0.63f, 0.13f, 0.2f));
         bossFill.rectTransform.Stretch(new Vector2(-8, -8));
         bossFill.type = Image.Type.Filled;
         bossFill.fillMethod = Image.FillMethod.Horizontal;
@@ -287,7 +287,7 @@ public static class UiPrefabBuilder
         var cards = new UpgradeCardView[3];
         for (var i = 0; i < 3; i++)
         {
-            var card = Img(group, "Card" + i, square, new Color(0.12f, 0.12f, 0.18f, 0.95f));
+            var card = Img(group, "Card" + i, square, new Color(0.14f, 0.14f, 0.21f, 0.95f));
             card.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -80 - (i - 1) * 340), new Vector2(940, 300));
             var stripe = Img(card.transform, "Stripe", square, Color.white);
             stripe.rectTransform.StretchTop(-6, 12);
@@ -323,7 +323,7 @@ public static class UiPrefabBuilder
         var (root, group) = PopupRoot<PausePopup>("PausePopup", 0.7f);
         var popup = root.GetComponent<PausePopup>();
 
-        var panel = Img(group, "Panel", square, new Color(0.1f, 0.11f, 0.16f, 0.97f));
+        var panel = Img(group, "Panel", square, new Color(0.11f, 0.13f, 0.18f, 0.97f));
         panel.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 700));
         var p = panel.transform;
         Txt(p, "Title", "TẠM DỪNG", 72, new Color(1f, 0.85f, 0.3f)).rectTransform
@@ -394,7 +394,7 @@ public static class UiPrefabBuilder
         title.fontSizeMax = 96;
         var stats = Txt(group, "Stats", "Thời gian: 00:00\nHạ gục: 0\nCấp: 1", 44);
         stats.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 30), new Vector2(800, 220));
-        var (_, restart) = ButtonRow(group, "RestartButton", "Chơi lại (R / A)", -200, new Color(0.24f, 0.46f, 0.69f));
+        var (_, restart) = ButtonRow(group, "RestartButton", "Chơi lại (R / A)", -200, new Color(0.27f, 0.51f, 0.75f));
         ((RectTransform)restart.transform).sizeDelta = new Vector2(460, 120);
 
         Wire(popup, "title", title);

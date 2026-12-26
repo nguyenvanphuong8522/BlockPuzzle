@@ -518,6 +518,7 @@ static partial class ArtGen
         using (var rgb = new Bitmap(PageW, PageH, PixelFormat.Format24bppRgb))
         {
             using (var o = Graphics.FromImage(rgb)) o.DrawImageUnscaled(c.Bitmap, 0, 0);
+            Canvas.Lift(rgb, Lift);
             rgb.Save(path, ImageFormat.Png);
         }
     }

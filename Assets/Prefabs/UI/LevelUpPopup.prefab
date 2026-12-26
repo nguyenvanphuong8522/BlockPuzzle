@@ -2356,26 +2356,26 @@ MonoBehaviour:
   fusionDetail: {fileID: 2556939920292470615}
   companionTheme:
     TitleColor: {r: 0.45, g: 0.9, b: 1, a: 1}
-    DimColor: {r: 0.02, g: 0.08, b: 0.18, a: 0.82}
-    CardColor: {r: 0.1, g: 0.14, b: 0.23, a: 0.97}
-    HeaderColor: {r: 0.16, g: 0.32, b: 0.54, a: 1}
-    TagColor: {r: 0.67, g: 0.19, b: 0.22, a: 1}
+    DimColor: {r: 0.03, g: 0.1, b: 0.21, a: 0.82}
+    CardColor: {r: 0.13, g: 0.18, b: 0.28, a: 0.97}
+    HeaderColor: {r: 0.19, g: 0.37, b: 0.61, a: 1}
+    TagColor: {r: 0.73, g: 0.22, b: 0.25, a: 1}
     Hint: "Chi\xEAu m\u1ED9 \u0111\u1EC7 t\u1EED m\u1EDBi ho\u1EB7c n\xE2ng c\u1EA5p
       \u0111\u1EC7 t\u1EED \u0111ang c\xF3"
   itemTheme:
     TitleColor: {r: 1, g: 0.78, b: 0.25, a: 1}
-    DimColor: {r: 0.16, g: 0.07, b: 0, a: 0.84}
-    CardColor: {r: 0.28, g: 0.18, b: 0.1, a: 0.97}
-    HeaderColor: {r: 0.61, g: 0.37, b: 0.11, a: 1}
-    TagColor: {r: 0.67, g: 0.19, b: 0.22, a: 1}
+    DimColor: {r: 0.18, g: 0.08, b: 0, a: 0.84}
+    CardColor: {r: 0.34, g: 0.23, b: 0.13, a: 0.97}
+    HeaderColor: {r: 0.68, g: 0.42, b: 0.14, a: 1}
+    TagColor: {r: 0.73, g: 0.22, b: 0.25, a: 1}
     Hint: "Ch\u1ECDn 1 m\xF3n \u0111\u1ED3: t\u0103ng ch\u1EC9 s\u1ED1 v\u0129nh
       vi\u1EC5n cho hero"
   chestTheme:
     TitleColor: {r: 1, g: 0.85, b: 0.3, a: 1}
-    DimColor: {r: 0.12, g: 0.02, b: 0.16, a: 0.82}
-    CardColor: {r: 0.19, g: 0.12, b: 0.24, a: 0.97}
-    HeaderColor: {r: 0.42, g: 0.24, b: 0.55, a: 1}
-    TagColor: {r: 0.78, g: 0.43, b: 0.08, a: 1}
+    DimColor: {r: 0.14, g: 0.02, b: 0.18, a: 0.82}
+    CardColor: {r: 0.24, g: 0.15, b: 0.3, a: 0.97}
+    HeaderColor: {r: 0.48, g: 0.28, b: 0.62, a: 1}
+    TagColor: {r: 0.83, g: 0.47, b: 0.11, a: 1}
     Hint: "Qu\xE0 t\u1EEB r\u01B0\u01A1ng b\xE1u: ch\u1ECDn 1 \u0111\u1EC7 t\u1EED"
 --- !u!1 &2314916109709227025
 GameObject:
@@ -2736,7 +2736,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.78, g: 0.43, b: 0.08, a: 1}
+  m_Color: {r: 0.83, g: 0.47, b: 0.11, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2963,7 +2963,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.42, g: 0.24, b: 0.55, a: 1}
+  m_Color: {r: 0.48, g: 0.28, b: 0.62, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4066,7 +4066,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.16, g: 0.32, b: 0.54, a: 1}
+  m_Color: {r: 0.19, g: 0.37, b: 0.61, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -4126,12 +4126,12 @@ MonoBehaviour:
     LevelRoot: {fileID: 7617687131059029266}
     Level: {fileID: 1377866067335624839}
     Stars: []
-  cellColor: {r: 0.05, g: 0.08, b: 0.17, a: 0.9}
-  fusionCellColor: {r: 0.32, g: 0.18, b: 0.42, a: 1}
+  cellColor: {r: 0.06, g: 0.09, b: 0.2, a: 0.9}
+  fusionCellColor: {r: 0.38, g: 0.22, b: 0.49, a: 1}
   levelColor: {r: 1, g: 1, b: 1, a: 1}
   maxLevelColor: {r: 1, g: 0.82, b: 0.2, a: 1}
   starColor: {r: 1, g: 0.82, b: 0.2, a: 1}
-  starEmptyColor: {r: 0.28, g: 0.3, b: 0.38, a: 0.8}
+  starEmptyColor: {r: 0.34, g: 0.36, b: 0.46, a: 0.8}
 --- !u!1 &4068970716405260525
 GameObject:
   m_ObjectHideFlags: 0
@@ -6102,7 +6102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.19, g: 0.12, b: 0.24, a: 1}
+  m_Color: {r: 0.24, g: 0.15, b: 0.3, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6334,7 +6334,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.61, g: 0.37, b: 0.11, a: 1}
+  m_Color: {r: 0.68, g: 0.42, b: 0.14, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6394,12 +6394,12 @@ MonoBehaviour:
     LevelRoot: {fileID: 124917425249843814}
     Level: {fileID: 1730780218387051652}
     Stars: []
-  cellColor: {r: 0.05, g: 0.08, b: 0.17, a: 0.9}
-  fusionCellColor: {r: 0.32, g: 0.18, b: 0.42, a: 1}
+  cellColor: {r: 0.06, g: 0.09, b: 0.2, a: 0.9}
+  fusionCellColor: {r: 0.38, g: 0.22, b: 0.49, a: 1}
   levelColor: {r: 1, g: 1, b: 1, a: 1}
   maxLevelColor: {r: 1, g: 0.82, b: 0.2, a: 1}
   starColor: {r: 1, g: 0.82, b: 0.2, a: 1}
-  starEmptyColor: {r: 0.28, g: 0.3, b: 0.38, a: 0.8}
+  starEmptyColor: {r: 0.34, g: 0.36, b: 0.46, a: 0.8}
 --- !u!1 &6397912900525218701
 GameObject:
   m_ObjectHideFlags: 0

@@ -105,6 +105,8 @@ static partial class ArtGen
 
     public const float Calm = 0.74f, CalmUi = 0.82f;   // color strength of characters, weapons and items: muted, so they look tougher
 
+    public const float Lift = 0.085f;   // how much every picture is brightened at the end (Canvas.Lift); grounds take a third
+
     static void AddJobs()
     {
         jobFlat = true;   // everything: one color and one hard shade per part

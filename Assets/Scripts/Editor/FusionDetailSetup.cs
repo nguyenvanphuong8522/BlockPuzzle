@@ -10,7 +10,7 @@ public static class FusionDetailSetup
 {
     const string PrefabPath = "Assets/Prefabs/UI/LevelUpPopup.prefab";
     static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
-    static readonly Color WindowColor = new Color(0.19f, 0.12f, 0.24f, 1f), HeaderColor = new Color(0.42f, 0.24f, 0.55f);
+    static readonly Color WindowColor = new Color(0.24f, 0.15f, 0.3f, 1f), HeaderColor = new Color(0.48f, 0.28f, 0.62f);
     static readonly Color Gold = new Color(1f, 0.86f, 0.35f);
 
     [MenuItem("Survivor/Setup Fusion Detail")]
@@ -44,7 +44,7 @@ public static class FusionDetailSetup
         Box("Header", w, round, new Vector2(0f, 510f), new Vector2(860f, 110f), HeaderColor, 1f);
         so.FindProperty("title").objectReferenceValue = Text("Title", w, hint, new Vector2(0f, 510f), new Vector2(640f, 100f), 34f, 58f, Color.white);
 
-        var tag = Box("Tag", w, round, new Vector2(-300f, 415f), new Vector2(210f, 58f), new Color(0.78f, 0.43f, 0.08f), 1f);
+        var tag = Box("Tag", w, round, new Vector2(-300f, 415f), new Vector2(210f, 58f), new Color(0.83f, 0.47f, 0.11f), 1f);
         so.FindProperty("tagText").objectReferenceValue = Text("Text", tag.rectTransform, hint, Vector2.zero, new Vector2(196f, 54f), 22f, 34f, Color.white);
 
         var picture = LevelUpCardSetup.ImageAt("Picture", w, new Vector2(0f, 285f), new Vector2(330f, 330f), null);

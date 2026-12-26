@@ -66,11 +66,11 @@ public static class ChallengeSetup
         Directory.CreateDirectory(Dir);
         var list = new[]
         {
-            Challenge(1, -1, new Color(0.36f, 0.18f, 0.15f), "enemy6_kingcrab_0", 1.2f, 1.1f, 2,
+            Challenge(1, -1, new Color(0.43f, 0.22f, 0.19f), "enemy6_kingcrab_0", 1.2f, 1.1f, 2,
                 "VuaCua", "CaMapBua", "TomTit"),
-            Challenge(2, 1, new Color(0.24f, 0.17f, 0.32f), "enemy13_flytrapqueen_0", 1.9f, 1.4f, 2,
+            Challenge(2, 1, new Color(0.29f, 0.21f, 0.39f), "enemy13_flytrapqueen_0", 1.9f, 1.4f, 2,
                 "CayAnThitChua", "NamChuaDoc", "VuaCua", "CaMapBua"),
-            Challenge(3, 2, new Color(0.13f, 0.14f, 0.26f), "enemy14_mushroomking_0", 2.8f, 1.8f, 3,
+            Challenge(3, 2, new Color(0.16f, 0.18f, 0.32f), "enemy14_mushroomking_0", 2.8f, 1.8f, 3,
                 "TomTit", "CaMapBua", "CayAnThitChua", "NamChuaDoc", "VuaCua"),
         };
         var settings = AssetDatabase.LoadAssetAtPath<ChallengeSettings>(SettingsPath);
@@ -194,7 +194,7 @@ public static class ChallengeSetup
 
     static ChallengeCardView BuildCard(RectTransform content)
     {
-        var bg = Img(content, "CardTemplate", square, new Color(0.36f, 0.18f, 0.15f));
+        var bg = Img(content, "CardTemplate", square, new Color(0.43f, 0.22f, 0.19f));
         bg.rectTransform.sizeDelta = new Vector2(980, 380);
         bg.raycastTarget = true;
         var card = bg.gameObject.AddComponent<ChallengeCardView>();
@@ -228,13 +228,13 @@ public static class ChallengeSetup
         play.rectTransform.Place(new Vector2(1f, 0f), new Vector2(-150, 80), new Vector2(250, 120));
         card.PlayBackground = play;
         card.PlayButton = play.gameObject.AddComponent<TapButton>();
-        var playLabel = Label(play.transform, "Label", "home.play", "BẮT ĐẦU", 40, new Color(0.15f, 0.08f, 0.02f));
+        var playLabel = Label(play.transform, "Label", "home.play", "BẮT ĐẦU", 40, new Color(0.17f, 0.09f, 0.02f));
         playLabel.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -38), new Vector2(240, 56));
         var energyIcon = Img(play.transform, "EnergyIcon", Icon("ui_energy"), Color.white);
         energyIcon.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(-30, 30), new Vector2(40, 40));
         energyIcon.preserveAspect = true;
         energyIcon.raycastTarget = false;
-        card.PlayCost = CodeText(play.transform, "Cost", "5", 36, new Color(0.15f, 0.08f, 0.02f));
+        card.PlayCost = CodeText(play.transform, "Cost", "5", 36, new Color(0.17f, 0.09f, 0.02f));
         card.PlayCost.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(25, 30), new Vector2(80, 44));
 
         // Lock cover (blocks the Play button).

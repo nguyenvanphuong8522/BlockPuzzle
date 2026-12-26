@@ -172,7 +172,7 @@ namespace Survivor
             var bg = NewChild<RawImage>("Background", transform);
             Stretch(bg.rectTransform);
             bg.texture = s.BackgroundOrDefault;
-            bg.color = bg.texture != null ? Color.white : new Color(0.18f, 0.33f, 0.53f, 1f);
+            bg.color = bg.texture != null ? Color.white : new Color(0.22f, 0.38f, 0.6f, 1f);
             var fitter = bg.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fitter.aspectRatio = bg.texture != null ? (float)bg.texture.width / bg.texture.height : BackgroundAspect;

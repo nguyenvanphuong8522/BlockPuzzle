@@ -45,7 +45,7 @@ public static class HudBossSetup
             bg.color = new Color(0f, 0f, 0f, 0.55f);
             bg.raycastTarget = false;
             var ring = MakeImage("IconRing", box, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(78f, 78f), circle);
-            ring.color = new Color(0.52f, 0.11f, 0.14f, 1f);
+            ring.color = new Color(0.59f, 0.13f, 0.17f, 1f);
             var icon = MakeImage("Icon", box, new Vector2(0f, 0.5f), new Vector2(10f, 2f), new Vector2(68f, 68f), null);
             var text = MakeText("Time", box, new Vector2(30f, 0f), new Vector2(160f, 64f), "03:00", 40f, timeText);
             text.color = new Color(1f, 0.85f, 0.85f);
@@ -63,7 +63,7 @@ public static class HudBossSetup
             group.interactable = false;
             var bg = banner.gameObject.AddComponent<Image>();
             bg.sprite = square;
-            bg.color = new Color(0.4f, 0.04f, 0.08f, 0.78f);
+            bg.color = new Color(0.47f, 0.05f, 0.1f, 0.78f);
             bg.raycastTarget = false;
             foreach (var y in new[] { 1f, 0f })
             {
@@ -117,13 +117,13 @@ public static class HudBossSetup
             group.blocksRaycasts = false;
             group.interactable = false;
             var glow = MakeImage("Glow", box, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(190f, 190f), circle);
-            glow.color = new Color(0.7f, 0.15f, 0.12f, 0.3f);
+            glow.color = new Color(0.75f, 0.17f, 0.14f, 0.3f);
             // The arrow turns around the badge's center: it sits on the right of a pivot that the code rotates.
             var pivot = Rect("ArrowPivot", box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10f, 10f));
             var arrow = MakeImage("Arrow", pivot, new Vector2(0.5f, 0.5f), new Vector2(82f, 0f), new Vector2(86f, 86f), arrowSprite);
-            arrow.color = new Color(0.74f, 0.23f, 0.2f);
+            arrow.color = new Color(0.79f, 0.26f, 0.23f);
             var badge = MakeImage("Badge", box, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(112f, 112f), circle);
-            badge.color = new Color(0.63f, 0.13f, 0.13f, 1f);
+            badge.color = new Color(0.69f, 0.15f, 0.15f, 1f);
             var mark = MakeText("Mark", box, new Vector2(0f, 2f), new Vector2(100f, 100f), "!", 84f, timeText);
             mark.color = Color.white;
             mark.fontStyle = FontStyles.Bold;
